@@ -76,6 +76,9 @@ class Extras:
         for name, c in conditions.items():
             path = ("path", [name])
             op, values = c.get("ComparisonOperator"), c.get("AttributeValueList")
+            if op is not None and "Exists" in c:
+                raise self._invalid((PREFIX if write else "") + BAD + "Exists and ComparisonOperator cannot be used "
+                                    f"together for Attribute: {name}")
             if op is not None and "Value" in c:
                 raise self._invalid((PREFIX if write else "") + BAD + "Value and AttributeValueList cannot be used together "
                                     f"for Attribute: {name}")
@@ -242,6 +245,8 @@ class Extras:
             units = old_index_units.get(row["IndexName"])
             if before[2] == "PROVISIONED" and t.billing == "PAY_PER_REQUEST" and units:
                 row["IndexStatus"] = "UPDATING"           # an index changes its billing with the table
+                # the switching call does not show the decrease yet; every later answer does (two recordings)
+                row["ProvisionedThroughput"] = {"NumberOfDecreasesToday": 0, "ReadCapacityUnits": 0, "WriteCapacityUnits": 0}
                 row["WarmThroughput"] = {"ReadUnitsPerSecond": units[0], "WriteUnitsPerSecond": units[1], "Status": "ACTIVE"}
             if shown_indexes.get(row["IndexName"]) == "CREATING":
                 row.update(IndexStatus="CREATING", Backfilling=False)

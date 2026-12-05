@@ -3,6 +3,16 @@
 All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Fixed
+- Found by the 0.2.0 held-out file, each recorded on real DynamoDB: a `BatchWriteItem` entry with both or neither of
+  `PutRequest` and `DeleteRequest`, and a transaction item with two actions, are refused with the recorded messages
+  (0.2.0 failed with an internal error); legacy `Expected` with both `Exists` and `ComparisonOperator` is refused;
+  `ItemCollectionMetrics` for tables with a local index; `ConsumedCapacity` per index for `INDEXES`; the index
+  throughput shown by the `UpdateTable` call that switches to on-demand.
+- `BatchGetItem` returns `ConsumedCapacity` when asked for.
+
 ## [0.2.0] - 2026-12-05
 
 ### Added

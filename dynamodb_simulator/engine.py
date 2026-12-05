@@ -134,13 +134,56 @@ class Engine(Extras):
             if isinstance(capacity, dict) and capacity.get("TableName") == name:
                 capacity["TableName"] = given                # the answer names the table the way the request did
             return result
+        self._check_shape(operation, params)
         missing = self._missing_tables(operation, params)
         if missing:
             self._probe(method, params, missing)
         try:
-            return method(params)
+            result = method(params)
         except ValidationError as e:
             raise invalid(str(e)) from None
+        if operation in ("PutItem", "UpdateItem", "DeleteItem") and isinstance(result, dict):
+            self._write_extras(params, result)
+        return result
+
+    @staticmethod
+    def _check_shape(operation: str, p: dict):
+        """Entries that name two actions, or none, are refused before anything else, with the recorded messages."""
+        if operation == "BatchWriteItem":
+            for requests in (p.get("RequestItems") or {}).values():
+                for r in requests:
+                    if len([k for k in ("PutRequest", "DeleteRequest") if k in r]) != 1:
+                        raise invalid("Supplied AttributeValue has more than one datatypes set, must contain exactly one "
+                                      "of the supported datatypes")
+        if operation == "TransactWriteItems":
+            for entry in p.get("TransactItems") or []:
+                if len([k for k in ("ConditionCheck", "Put", "Update", "Delete") if k in entry]) != 1:
+                    raise invalid("TransactItems can only contain one of Check, Put, Update or Delete")
+
+    def _write_extras(self, p: dict, result: dict):
+        """ItemCollectionMetrics of a table with a local index, and ConsumedCapacity per index when asked for INDEXES."""
+        t = self.tables.get(p.get("TableName"))
+        if t is None:
+            return
+        item = p.get("Item") or p.get("Key") or {}
+        hash_name = t.key_names()[0]
+        locals_ = [ix for ix in t.indexes.values() if not ix.is_global]
+        if p.get("ReturnItemCollectionMetrics") == "SIZE" and locals_ and hash_name in item:
+            result["ItemCollectionMetrics"] = {"ItemCollectionKey": {hash_name: item[hash_name]},
+                                               "SizeEstimateRangeGB": [0.0, 1.0]}
+        capacity = result.get("ConsumedCapacity")
+        if p.get("ReturnConsumedCapacity") == "INDEXES" and isinstance(capacity, dict) and "Item" in p:
+            table_units = capacity["CapacityUnits"]
+            touched = {"GlobalSecondaryIndexes": {}, "LocalSecondaryIndexes": {}}
+            for ix in t.indexes.values():           # an index is written when the item has its key attributes
+                if all(name in item for name, _ in ix.schema):
+                    touched["GlobalSecondaryIndexes" if ix.is_global else "LocalSecondaryIndexes"][ix.name] = \
+                        {"CapacityUnits": table_units}
+            capacity["Table"] = {"CapacityUnits": table_units}
+            for kind, rows in touched.items():
+                if rows:
+                    capacity[kind] = rows
+                    capacity["CapacityUnits"] = capacity["CapacityUnits"] + sum(r["CapacityUnits"] for r in rows.values())
 
     def _missing_tables(self, operation: str, p: dict) -> list:
         if operation not in PROBED:
@@ -1120,6 +1163,7 @@ class Engine(Extras):
         if sum(len(v["Keys"]) for v in p["RequestItems"].values()) > 100:
             raise invalid(PREFIX + "Value at 'requestItems' failed to satisfy constraint: Member must have length less "
                           "than or equal to 100")
+        capacity = []
         for name, spec in p["RequestItems"].items():
             t = self._table(name)
             if spec.get("AttributesToGet") and spec.get("ProjectionExpression"):
@@ -1129,16 +1173,23 @@ class Engine(Extras):
             paths = ctx.parse(spec["ProjectionExpression"], "ProjectionExpression", "projection") \
                 if spec.get("ProjectionExpression") else ([[n] for n in spec["AttributesToGet"]] if spec.get("AttributesToGet") else None)
             ctx.finish()
-            seen, rows = set(), []
+            seen, rows, units = set(), [], 0.0
             for key in spec["Keys"]:
                 k = t.key_of(self._check_key(t, key))
                 if k in seen:
                     raise invalid("Provided list of item keys contains duplicates")
                 seen.add(k)
+                size = item_bytes({a: clean(v) for a, v in t.items[k].items()}) if k in t.items else 0
+                # each key read is charged as a GetItem: 4 KB units of the whole item, half for eventual consistency
+                units += max(1, -(-size // 4096)) * (1.0 if spec.get("ConsistentRead") else 0.5)
                 if k in t.items:
                     rows.append(self._show(self._project(t.items[k], paths)))
             responses[name] = rows
-        return {"Responses": responses, "UnprocessedKeys": {}}
+            capacity.append({"TableName": name, "CapacityUnits": units})
+        out = {"Responses": responses, "UnprocessedKeys": {}}
+        if p.get("ReturnConsumedCapacity") in ("TOTAL", "INDEXES"):
+            out["ConsumedCapacity"] = capacity
+        return out
 
     def _take_unprocessed(self, total: int) -> int:
         """How many of a batch's requests to leave unprocessed (set by Simulator.unprocessed_next)."""

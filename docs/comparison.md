@@ -30,11 +30,11 @@ changed afterwards.
 
 | | aws-dynamodb-simulator | moto 5.2 | LocalStack 3.8.1 |
 |---|---|---|---|
-| Scenarios that agree with real DynamoDB | 205 of 223 | 4 of 223 | 6 of 223 |
-| Calls with the same outcome | 99.5% | 75.9% | 95.6% |
-| Calls with the same fields | 99.1% | 52.6% | 81.4% |
-| Calls with the same values | 98.3% | 49.2% | 80.1% |
-| Calls with the same outcome and error message | 97.1% | 68.6% | 74.1% |
+| Scenarios that agree with real DynamoDB | 210 of 223 | 4 of 223 | 6 of 223 |
+| Calls with the same outcome | 99.7% | 75.9% | 95.6% |
+| Calls with the same fields | 99.5% | 52.6% | 81.4% |
+| Calls with the same values | 98.7% | 49.2% | 80.1% |
+| Calls with the same outcome and error message | 97.3% | 68.6% | 74.1% |
 | Calls compared | 2267 | 2267 | 2267 |
 
 > [!NOTE]
@@ -77,7 +77,7 @@ First run of the simulator on this file, before any fix (code `865bf56`): 0 of 6
 |---|---|---|---|
 | Scenarios that agree | 2 of 4 | 0 of 4 | 0 of 4 |
 | Same outcome | 100.0% | 51.6% | 82.6% |
-| Same fields | 97.4% | 47.7% | 79.3% |
+| Same fields | 98.1% | 47.7% | 79.3% |
 | Same values | 96.8% | 47.1% | 78.7% |
 
 First run of the simulator on this file, before any fix (code `865bf56`): 0 of 4 scenarios, outcome 53.5%, values 51.0%.
@@ -127,10 +127,10 @@ First run of the simulator on this file, before any fix (code `88574a0`): 10 of 
 
 | | aws-dynamodb-simulator | moto 5.2 | LocalStack 3.8.1 |
 |---|---|---|---|
-| Scenarios that agree | 25 of 29 | 0 of 29 | 0 of 29 |
+| Scenarios that agree | 26 of 29 | 0 of 29 | 0 of 29 |
 | Same outcome | 99.6% | 61.3% | 96.5% |
-| Same fields | 99.2% | 30.3% | 80.1% |
-| Same values | 98.1% | 24.1% | 78.2% |
+| Same fields | 99.6% | 30.3% | 80.1% |
+| Same values | 98.5% | 24.1% | 78.2% |
 
 First run of the simulator on this file, before any fix (code `42a5132`): 9 of 29 scenarios, outcome 89.3%, values 80.1%.
 
@@ -147,18 +147,20 @@ First run of the simulator on this file, before any fix (code `42a5132`): 9 of 2
 
 First run of the simulator on this file, before any fix (code `de6fa1d`): 26 of 39 scenarios, outcome 92.0%, values 91.2%.
 
-### Held-out file for 0.2.0 (scored once, engine not changed afterwards)
+### Held-out file of 0.2.0 (its frozen-engine run is its one held-out score; fixed after the release)
 
 25 scenarios, 215 calls (`tests/fixtures/scenarios/holdout_b.json`).
 
 | | aws-dynamodb-simulator | moto 5.2 | LocalStack 3.8.1 |
 |---|---|---|---|
-| Scenarios that agree | 21 of 25 | 0 of 25 | 0 of 25 |
-| Same outcome | 98.1% | 81.9% | 98.6% |
-| Same fields | 96.7% | 52.6% | 80.9% |
-| Same values | 96.7% | 50.7% | 80.9% |
+| Scenarios that agree | 25 of 25 | 0 of 25 | 0 of 25 |
+| Same outcome | 100.0% | 81.9% | 98.6% |
+| Same fields | 100.0% | 52.6% | 80.9% |
+| Same values | 100.0% | 50.7% | 80.9% |
 
 First run of the simulator on this file, before any fix (code `fd0c3b4`): 20 of 25 scenarios, outcome 96.7%, values 94.9%.
+
+Corrected held-out score, same engine: 21 of 25 scenarios, outcome 98.1%, values 96.7%. One scenario re-recorded alone (tokens reused by a double real recording).
 
 ### 0.2.0 features: PartiQL batches and indexes, return values on failure, table ARNs (hand-written)
 

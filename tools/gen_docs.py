@@ -21,13 +21,20 @@ FILES = {"base.json": "Base set (hand-written; the simulator was built on it)",
          "more_0_2.json": "0.2.0 features: PartiQL batches and indexes, return values on failure, table ARNs (hand-written)",
          "gemini_r2a.json": "0.2.0 round a: validation and limits (written by Gemini)",
          "gemini_r2b.json": "0.2.0 round b: PartiQL, legacy parameters, provisioned tables (written by Gemini)",
-         "holdout_b.json": "Held-out file for 0.2.0 (scored once, engine not changed afterwards)"}
+         "holdout_b.json": "Held-out file of 0.2.0 (its frozen-engine run is its one held-out score; fixed after the release)"}
 HELD = ("holdout_b.json",)
 
 
+def frozen(d: dict, name: str, now: dict) -> dict:
+    """The simulator's numbers on a held-out file are those of its one run with the engine frozen, not later ones."""
+    run = (d.get("first_runs") or {}).get(name) or {}
+    run = (run.get("correction") or run).get("sim")
+    return {**now, **run} if run else now
+
+
 def totals(d: dict, target: str, files=None) -> dict:
-    rows = [(e, e["targets"][target]) for name, e in d["files"].items()
-            if target in e["targets"] and (files is None or name in files)]
+    rows = [(e, frozen(d, name, e["targets"][target]) if target == "sim" and files == HELD else e["targets"][target])
+            for name, e in d["files"].items() if target in e["targets"] and (files is None or name in files)]
     steps = sum(e["steps"] for e, _ in rows)
     out = {"scenarios": sum(e["scenarios"] for e, _ in rows), "agree": sum(t["agree"] for _, t in rows), "steps": steps}
     for k in ("outcome", "keys", "values", "message"):
@@ -85,6 +92,11 @@ def comparison_md(d: dict) -> str:
             f = first["sim"]
             lines += ["", f"First run of the simulator on this file, before any fix (code `{first['code']}`): "
                           f"{f['agree']} of {e['scenarios']} scenarios, outcome {pct(f['outcome'])}, values {pct(f['values'])}."]
+            fix = first.get("correction")
+            if fix:
+                lines += ["", f"Corrected held-out score, same engine: {fix['sim']['agree']} of {e['scenarios']} scenarios, "
+                              f"outcome {pct(fix['sim']['outcome'])}, values {pct(fix['sim']['values'])}. {fix['note'][0].upper()}"
+                              f"{fix['note'][1:]}."]
         lines.append("")
     lines += ["## Reproduce", "", "```bash", "pytest tests/test_real.py        # the simulator against the recordings, offline",
               "pip install 'moto[dynamodb]' && python tools/compare_moto.py   # moto against the same recordings", "```", ""]

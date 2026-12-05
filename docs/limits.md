@@ -17,9 +17,10 @@ recovery, global tables, tagging, import and export, Kinesis destinations, contr
 | Table and index state | A table is `ACTIVE` at the next call. After `UpdateTable` an index shows `CREATING` or `UPDATING` once and is then `ACTIVE`; real DynamoDB takes minutes, and how long is not repeatable |
 | Consistency | Every read sees every write. Global secondary indexes are never behind |
 | Time to live | Items are not expired by themselves: a test calls `sim.expire_items()` to remove what real DynamoDB would remove (it does so within days, at a time no test can wait for) |
-| Capacity | `ConsumedCapacity` is estimated from item sizes, for the table only (real DynamoDB also lists each index when asked for `INDEXES`); throttling happens only when a test asks for it with `sim.fail_next()` |
+| Capacity | `ConsumedCapacity` is estimated from item sizes (a 399 KB item: 390 units here, 391 on real DynamoDB), per index when asked for `INDEXES`; throttling happens only when a test asks for it with `sim.fail_next()` |
 | Sizes | The 400 KB item limit and the 1 MB page limit are estimated from attribute sizes |
 | Legacy parameters | `Expected`, `AttributeUpdates`, `KeyConditions`, `QueryFilter`, `ScanFilter`, `AttributesToGet` and `ConditionalOperator` are evaluated, with the checks recorded; mixed with expression parameters they are refused as on DynamoDB |
+| `BatchGetItem` order | Items come in the order of the keys; real DynamoDB returns them in no defined order |
 | Parallel `Scan` | every item belongs to one segment, but not to the segment real DynamoDB would choose |
 | Messages | Error codes follow the recordings; messages are exact for the recorded cases and may differ in wording elsewhere |
 
@@ -44,6 +45,9 @@ more calls than this simulator (98.6% against 98.1%), but agreed on no whole sce
 | `ItemCollectionMetrics` on a table with a local index | returned when asked for | not returned |
 | `ConsumedCapacity` with `INDEXES` | per index | table only |
 | `LastDecreaseDateTime` after lowering provisioned throughput | present | absent |
+
+After 0.2.0 these were fixed from the recordings (version after 0.2.0): all 25 scenarios of this file agree now; the
+file no longer counts as held out.
 
 **0.1.0** (`holdout_a.json`, 39 scenarios). 0.1.0 agreed on 26; after the 0.2.0 fixes 38 agree. The one left is the
 page-end `LastEvaluatedKey` above, which real DynamoDB does not repeat.

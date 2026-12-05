@@ -61,7 +61,7 @@
     "sim": {
      "agree": 2,
      "outcome": 1.0,
-     "keys": 0.9742,
+     "keys": 0.9806,
      "values": 0.9677,
      "message": 0.9871
     },
@@ -167,10 +167,10 @@
    "steps": 261,
    "targets": {
     "sim": {
-     "agree": 25,
+     "agree": 26,
      "outcome": 0.9962,
-     "keys": 0.9923,
-     "values": 0.9808,
+     "keys": 0.9962,
+     "values": 0.9847,
      "message": 0.954
     },
     "moto": {
@@ -221,11 +221,11 @@
    "steps": 215,
    "targets": {
     "sim": {
-     "agree": 21,
-     "outcome": 0.9814,
-     "keys": 0.9674,
-     "values": 0.9674,
-     "message": 0.9674
+     "agree": 25,
+     "outcome": 1.0,
+     "keys": 1.0,
+     "values": 1.0,
+     "message": 0.986
     },
     "moto": {
      "agree": 0,
@@ -351,6 +351,17 @@
     "outcome": 0.967,
     "keys": 0.953,
     "values": 0.949
+   },
+   "correction": {
+    "note": "one scenario re-recorded alone (tokens reused by a double real recording)",
+    "code": "fd0c3b4 (unchanged engine)",
+    "sim": {
+     "agree": 21,
+     "outcome": 0.981,
+     "keys": 0.967,
+     "values": 0.967,
+     "message": 0.967
+    }
    }
   }
  }
