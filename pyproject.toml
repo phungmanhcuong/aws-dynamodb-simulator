@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "aws-dynamodb-simulator"
-version = "0.1.0"
+version = "0.2.0"
 description = "Amazon DynamoDB in memory for boto3, with the responses and errors of real DynamoDB: every behaviour is checked against recordings of the real service"
 readme = "README.md"
 license = "Apache-2.0"

@@ -1,0 +1,1864 @@
+[
+ {
+  "name": "01_precedence_invalid_expr_vs_missing_table",
+  "service": "dynamodb",
+  "steps": [
+   {
+    "op": "PutItem",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ValidationException",
+     "Message": "1 validation error detected: Invalid ConditionExpression: Syntax error; token: \"=\", near: \"== :v\""
+    }
+   },
+   {
+    "op": "PutItem",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ValidationException",
+     "Message": "1 validation error detected: Invalid ConditionExpression: Attribute name is a reserved keyword; reserved keyword: status"
+    }
+   },
+   {
+    "op": "UpdateItem",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ValidationException",
+     "Message": "1 validation error detected: Invalid UpdateExpression: An expression attribute value used in expression is not defined; attribute value: :missing"
+    }
+   },
+   {
+    "op": "GetItem",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ValidationException",
+     "Message": "Invalid ProjectionExpression: Attribute name is a reserved keyword; reserved keyword: name"
+    }
+   },
+   {
+    "op": "DeleteItem",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ValidationException",
+     "Message": "1 validation error detected: Value provided in ExpressionAttributeValues unused in expressions: keys: {:unused}"
+    }
+   },
+   {
+    "op": "Query",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ValidationException",
+     "Message": "Invalid FilterExpression: The first operand must be distinct from the remaining operands for this operator or function; operator: =, first operand: [a]"
+    }
+   },
+   {
+    "op": "Scan",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ValidationException",
+     "Message": "Invalid FilterExpression: Syntax error; token: \"syntax\", near: \"invalid syntax (\""
+    }
+   }
+  ]
+ },
+ {
+  "name": "02_precedence_unused_eav_vs_key_schema_mismatch",
+  "service": "dynamodb",
+  "steps": [
+   {
+    "op": "CreateTable",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "TableDescription": {
+      "AttributeDefinitions": [
+       {
+        "AttributeName": "pk",
+        "AttributeType": "S"
+       },
+       {
+        "AttributeName": "sk",
+        "AttributeType": "N"
+       }
+      ],
+      "TableName": "${t1}",
+      "KeySchema": [
+       {
+        "AttributeName": "pk",
+        "KeyType": "HASH"
+       },
+       {
+        "AttributeName": "sk",
+        "KeyType": "RANGE"
+       }
+      ],
+      "TableStatus": "CREATING",
+      "CreationDateTime": "<date>",
+      "ProvisionedThroughput": {
+       "NumberOfDecreasesToday": 0,
+       "ReadCapacityUnits": 0,
+       "WriteCapacityUnits": 0
+      },
+      "TableSizeBytes": 0,
+      "ItemCount": 0,
+      "TableArn": "arn:aws:dynamodb:ap-southeast-1:<account>:table/${t1}",
+      "TableId": "<TableId#1>",
+      "BillingModeSummary": {
+       "BillingMode": "PAY_PER_REQUEST"
+      },
+      "DeletionProtectionEnabled": false
+     }
+    }
+   },
+   {
+    "op": "PutItem",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ValidationException",
+     "Message": "1 validation error detected: Value provided in ExpressionAttributeValues unused in expressions: keys: {:unused}"
+    }
+   },
+   {
+    "op": "PutItem",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ValidationException",
+     "Message": "1 validation error detected: Value provided in ExpressionAttributeValues unused in expressions: keys: {:unused}"
+    }
+   },
+   {
+    "op": "UpdateItem",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ValidationException",
+     "Message": "1 validation error detected: Value provided in ExpressionAttributeValues unused in expressions: keys: {:unused}"
+    }
+   },
+   {
+    "op": "DeleteItem",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ValidationException",
+     "Message": "1 validation error detected: Value provided in ExpressionAttributeNames unused in expressions: keys: {#unused}"
+    }
+   },
+   {
+    "op": "GetItem",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ValidationException",
+     "Message": "Value provided in ExpressionAttributeNames unused in expressions: keys: {#unused}"
+    }
+   }
+  ]
+ },
+ {
+  "name": "03_precedence_invalid_return_values_vs_failing_condition",
+  "service": "dynamodb",
+  "steps": [
+   {
+    "op": "CreateTable",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "TableDescription": {
+      "AttributeDefinitions": [
+       {
+        "AttributeName": "pk",
+        "AttributeType": "S"
+       }
+      ],
+      "TableName": "${t1}",
+      "KeySchema": [
+       {
+        "AttributeName": "pk",
+        "KeyType": "HASH"
+       }
+      ],
+      "TableStatus": "CREATING",
+      "CreationDateTime": "<date>",
+      "ProvisionedThroughput": {
+       "NumberOfDecreasesToday": 0,
+       "ReadCapacityUnits": 0,
+       "WriteCapacityUnits": 0
+      },
+      "TableSizeBytes": 0,
+      "ItemCount": 0,
+      "TableArn": "arn:aws:dynamodb:ap-southeast-1:<account>:table/${t1}",
+      "TableId": "<TableId#1>",
+      "BillingModeSummary": {
+       "BillingMode": "PAY_PER_REQUEST"
+      },
+      "DeletionProtectionEnabled": false
+     }
+    }
+   },
+   {
+    "op": "PutItem",
+    "ok": true,
+    "status": 200,
+    "response": {}
+   },
+   {
+    "op": "PutItem",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ValidationException",
+     "Message": "1 validation error detected: ReturnValues can only be ALL_OLD or NONE"
+    }
+   },
+   {
+    "op": "PutItem",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ValidationException",
+     "Message": "1 validation error detected: ReturnValues can only be ALL_OLD or NONE"
+    }
+   },
+   {
+    "op": "DeleteItem",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ValidationException",
+     "Message": "1 validation error detected: ReturnValues can only be ALL_OLD or NONE"
+    }
+   },
+   {
+    "op": "DeleteItem",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ValidationException",
+     "Message": "1 validation error detected: ReturnValues can only be ALL_OLD or NONE"
+    }
+   },
+   {
+    "op": "UpdateItem",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ValidationException",
+     "Message": "1 validation error detected: Failed to satisfy constraint: Member must satisfy enum value set: [ALL_OLD, UPDATED_OLD, ALL_NEW, UPDATED_NEW, NONE]"
+    }
+   },
+   {
+    "op": "PutItem",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ValidationException",
+     "Message": "1 validation error detected: Value 'ALL_NEW' at 'returnValuesOnConditionCheckFailure' failed to satisfy constraint: Member must satisfy enum value set: [ALL_OLD, NONE]"
+    }
+   }
+  ]
+ },
+ {
+  "name": "04_precedence_syntax_error_vs_undefined_placeholder",
+  "service": "dynamodb",
+  "steps": [
+   {
+    "op": "CreateTable",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "TableDescription": {
+      "AttributeDefinitions": [
+       {
+        "AttributeName": "pk",
+        "AttributeType": "S"
+       },
+       {
+        "AttributeName": "sk",
+        "AttributeType": "S"
+       }
+      ],
+      "TableName": "${t1}",
+      "KeySchema": [
+       {
+        "AttributeName": "pk",
+        "KeyType": "HASH"
+       },
+       {
+        "AttributeName": "sk",
+        "KeyType": "RANGE"
+       }
+      ],
+      "TableStatus": "CREATING",
+      "CreationDateTime": "<date>",
+      "ProvisionedThroughput": {
+       "NumberOfDecreasesToday": 0,
+       "ReadCapacityUnits": 0,
+       "WriteCapacityUnits": 0
+      },
+      "TableSizeBytes": 0,
+      "ItemCount": 0,
+      "TableArn": "arn:aws:dynamodb:ap-southeast-1:<account>:table/${t1}",
+      "TableId": "<TableId#1>",
+      "BillingModeSummary": {
+       "BillingMode": "PAY_PER_REQUEST"
+      },
+      "DeletionProtectionEnabled": false
+     }
+    }
+   },
+   {
+    "op": "PutItem",
+    "ok": true,
+    "status": 200,
+    "response": {}
+   },
+   {
+    "op": "UpdateItem",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ValidationException",
+     "Message": "1 validation error detected: Invalid ConditionExpression: An expression attribute value used in expression is not defined; attribute value: :missing_cond"
+    }
+   },
+   {
+    "op": "UpdateItem",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ValidationException",
+     "Message": "1 validation error detected: Invalid ConditionExpression: Syntax error; token: \"=\", near: \"== :v\""
+    }
+   },
+   {
+    "op": "Query",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ValidationException",
+     "Message": "Invalid FilterExpression: An expression attribute value used in expression is not defined; attribute value: :missing_filter"
+    }
+   },
+   {
+    "op": "Query",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ValidationException",
+     "Message": "Invalid FilterExpression: Syntax error; token: \"=\", near: \"== :f\""
+    }
+   },
+   {
+    "op": "Query",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ValidationException",
+     "Message": "Invalid FilterExpression: An expression attribute value used in expression is not defined; attribute value: :missing_filter"
+    }
+   },
+   {
+    "op": "Query",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ValidationException",
+     "Message": "Invalid FilterExpression: Syntax error; token: \"=\", near: \"== :f\""
+    }
+   }
+  ]
+ },
+ {
+  "name": "05_precedence_bad_batch_item_vs_missing_table",
+  "service": "dynamodb",
+  "steps": [
+   {
+    "op": "CreateTable",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "TableDescription": {
+      "AttributeDefinitions": [
+       {
+        "AttributeName": "pk",
+        "AttributeType": "S"
+       }
+      ],
+      "TableName": "${t1}",
+      "KeySchema": [
+       {
+        "AttributeName": "pk",
+        "KeyType": "HASH"
+       }
+      ],
+      "TableStatus": "CREATING",
+      "CreationDateTime": "<date>",
+      "ProvisionedThroughput": {
+       "NumberOfDecreasesToday": 0,
+       "ReadCapacityUnits": 0,
+       "WriteCapacityUnits": 0
+      },
+      "TableSizeBytes": 0,
+      "ItemCount": 0,
+      "TableArn": "arn:aws:dynamodb:ap-southeast-1:<account>:table/${t1}",
+      "TableId": "<TableId#1>",
+      "BillingModeSummary": {
+       "BillingMode": "PAY_PER_REQUEST"
+      },
+      "DeletionProtectionEnabled": false
+     }
+    }
+   },
+   {
+    "op": "BatchWriteItem",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ResourceNotFoundException",
+     "Message": "Requested resource not found"
+    }
+   },
+   {
+    "op": "BatchWriteItem",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ResourceNotFoundException",
+     "Message": "Requested resource not found"
+    }
+   },
+   {
+    "op": "BatchWriteItem",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ResourceNotFoundException",
+     "Message": "Requested resource not found"
+    }
+   },
+   {
+    "op": "BatchWriteItem",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ValidationException",
+     "Message": "One or more parameter values were invalid: An string set  may not be empty"
+    }
+   },
+   {
+    "op": "BatchGetItem",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ResourceNotFoundException",
+     "Message": "Requested resource not found"
+    }
+   },
+   {
+    "op": "BatchGetItem",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ValidationException",
+     "Message": "Provided list of item keys contains duplicates"
+    }
+   },
+   {
+    "op": "BatchGetItem",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ValidationException",
+     "Message": "Invalid ProjectionExpression: Attribute name is a reserved keyword; reserved keyword: status"
+    }
+   }
+  ]
+ },
+ {
+  "name": "06_precedence_tx_invalid_item_vs_failing_condition",
+  "service": "dynamodb",
+  "steps": [
+   {
+    "op": "CreateTable",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "TableDescription": {
+      "AttributeDefinitions": [
+       {
+        "AttributeName": "pk",
+        "AttributeType": "S"
+       },
+       {
+        "AttributeName": "sk",
+        "AttributeType": "S"
+       }
+      ],
+      "TableName": "${t1}",
+      "KeySchema": [
+       {
+        "AttributeName": "pk",
+        "KeyType": "HASH"
+       },
+       {
+        "AttributeName": "sk",
+        "KeyType": "RANGE"
+       }
+      ],
+      "TableStatus": "CREATING",
+      "CreationDateTime": "<date>",
+      "ProvisionedThroughput": {
+       "NumberOfDecreasesToday": 0,
+       "ReadCapacityUnits": 0,
+       "WriteCapacityUnits": 0
+      },
+      "TableSizeBytes": 0,
+      "ItemCount": 0,
+      "TableArn": "arn:aws:dynamodb:ap-southeast-1:<account>:table/${t1}",
+      "TableId": "<TableId#1>",
+      "BillingModeSummary": {
+       "BillingMode": "PAY_PER_REQUEST"
+      },
+      "DeletionProtectionEnabled": false
+     }
+    }
+   },
+   {
+    "op": "PutItem",
+    "ok": true,
+    "status": 200,
+    "response": {}
+   },
+   {
+    "op": "TransactWriteItems",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "TransactionCanceledException",
+     "Message": "Transaction cancelled, please refer cancellation reasons for specific reasons [None, ValidationError]"
+    }
+   },
+   {
+    "op": "TransactWriteItems",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ValidationException",
+     "Message": "One or more parameter values are not valid. The AttributeValue for a key attribute cannot contain an empty string value. Key: pk"
+    }
+   },
+   {
+    "op": "TransactWriteItems",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ValidationException",
+     "Message": "Transaction request cannot include multiple operations on one item"
+    }
+   },
+   {
+    "op": "TransactWriteItems",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ResourceNotFoundException",
+     "Message": "Requested resource not found"
+    }
+   },
+   {
+    "op": "TransactWriteItems",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ValidationException",
+     "Message": "Invalid UpdateExpression: Attribute name is a reserved keyword; reserved keyword: status"
+    }
+   }
+  ]
+ },
+ {
+  "name": "07_missing_table_single_item_and_table_ops",
+  "service": "dynamodb",
+  "steps": [
+   {
+    "op": "DescribeTable",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ResourceNotFoundException",
+     "Message": "Requested resource not found: Table: ${t1} not found"
+    }
+   },
+   {
+    "op": "DeleteTable",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ResourceNotFoundException",
+     "Message": "Requested resource not found: Table: ${t1} not found"
+    }
+   },
+   {
+    "op": "UpdateTable",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ResourceNotFoundException",
+     "Message": "Requested resource not found: Table: ${t1} not found"
+    }
+   },
+   {
+    "op": "DescribeTimeToLive",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ResourceNotFoundException",
+     "Message": "Requested resource not found: Table: ${t1} not found"
+    }
+   },
+   {
+    "op": "UpdateTimeToLive",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ResourceNotFoundException",
+     "Message": "Requested resource not found: Table: ${t1} not found"
+    }
+   },
+   {
+    "op": "PutItem",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ResourceNotFoundException",
+     "Message": "Requested resource not found"
+    }
+   },
+   {
+    "op": "GetItem",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ResourceNotFoundException",
+     "Message": "Requested resource not found"
+    }
+   },
+   {
+    "op": "UpdateItem",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ResourceNotFoundException",
+     "Message": "Requested resource not found"
+    }
+   },
+   {
+    "op": "DeleteItem",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ResourceNotFoundException",
+     "Message": "Requested resource not found"
+    }
+   }
+  ]
+ },
+ {
+  "name": "08_missing_table_query_scan_batch_tx",
+  "service": "dynamodb",
+  "steps": [
+   {
+    "op": "Query",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ResourceNotFoundException",
+     "Message": "Requested resource not found"
+    }
+   },
+   {
+    "op": "Scan",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ResourceNotFoundException",
+     "Message": "Requested resource not found"
+    }
+   },
+   {
+    "op": "BatchGetItem",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ResourceNotFoundException",
+     "Message": "Requested resource not found"
+    }
+   },
+   {
+    "op": "BatchWriteItem",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ResourceNotFoundException",
+     "Message": "Requested resource not found"
+    }
+   },
+   {
+    "op": "BatchWriteItem",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ResourceNotFoundException",
+     "Message": "Requested resource not found"
+    }
+   },
+   {
+    "op": "TransactGetItems",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ResourceNotFoundException",
+     "Message": "Requested resource not found"
+    }
+   },
+   {
+    "op": "TransactWriteItems",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ResourceNotFoundException",
+     "Message": "Requested resource not found"
+    }
+   },
+   {
+    "op": "TransactWriteItems",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ResourceNotFoundException",
+     "Message": "Requested resource not found"
+    }
+   }
+  ]
+ },
+ {
+  "name": "09_missing_table_partiql_ops",
+  "service": "dynamodb",
+  "steps": [
+   {
+    "op": "ExecuteStatement",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ResourceNotFoundException",
+     "Message": "Requested resource not found"
+    }
+   },
+   {
+    "op": "ExecuteStatement",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ResourceNotFoundException",
+     "Message": "Requested resource not found"
+    }
+   },
+   {
+    "op": "ExecuteStatement",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ResourceNotFoundException",
+     "Message": "Requested resource not found"
+    }
+   },
+   {
+    "op": "ExecuteStatement",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ResourceNotFoundException",
+     "Message": "Requested resource not found"
+    }
+   },
+   {
+    "op": "BatchExecuteStatement",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Responses": [
+      {
+       "Error": {
+        "Code": "ResourceNotFound",
+        "Message": "Requested resource not found"
+       }
+      },
+      {
+       "Error": {
+        "Code": "ResourceNotFound",
+        "Message": "Requested resource not found"
+       }
+      }
+     ]
+    }
+   },
+   {
+    "op": "ExecuteTransaction",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "TransactionCanceledException",
+     "Message": "Transaction cancelled, please refer cancellation reasons for specific reasons [ResourceNotFound]"
+    }
+   },
+   {
+    "op": "ExecuteTransaction",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "TransactionCanceledException",
+     "Message": "Transaction cancelled, please refer cancellation reasons for specific reasons [ResourceNotFound]"
+    }
+   }
+  ]
+ },
+ {
+  "name": "10_self_comparison_in_conditions",
+  "service": "dynamodb",
+  "steps": [
+   {
+    "op": "CreateTable",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "TableDescription": {
+      "AttributeDefinitions": [
+       {
+        "AttributeName": "pk",
+        "AttributeType": "S"
+       }
+      ],
+      "TableName": "${t1}",
+      "KeySchema": [
+       {
+        "AttributeName": "pk",
+        "KeyType": "HASH"
+       }
+      ],
+      "TableStatus": "CREATING",
+      "CreationDateTime": "<date>",
+      "ProvisionedThroughput": {
+       "NumberOfDecreasesToday": 0,
+       "ReadCapacityUnits": 0,
+       "WriteCapacityUnits": 0
+      },
+      "TableSizeBytes": 0,
+      "ItemCount": 0,
+      "TableArn": "arn:aws:dynamodb:ap-southeast-1:<account>:table/${t1}",
+      "TableId": "<TableId#1>",
+      "BillingModeSummary": {
+       "BillingMode": "PAY_PER_REQUEST"
+      },
+      "DeletionProtectionEnabled": false
+     }
+    }
+   },
+   {
+    "op": "PutItem",
+    "ok": true,
+    "status": 200,
+    "response": {}
+   },
+   {
+    "op": "PutItem",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ValidationException",
+     "Message": "1 validation error detected: Invalid ConditionExpression: The first operand must be distinct from the remaining operands for this operator or function; operator: =, first operand: [x]"
+    }
+   },
+   {
+    "op": "PutItem",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ValidationException",
+     "Message": "1 validation error detected: Invalid ConditionExpression: The first operand must be distinct from the remaining operands for this operator or function; operator: <>, first operand: [x]"
+    }
+   },
+   {
+    "op": "UpdateItem",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ValidationException",
+     "Message": "1 validation error detected: Invalid ConditionExpression: The first operand must be distinct from the remaining operands for this operator or function; operator: <, first operand: [n]"
+    }
+   },
+   {
+    "op": "UpdateItem",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ValidationException",
+     "Message": "1 validation error detected: Invalid ConditionExpression: The first operand must be distinct from the remaining operands for this operator or function; operator: <=, first operand: [n]"
+    }
+   },
+   {
+    "op": "DeleteItem",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ValidationException",
+     "Message": "1 validation error detected: Invalid ConditionExpression: The first operand must be distinct from the remaining operands for this operator or function; operator: BETWEEN, first operand: [n]"
+    }
+   },
+   {
+    "op": "DeleteItem",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ValidationException",
+     "Message": "1 validation error detected: Invalid ConditionExpression: The first operand must be distinct from the remaining operands for this operator or function; operator: BETWEEN, first operand: [n]"
+    }
+   },
+   {
+    "op": "DeleteItem",
+    "ok": true,
+    "status": 200,
+    "response": {}
+   },
+   {
+    "op": "PutItem",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ValidationException",
+     "Message": "1 validation error detected: Invalid ConditionExpression: The first operand must be distinct from the remaining operands for this operator or function; operator: IN, first operand: [x]"
+    }
+   },
+   {
+    "op": "PutItem",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ValidationException",
+     "Message": "1 validation error detected: Invalid ConditionExpression: The first operand must be distinct from the remaining operands for this operator or function; operator: contains, first operand: [x]"
+    }
+   },
+   {
+    "op": "PutItem",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ValidationException",
+     "Message": "1 validation error detected: Invalid ConditionExpression: The first operand must be distinct from the remaining operands for this operator or function; operator: begins_with, first operand: [x]"
+    }
+   },
+   {
+    "op": "PutItem",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ConditionalCheckFailedException",
+     "Message": "The conditional request failed"
+    }
+   },
+   {
+    "op": "PutItem",
+    "ok": true,
+    "status": 200,
+    "response": {}
+   }
+  ]
+ },
+ {
+  "name": "11_self_comparison_aliases_and_nested_paths",
+  "service": "dynamodb",
+  "steps": [
+   {
+    "op": "CreateTable",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "TableDescription": {
+      "AttributeDefinitions": [
+       {
+        "AttributeName": "pk",
+        "AttributeType": "S"
+       }
+      ],
+      "TableName": "${t1}",
+      "KeySchema": [
+       {
+        "AttributeName": "pk",
+        "KeyType": "HASH"
+       }
+      ],
+      "TableStatus": "CREATING",
+      "CreationDateTime": "<date>",
+      "ProvisionedThroughput": {
+       "NumberOfDecreasesToday": 0,
+       "ReadCapacityUnits": 0,
+       "WriteCapacityUnits": 0
+      },
+      "TableSizeBytes": 0,
+      "ItemCount": 0,
+      "TableArn": "arn:aws:dynamodb:ap-southeast-1:<account>:table/${t1}",
+      "TableId": "<TableId#1>",
+      "BillingModeSummary": {
+       "BillingMode": "PAY_PER_REQUEST"
+      },
+      "DeletionProtectionEnabled": false
+     }
+    }
+   },
+   {
+    "op": "PutItem",
+    "ok": true,
+    "status": 200,
+    "response": {}
+   },
+   {
+    "op": "UpdateItem",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ValidationException",
+     "Message": "1 validation error detected: Invalid ConditionExpression: The first operand must be distinct from the remaining operands for this operator or function; operator: =, first operand: [x]"
+    }
+   },
+   {
+    "op": "UpdateItem",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ValidationException",
+     "Message": "1 validation error detected: Invalid ConditionExpression: The first operand must be distinct from the remaining operands for this operator or function; operator: =, first operand: [x]"
+    }
+   },
+   {
+    "op": "UpdateItem",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ValidationException",
+     "Message": "1 validation error detected: Invalid ConditionExpression: The first operand must be distinct from the remaining operands for this operator or function; operator: =, first operand: [m, a]"
+    }
+   },
+   {
+    "op": "UpdateItem",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ValidationException",
+     "Message": "1 validation error detected: Invalid ConditionExpression: The first operand must be distinct from the remaining operands for this operator or function; operator: =, first operand: [m, a]"
+    }
+   },
+   {
+    "op": "UpdateItem",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ValidationException",
+     "Message": "1 validation error detected: Invalid ConditionExpression: The first operand must be distinct from the remaining operands for this operator or function; operator: =, first operand: [m, l, [0], k]"
+    }
+   },
+   {
+    "op": "UpdateItem",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ValidationException",
+     "Message": "1 validation error detected: Invalid ConditionExpression: The first operand must be distinct from the remaining operands for this operator or function; operator: =, first operand: [m, l, [0]]"
+    }
+   },
+   {
+    "op": "UpdateItem",
+    "ok": true,
+    "status": 200,
+    "response": {}
+   },
+   {
+    "op": "GetItem",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Item": {
+      "m": {
+       "M": {
+        "a": {
+         "N": "1"
+        },
+        "b": {
+         "N": "2"
+        },
+        "l": {
+         "L": [
+          {
+           "M": {
+            "k": {
+             "S": "v"
+            }
+           }
+          }
+         ]
+        }
+       }
+      },
+      "pk": {
+       "S": "a"
+      },
+      "x": {
+       "N": "2"
+      }
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "12_self_comparison_filters_and_key_conditions",
+  "service": "dynamodb",
+  "steps": [
+   {
+    "op": "CreateTable",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "TableDescription": {
+      "AttributeDefinitions": [
+       {
+        "AttributeName": "pk",
+        "AttributeType": "S"
+       },
+       {
+        "AttributeName": "sk",
+        "AttributeType": "S"
+       }
+      ],
+      "TableName": "${t1}",
+      "KeySchema": [
+       {
+        "AttributeName": "pk",
+        "KeyType": "HASH"
+       },
+       {
+        "AttributeName": "sk",
+        "KeyType": "RANGE"
+       }
+      ],
+      "TableStatus": "CREATING",
+      "CreationDateTime": "<date>",
+      "ProvisionedThroughput": {
+       "NumberOfDecreasesToday": 0,
+       "ReadCapacityUnits": 0,
+       "WriteCapacityUnits": 0
+      },
+      "TableSizeBytes": 0,
+      "ItemCount": 0,
+      "TableArn": "arn:aws:dynamodb:ap-southeast-1:<account>:table/${t1}",
+      "TableId": "<TableId#1>",
+      "BillingModeSummary": {
+       "BillingMode": "PAY_PER_REQUEST"
+      },
+      "DeletionProtectionEnabled": false
+     }
+    }
+   },
+   {
+    "op": "PutItem",
+    "ok": true,
+    "status": 200,
+    "response": {}
+   },
+   {
+    "op": "Query",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ValidationException",
+     "Message": "Invalid KeyConditionExpression: The first operand must be distinct from the remaining operands for this operator or function; operator: =, first operand: [pk]"
+    }
+   },
+   {
+    "op": "Query",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ValidationException",
+     "Message": "Invalid KeyConditionExpression: The first operand must be distinct from the remaining operands for this operator or function; operator: =, first operand: [sk]"
+    }
+   },
+   {
+    "op": "Query",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ValidationException",
+     "Message": "Invalid KeyConditionExpression: The first operand must be distinct from the remaining operands for this operator or function; operator: =, first operand: [sk]"
+    }
+   },
+   {
+    "op": "Query",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ValidationException",
+     "Message": "Invalid KeyConditionExpression: The first operand must be distinct from the remaining operands for this operator or function; operator: BETWEEN, first operand: [sk]"
+    }
+   },
+   {
+    "op": "Query",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Items": [
+      {
+       "a": {
+        "S": "v"
+       },
+       "pk": {
+        "S": "p1"
+       },
+       "m": {
+        "M": {
+         "k": {
+          "S": "v"
+         }
+        }
+       },
+       "sk": {
+        "S": "s1"
+       }
+      }
+     ],
+     "Count": 1,
+     "ScannedCount": 1
+    }
+   },
+   {
+    "op": "Query",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ValidationException",
+     "Message": "Invalid KeyConditionExpression: The first operand must be distinct from the remaining operands for this operator or function; operator: begins_with, first operand: [sk]"
+    }
+   },
+   {
+    "op": "Query",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ValidationException",
+     "Message": "Invalid FilterExpression: The first operand must be distinct from the remaining operands for this operator or function; operator: =, first operand: [a]"
+    }
+   },
+   {
+    "op": "Query",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ValidationException",
+     "Message": "Invalid FilterExpression: The first operand must be distinct from the remaining operands for this operator or function; operator: =, first operand: [a]"
+    }
+   },
+   {
+    "op": "Scan",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ValidationException",
+     "Message": "Invalid FilterExpression: The first operand must be distinct from the remaining operands for this operator or function; operator: =, first operand: [m, k]"
+    }
+   },
+   {
+    "op": "Scan",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ValidationException",
+     "Message": "Invalid FilterExpression: The first operand must be distinct from the remaining operands for this operator or function; operator: contains, first operand: [a]"
+    }
+   }
+  ]
+ },
+ {
+  "name": "13_ean_invalid_keys_and_length_limits",
+  "service": "dynamodb",
+  "steps": [
+   {
+    "op": "CreateTable",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "TableDescription": {
+      "AttributeDefinitions": [
+       {
+        "AttributeName": "pk",
+        "AttributeType": "S"
+       }
+      ],
+      "TableName": "${t1}",
+      "KeySchema": [
+       {
+        "AttributeName": "pk",
+        "KeyType": "HASH"
+       }
+      ],
+      "TableStatus": "CREATING",
+      "CreationDateTime": "<date>",
+      "ProvisionedThroughput": {
+       "NumberOfDecreasesToday": 0,
+       "ReadCapacityUnits": 0,
+       "WriteCapacityUnits": 0
+      },
+      "TableSizeBytes": 0,
+      "ItemCount": 0,
+      "TableArn": "arn:aws:dynamodb:ap-southeast-1:<account>:table/${t1}",
+      "TableId": "<TableId#1>",
+      "BillingModeSummary": {
+       "BillingMode": "PAY_PER_REQUEST"
+      },
+      "DeletionProtectionEnabled": false
+     }
+    }
+   },
+   {
+    "op": "PutItem",
+    "ok": true,
+    "status": 200,
+    "response": {}
+   },
+   {
+    "op": "GetItem",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ValidationException",
+     "Message": "ExpressionAttributeNames must not be empty"
+    }
+   },
+   {
+    "op": "GetItem",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ValidationException",
+     "Message": "ExpressionAttributeNames contains invalid key: Syntax error; key: \"nohash\""
+    }
+   },
+   {
+    "op": "GetItem",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ValidationException",
+     "Message": "ExpressionAttributeNames contains invalid key: Syntax error; key: \"#\""
+    }
+   },
+   {
+    "op": "GetItem",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ValidationException",
+     "Message": "ExpressionAttributeNames contains invalid key: Syntax error; key: \"#a-b\""
+    }
+   },
+   {
+    "op": "GetItem",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ValidationException",
+     "Message": "ExpressionAttributeNames contains invalid key: Syntax error; key: \"#a.b\""
+    }
+   },
+   {
+    "op": "GetItem",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ValidationException",
+     "Message": "ExpressionAttributeNames contains invalid key: Syntax error; key: \"#a b\""
+    }
+   },
+   {
+    "op": "GetItem",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ValidationException",
+     "Message": "ExpressionAttributeNames contains invalid key: The expression attribute map contains an empty key;"
+    }
+   },
+   {
+    "op": "GetItem",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ValidationException",
+     "Message": "Invalid ProjectionExpression: Two document paths overlap with each other; must remove or rewrite one of these paths; path one: [v], path two: [v]"
+    }
+   },
+   {
+    "op": "GetItem",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Item": {
+      "v": {
+       "S": "1"
+      }
+     }
+    }
+   },
+   {
+    "op": "GetItem",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ValidationException",
+     "Message": "ExpressionAttributeNames contains invalid key: The expression attribute map contains a key that is too long; size of key: 256"
+    }
+   }
+  ]
+ },
+ {
+  "name": "14_eav_invalid_keys_and_length_limits",
+  "service": "dynamodb",
+  "steps": [
+   {
+    "op": "CreateTable",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "TableDescription": {
+      "AttributeDefinitions": [
+       {
+        "AttributeName": "pk",
+        "AttributeType": "S"
+       }
+      ],
+      "TableName": "${t1}",
+      "KeySchema": [
+       {
+        "AttributeName": "pk",
+        "KeyType": "HASH"
+       }
+      ],
+      "TableStatus": "CREATING",
+      "CreationDateTime": "<date>",
+      "ProvisionedThroughput": {
+       "NumberOfDecreasesToday": 0,
+       "ReadCapacityUnits": 0,
+       "WriteCapacityUnits": 0
+      },
+      "TableSizeBytes": 0,
+      "ItemCount": 0,
+      "TableArn": "arn:aws:dynamodb:ap-southeast-1:<account>:table/${t1}",
+      "TableId": "<TableId#1>",
+      "BillingModeSummary": {
+       "BillingMode": "PAY_PER_REQUEST"
+      },
+      "DeletionProtectionEnabled": false
+     }
+    }
+   },
+   {
+    "op": "PutItem",
+    "ok": true,
+    "status": 200,
+    "response": {}
+   },
+   {
+    "op": "UpdateItem",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ValidationException",
+     "Message": "1 validation error detected: ExpressionAttributeValues must not be empty"
+    }
+   },
+   {
+    "op": "UpdateItem",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ValidationException",
+     "Message": "1 validation error detected: ExpressionAttributeValues contains invalid key: Syntax error; key: \"x\""
+    }
+   },
+   {
+    "op": "UpdateItem",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ValidationException",
+     "Message": "1 validation error detected: ExpressionAttributeValues contains invalid key: Syntax error; key: \":\""
+    }
+   },
+   {
+    "op": "UpdateItem",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ValidationException",
+     "Message": "1 validation error detected: ExpressionAttributeValues contains invalid key: Syntax error; key: \":a-b\""
+    }
+   },
+   {
+    "op": "UpdateItem",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ValidationException",
+     "Message": "1 validation error detected: ExpressionAttributeValues contains invalid key: Syntax error; key: \":a.b\""
+    }
+   },
+   {
+    "op": "UpdateItem",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ValidationException",
+     "Message": "1 validation error detected: ExpressionAttributeValues contains invalid key: The expression attribute map contains an empty key;"
+    }
+   },
+   {
+    "op": "UpdateItem",
+    "ok": true,
+    "status": 200,
+    "response": {}
+   },
+   {
+    "op": "UpdateItem",
+    "ok": true,
+    "status": 200,
+    "response": {}
+   },
+   {
+    "op": "UpdateItem",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ValidationException",
+     "Message": "1 validation error detected: ExpressionAttributeValues contains invalid key: The expression attribute map contains a key that is too long; size of key: 256"
+    }
+   },
+   {
+    "op": "UpdateItem",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ValidationException",
+     "Message": "1 validation error detected: One or more parameter values were invalid: An string set  may not be empty"
+    }
+   }
+  ]
+ },
+ {
+  "name": "15_ean_empty_and_special_char_values",
+  "service": "dynamodb",
+  "steps": [
+   {
+    "op": "CreateTable",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "TableDescription": {
+      "AttributeDefinitions": [
+       {
+        "AttributeName": "pk",
+        "AttributeType": "S"
+       }
+      ],
+      "TableName": "${t1}",
+      "KeySchema": [
+       {
+        "AttributeName": "pk",
+        "KeyType": "HASH"
+       }
+      ],
+      "TableStatus": "CREATING",
+      "CreationDateTime": "<date>",
+      "ProvisionedThroughput": {
+       "NumberOfDecreasesToday": 0,
+       "ReadCapacityUnits": 0,
+       "WriteCapacityUnits": 0
+      },
+      "TableSizeBytes": 0,
+      "ItemCount": 0,
+      "TableArn": "arn:aws:dynamodb:ap-southeast-1:<account>:table/${t1}",
+      "TableId": "<TableId#1>",
+      "BillingModeSummary": {
+       "BillingMode": "PAY_PER_REQUEST"
+      },
+      "DeletionProtectionEnabled": false
+     }
+    }
+   },
+   {
+    "op": "PutItem",
+    "ok": true,
+    "status": 200,
+    "response": {}
+   },
+   {
+    "op": "UpdateItem",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ValidationException",
+     "Message": "1 validation error detected: ExpressionAttributeNames contains invalid value: Empty attribute name for key #e"
+    }
+   },
+   {
+    "op": "UpdateItem",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ValidationException",
+     "Message": "1 validation error detected: ExpressionAttributeNames contains invalid value: Empty attribute name for key #e"
+    }
+   },
+   {
+    "op": "GetItem",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ValidationException",
+     "Message": "ExpressionAttributeNames contains invalid value: Empty attribute name for key #e"
+    }
+   },
+   {
+    "op": "GetItem",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ValidationException",
+     "Message": "ExpressionAttributeNames contains invalid value: Empty attribute name for key #e"
+    }
+   },
+   {
+    "op": "Query",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Items": [
+      {
+       "m": {
+        "M": {
+         " ": {
+          "S": "sp"
+         },
+         "#h": {
+          "S": "hash"
+         },
+         ":c": {
+          "S": "col"
+         },
+         "a.b": {
+          "S": "dot"
+         },
+         "a[0]": {
+          "S": "brk"
+         }
+        }
+       },
+       "pk": {
+        "S": "a"
+       }
+      }
+     ],
+     "Count": 1,
+     "ScannedCount": 1
+    }
+   },
+   {
+    "op": "GetItem",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Item": {
+      "m": {
+       "M": {
+        " ": {
+         "S": "sp"
+        },
+        "#h": {
+         "S": "hash"
+        },
+        ":c": {
+         "S": "col"
+        },
+        "a.b": {
+         "S": "dot"
+        },
+        "a[0]": {
+         "S": "brk"
+        }
+       }
+      }
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "16_reserved_words_in_expressions",
+  "service": "dynamodb",
+  "steps": [
+   {
+    "op": "CreateTable",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "TableDescription": {
+      "AttributeDefinitions": [
+       {
+        "AttributeName": "key",
+        "AttributeType": "S"
+       },
+       {
+        "AttributeName": "order",
+        "AttributeType": "S"
+       }
+      ],
+      "TableName": "${t1}",
+      "KeySchema": [
+       {
+        "AttributeName": "key",
+        "KeyType": "HASH"
+       },
+       {
+        "AttributeName": "order",
+        "KeyType": "RANGE"
+       }
+      ],
+      "TableStatus": "CREATING",
+      "CreationDateTime": "<date>",
+      "ProvisionedThroughput": {
+       "NumberOfDecreasesToday": 0,
+       "ReadCapacityUnits": 0,
+       "WriteCapacityUnits": 0
+      },
+      "TableSizeBytes": 0,
+      "ItemCount": 0,
+      "TableArn": "arn:aws:dynamodb:ap-southeast-1:<account>:table/${t1}",
+      "TableId": "<TableId#1>",
+      "BillingModeSummary": {
+       "BillingMode": "PAY_PER_REQUEST"
+      },
+      "DeletionProtectionEnabled": false
+     }
+    }
+   },
+   {
+    "op": "PutItem",
+    "ok": true,
+    "status": 200,
+    "response": {}
+   },
+   {
+    "op": "GetItem",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ValidationException",
+     "Message": "Invalid ProjectionExpression: Attribute name is a reserved keyword; reserved keyword: status"
+    }
+   },
+   {
+    "op": "GetItem",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ValidationException",
+     "Message": "Invalid ProjectionExpression: Attribute name is a reserved keyword; reserved keyword: STATUS"
+    }
+   },
+   {
+    "op": "GetItem",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ValidationException",
+     "Message": "Invalid ProjectionExpression: Attribute name is a reserved keyword; reserved keyword: comment"
+    }
+   },
+   {
+    "op": "UpdateItem",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ValidationException",
+     "Message": "1 validation error detected: Invalid UpdateExpression: Attribute name is a reserved keyword; reserved keyword: data"
+    }
+   },
+   {
+    "op": "UpdateItem",
+    "ok": true,
+    "status": 200,
+    "response": {}
+   },
+   {
+    "op": "Query",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ValidationException",
+     "Message": "Invalid KeyConditionExpression: Attribute name is a reserved keyword; reserved keyword: key"
+    }
+   },
+   {
+    "op": "Query",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ValidationException",
+     "Message": "Invalid FilterExpression: Attribute name is a reserved keyword; reserved keyword: zone"
+    }
+   },
+   {
+    "op": "Query",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Items": [
+      {
+       "key": {
+        "S": "k1"
+       },
+       "m": {
+        "M": {
+         "size": {
+          "N": "4"
+         }
+        }
+       },
+       "status": {
+        "S": "ok"
+       }
+      }
+     ],
+     "Count": 1,
+     "ScannedCount": 1
+    }
+   }
+  ]
+ }
+]

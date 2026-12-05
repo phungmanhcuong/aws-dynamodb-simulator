@@ -1,0 +1,1301 @@
+[
+ {
+  "name": "partiql_batches_updates_and_indexes",
+  "service": "dynamodb",
+  "steps": [
+   {
+    "op": "CreateTable",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "TableDescription": {
+      "AttributeDefinitions": [
+       {
+        "AttributeName": "g",
+        "AttributeType": "S"
+       },
+       {
+        "AttributeName": "pk",
+        "AttributeType": "S"
+       },
+       {
+        "AttributeName": "sk",
+        "AttributeType": "S"
+       }
+      ],
+      "TableName": "${t1}",
+      "KeySchema": [
+       {
+        "AttributeName": "pk",
+        "KeyType": "HASH"
+       },
+       {
+        "AttributeName": "sk",
+        "KeyType": "RANGE"
+       }
+      ],
+      "TableStatus": "CREATING",
+      "CreationDateTime": "<date>",
+      "ProvisionedThroughput": {
+       "NumberOfDecreasesToday": 0,
+       "ReadCapacityUnits": 0,
+       "WriteCapacityUnits": 0
+      },
+      "TableSizeBytes": 0,
+      "ItemCount": 0,
+      "TableArn": "arn:aws:dynamodb:ap-southeast-1:<account>:table/${t1}",
+      "TableId": "<TableId#1>",
+      "BillingModeSummary": {
+       "BillingMode": "PAY_PER_REQUEST"
+      },
+      "GlobalSecondaryIndexes": [
+       {
+        "IndexName": "by-g",
+        "KeySchema": [
+         {
+          "AttributeName": "g",
+          "KeyType": "HASH"
+         },
+         {
+          "AttributeName": "sk",
+          "KeyType": "RANGE"
+         }
+        ],
+        "Projection": {
+         "ProjectionType": "KEYS_ONLY"
+        },
+        "IndexStatus": "CREATING",
+        "ProvisionedThroughput": {
+         "NumberOfDecreasesToday": 0,
+         "ReadCapacityUnits": 0,
+         "WriteCapacityUnits": 0
+        },
+        "IndexSizeBytes": 0,
+        "ItemCount": 0,
+        "IndexArn": "arn:aws:dynamodb:ap-southeast-1:<account>:table/${t1}/index/by-g"
+       }
+      ],
+      "DeletionProtectionEnabled": false
+     }
+    }
+   },
+   {
+    "op": "BatchExecuteStatement",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Responses": [
+      {
+       "TableName": "${t1}"
+      },
+      {
+       "TableName": "${t1}"
+      },
+      {
+       "TableName": "${t1}"
+      }
+     ]
+    }
+   },
+   {
+    "op": "BatchExecuteStatement",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Responses": [
+      {
+       "Error": {
+        "Code": "DuplicateItem",
+        "Message": "Duplicate primary key exists in table"
+       },
+       "TableName": "${t1}"
+      },
+      {
+       "TableName": "${t1}"
+      },
+      {
+       "Error": {
+        "Code": "ConditionalCheckFailed",
+        "Message": "The conditional request failed"
+       },
+       "TableName": "${t1}"
+      },
+      {
+       "TableName": "${t1}"
+      },
+      {
+       "Error": {
+        "Code": "ValidationError",
+        "Message": "Key attribute should be present in the item: Key sk"
+       }
+      }
+     ]
+    }
+   },
+   {
+    "op": "BatchExecuteStatement",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Responses": [
+      {
+       "TableName": "${t1}",
+       "Item": {
+        "sk": {
+         "S": "1"
+        },
+        "l": {
+         "L": [
+          {
+           "N": "1"
+          }
+         ]
+        },
+        "pk": {
+         "S": "a"
+        },
+        "n": {
+         "N": "1"
+        },
+        "g": {
+         "S": "x"
+        },
+        "tags": {
+         "SS": [
+          "t1"
+         ]
+        }
+       }
+      },
+      {
+       "TableName": "${t1}",
+       "Item": {
+        "n": {
+         "N": "2"
+        }
+       }
+      },
+      {
+       "TableName": "${t1}"
+      },
+      {
+       "Error": {
+        "Code": "ValidationError",
+        "Message": "Select statements within BatchExecuteStatement must specify the primary key in the where clause."
+       }
+      }
+     ]
+    }
+   },
+   {
+    "op": "BatchExecuteStatement",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Responses": [
+      {
+       "TableName": "${t1}",
+       "Item": {
+        "sk": {
+         "S": "1"
+        },
+        "l": {
+         "L": [
+          {
+           "N": "1"
+          }
+         ]
+        },
+        "pk": {
+         "S": "a"
+        },
+        "n": {
+         "N": "11"
+        },
+        "g": {
+         "S": "x"
+        },
+        "tags": {
+         "SS": [
+          "t1"
+         ]
+        }
+       }
+      },
+      {
+       "TableName": "${t1}",
+       "Item": {
+        "pk": {
+         "S": "c"
+        },
+        "sk": {
+         "S": "1"
+        }
+       }
+      }
+     ]
+    }
+   },
+   {
+    "op": "BatchExecuteStatement",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ValidationException",
+     "Message": "1 validation error detected: Value '[BatchStatementRequest(statement=INSERT INTO \"${t1}\" VALUE {'pk': 'many', 'sk': '0'}, parameters=null, consistentRead=null, returnValuesOnConditionCheckFailure=null), BatchStatementRequest(statement=INSERT INTO \"${t1}\" VALUE {'pk': 'many', 'sk': '1'}, parameters=null, consistentRead=null, returnValuesOnConditionCheckFailure=null), BatchStatementRequest(statement=INSERT INTO \"${t1}\" VALUE {'pk': 'many', 'sk': '2'}, parameters=null, consistentRead=null, returnValuesOnConditionCheckFailure=null), BatchStatementRequest(statement=INSERT INTO \"${t1}\" VALUE {'pk': 'many', 'sk': '3'}, parameters=null, consistentRead=null, returnValuesOnConditionCheckFailure=null), BatchStatementRequest(statement=INSERT INTO \"${t1}\" VALUE {'pk': 'many', 'sk': '4'}, parameters=null, consistentRead=null, returnValuesOnConditionCheckFailure=null), BatchStatementRequest(statement=INSERT INTO \"${t1}\" VALUE {'pk': 'many', 'sk': '5'}, parameters=null, consistentRead=null, returnValuesOnConditionCheckFailure=null), BatchStatementRequest(statement=INSERT INTO \"${t1}\" VALUE {'pk': 'many', 'sk': '6'}, parameters=null, consistentRead=null, returnValuesOnConditionCheckFailure=null), BatchStatementRequest(statement=INSERT INTO \"${t1}\" VALUE {'pk': 'many', 'sk': '7'}, parameters=null, consistentRead=null, returnValuesOnConditionCheckFailure=null), BatchStatementRequest(statement=INSERT INTO \"${t1}\" VALUE {'pk': 'many', 'sk': '8'}, parameters=null, consistentRead=null, returnValuesOnConditionCheckFailure=null), BatchStatementRequest(statement=INSERT INTO \"${t1}\" VALUE {'pk': 'many', 'sk': '9'}, parameters=null, consistentRead=null, returnValuesOnConditionCheckFailure=null), BatchStatementRequest(statement=INSERT INTO \"${t1}\" VALUE {'pk': 'many', 'sk': '10'}, parameters=null, consistentRead=null, returnValuesOnConditionCheckFailure=null), BatchStatementRequest(statement=INSERT INTO \"${t1}\" VALUE {'pk': 'many', 'sk': '11'}, parameters=null, consistentRead=null, returnValuesOnConditionCheckFailure=null), BatchStatementRequest(statement=INSERT INTO \"${t1}\" VALUE {'pk': 'many', 'sk': '12'}, parameters=null, consistentRead=null, returnValuesOnConditionCheckFailure=null), BatchStatementRequest(statement=INSERT INTO \"${t1}\" VALUE {'pk': 'many', 'sk': '13'}, parameters=null, consistentRead=null, returnValuesOnConditionCheckFailure=null), BatchStatementRequest(statement=INSERT INTO \"${t1}\" VALUE {'pk': 'many', 'sk': '14'}, parameters=null, consistentRead=null, returnValuesOnConditionCheckFailure=null), BatchStatementRequest(statement=INSERT INTO \"${t1}\" VALUE {'pk': 'many', 'sk': '15'}, parameters=null, consistentRead=null, returnValuesOnConditionCheckFailure=null), BatchStatementRequest(statement=INSERT INTO \"${t1}\" VALUE {'pk': 'many', 'sk': '16'}, parameters=null, consistentRead=null, returnValuesOnConditionCheckFailure=null), BatchStatementRequest(statement=INSERT INTO \"${t1}\" VALUE {'pk': 'many', 'sk': '17'}, parameters=null, consistentRead=null, returnValuesOnConditionCheckFailure=null), BatchStatementRequest(statement=INSERT INTO \"${t1}\" VALUE {'pk': 'many', 'sk': '18'}, parameters=null, consistentRead=null, returnValuesOnConditionCheckFailure=null), BatchStatementRequest(statement=INSERT INTO \"${t1}\" VALUE {'pk': 'many', 'sk': '19'}, parameters=null, consistentRead=null, returnValuesOnConditionCheckFailure=null), BatchStatementRequest(statement=INSERT INTO \"${t1}\" VALUE {'pk': 'many', 'sk': '20'}, parameters=null, consistentRead=null, returnValuesOnConditionCheckFailure=null), BatchStatementRequest(statement=INSERT INTO \"${t1}\" VALUE {'pk': 'many', 'sk': '21'}, parameters=null, consistentRead=null, returnValuesOnConditionCheckFailure=null), BatchStatementRequest(statement=INSERT INTO \"${t1}\" VALUE {'pk': 'many', 'sk': '22'}, parameters=null, consistentRead=null, returnValuesOnConditionCheckFailure=null), BatchStatementRequest(statement=INSERT INTO \"${t1}\" VALUE {'pk': 'many', 'sk': '23'}, parameters=null, consistentRead=null, returnValuesOnConditionCheckFailure=null), BatchStatementRequest(statement=INSERT INTO \"${t1}\" VALUE {'pk': 'many', 'sk': '24'}, parameters=null, consistentRead=null, returnValuesOnConditionCheckFailure=null), BatchStatementRequest(statement=INSERT INTO \"${t1}\" VALUE {'pk': 'many', 'sk': '25'}, parameters=null, consistentRead=null, returnValuesOnConditionCheckFailure=null)]' at 'statements' failed to satisfy constraint: Member must have length less than or equal to 25"
+    }
+   },
+   {
+    "op": "ExecuteStatement",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Items": [
+      {
+       "pk": {
+        "S": "a"
+       },
+       "sk": {
+        "S": "1"
+       },
+       "g": {
+        "S": "x"
+       }
+      },
+      {
+       "pk": {
+        "S": "a"
+       },
+       "sk": {
+        "S": "2"
+       },
+       "g": {
+        "S": "x"
+       }
+      }
+     ]
+    }
+   },
+   {
+    "op": "ExecuteStatement",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Items": [
+      {
+       "pk": {
+        "S": "a"
+       },
+       "sk": {
+        "S": "2"
+       },
+       "g": {
+        "S": "x"
+       }
+      }
+     ]
+    }
+   },
+   {
+    "op": "ExecuteStatement",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ValidationException",
+     "Message": "The table does not have the specified index"
+    }
+   },
+   {
+    "op": "ExecuteStatement",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Items": [
+      {
+       "sk": {
+        "S": "1"
+       },
+       "l": {
+        "L": [
+         {
+          "N": "1"
+         }
+        ]
+       },
+       "pk": {
+        "S": "a"
+       },
+       "n": {
+        "N": "11"
+       },
+       "g": {
+        "S": "x"
+       },
+       "tags": {
+        "SS": [
+         "t1"
+        ]
+       }
+      }
+     ],
+     "NextToken": "<Token#2>",
+     "LastEvaluatedKey": {
+      "sk": {
+       "S": "1"
+      },
+      "pk": {
+       "S": "a"
+      }
+     }
+    }
+   },
+   {
+    "op": "ExecuteStatement",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Items": [
+      {
+       "sk": {
+        "S": "2"
+       },
+       "pk": {
+        "S": "a"
+       },
+       "n": {
+        "N": "2"
+       },
+       "g": {
+        "S": "x"
+       }
+      }
+     ]
+    }
+   },
+   {
+    "op": "ExecuteStatement",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Items": [
+      {
+       "sk": {
+        "S": "1"
+       },
+       "l": {
+        "L": [
+         {
+          "N": "1"
+         }
+        ]
+       },
+       "pk": {
+        "S": "a"
+       },
+       "n": {
+        "N": "11"
+       },
+       "g": {
+        "S": "x"
+       },
+       "tags": {
+        "SS": [
+         "t1"
+        ]
+       }
+      },
+      {
+       "sk": {
+        "S": "2"
+       },
+       "pk": {
+        "S": "a"
+       },
+       "n": {
+        "N": "2"
+       },
+       "g": {
+        "S": "x"
+       }
+      }
+     ],
+     "NextToken": "<Token#3>",
+     "LastEvaluatedKey": {
+      "sk": {
+       "S": "2"
+      },
+      "pk": {
+       "S": "a"
+      }
+     }
+    }
+   },
+   {
+    "op": "ExecuteStatement",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ValidationException",
+     "Message": "Invalid NextToken"
+    }
+   },
+   {
+    "op": "ExecuteStatement",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Items": [
+      {
+       "sk": {
+        "S": "1"
+       },
+       "l": {
+        "L": [
+         {
+          "N": "1"
+         }
+        ]
+       },
+       "pk": {
+        "S": "a"
+       },
+       "n": {
+        "N": "11"
+       },
+       "g": {
+        "S": "x"
+       },
+       "tags": {
+        "SS": [
+         "t1"
+        ]
+       }
+      }
+     ]
+    }
+   },
+   {
+    "op": "ExecuteStatement",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Items": [
+      {
+       "sk": {
+        "S": "1"
+       },
+       "l": {
+        "L": [
+         {
+          "N": "1"
+         }
+        ]
+       },
+       "pk": {
+        "S": "a"
+       },
+       "n": {
+        "N": "11"
+       },
+       "g": {
+        "S": "x"
+       },
+       "tags": {
+        "SS": [
+         "t1"
+        ]
+       }
+      }
+     ]
+    }
+   },
+   {
+    "op": "ExecuteStatement",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Items": [
+      {
+       "sk": {
+        "S": "1"
+       },
+       "l": {
+        "L": [
+         {
+          "N": "1"
+         }
+        ]
+       },
+       "pk": {
+        "S": "a"
+       },
+       "n": {
+        "N": "11"
+       },
+       "g": {
+        "S": "x"
+       },
+       "tags": {
+        "SS": [
+         "t1"
+        ]
+       }
+      },
+      {
+       "sk": {
+        "S": "2"
+       },
+       "pk": {
+        "S": "a"
+       },
+       "n": {
+        "N": "2"
+       },
+       "g": {
+        "S": "x"
+       }
+      }
+     ]
+    }
+   },
+   {
+    "op": "ExecuteStatement",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Items": [
+      {
+       "sk": {
+        "S": "1"
+       },
+       "l": {
+        "L": [
+         {
+          "N": "1"
+         }
+        ]
+       },
+       "pk": {
+        "S": "a"
+       },
+       "n": {
+        "N": "11"
+       },
+       "g": {
+        "S": "x"
+       },
+       "tags": {
+        "SS": [
+         "t1"
+        ]
+       }
+      },
+      {
+       "sk": {
+        "S": "2"
+       },
+       "pk": {
+        "S": "a"
+       },
+       "n": {
+        "N": "2"
+       },
+       "g": {
+        "S": "x"
+       }
+      }
+     ]
+    }
+   },
+   {
+    "op": "ExecuteStatement",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Items": [
+      {
+       "sk": {
+        "S": "1"
+       },
+       "l": {
+        "L": [
+         {
+          "N": "1"
+         }
+        ]
+       },
+       "pk": {
+        "S": "a"
+       },
+       "n": {
+        "N": "11"
+       },
+       "g": {
+        "S": "x"
+       },
+       "tags": {
+        "SS": [
+         "t1"
+        ]
+       }
+      }
+     ]
+    }
+   },
+   {
+    "op": "ExecuteStatement",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Items": [
+      {
+       "sk": {
+        "S": "2"
+       },
+       "pk": {
+        "S": "a"
+       },
+       "n": {
+        "N": "2"
+       },
+       "g": {
+        "S": "x"
+       }
+      }
+     ]
+    }
+   },
+   {
+    "op": "ExecuteStatement",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Items": [
+      {
+       "l[0]": {
+        "N": "1"
+       },
+       "pk": {
+        "S": "a"
+       },
+       "tags": {
+        "SS": [
+         "t1"
+        ]
+       }
+      }
+     ]
+    }
+   },
+   {
+    "op": "ExecuteStatement",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Items": [
+      {
+       "tags": {
+        "SS": [
+         "t1",
+         "t2"
+        ]
+       },
+       "l": {
+        "L": [
+         {
+          "N": "1"
+         },
+         {
+          "N": "2"
+         },
+         {
+          "N": "3"
+         }
+        ]
+       }
+      }
+     ]
+    }
+   },
+   {
+    "op": "ExecuteStatement",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Items": [
+      {
+       "sk": {
+        "S": "1"
+       },
+       "l": {
+        "L": [
+         {
+          "N": "1"
+         },
+         {
+          "N": "2"
+         },
+         {
+          "N": "3"
+         }
+        ]
+       },
+       "pk": {
+        "S": "a"
+       },
+       "n": {
+        "N": "11"
+       },
+       "g": {
+        "S": "x"
+       },
+       "tags": {
+        "SS": [
+         "t2"
+        ]
+       }
+      }
+     ]
+    }
+   },
+   {
+    "op": "ExecuteStatement",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ValidationException",
+     "Message": "Statement wasn't well formed, can't be processed: Expected identifier for simple path"
+    }
+   },
+   {
+    "op": "ExecuteStatement",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Items": []
+    }
+   },
+   {
+    "op": "ExecuteStatement",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ValidationException",
+     "Message": "One or more parameter values were invalid: Cannot update attribute pk. This attribute is part of the key"
+    }
+   },
+   {
+    "op": "ExecuteStatement",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ValidationException",
+     "Message": "One or more parameter values were invalid: Type mismatch for Index Key g Expected: S Actual: N IndexName: by-g"
+    }
+   },
+   {
+    "op": "ExecuteStatement",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Items": [
+      {
+       "sk": {
+        "S": "2"
+       },
+       "pk": {
+        "S": "a"
+       },
+       "n": {
+        "N": "2"
+       },
+       "g": {
+        "S": "x"
+       }
+      }
+     ]
+    }
+   },
+   {
+    "op": "ExecuteStatement",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ConditionalCheckFailedException",
+     "Message": "The conditional request failed"
+    }
+   },
+   {
+    "op": "ExecuteStatement",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Items": []
+    }
+   },
+   {
+    "op": "ExecuteStatement",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ConditionalCheckFailedException",
+     "Message": "The conditional request failed"
+    }
+   },
+   {
+    "op": "ExecuteStatement",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ValidationException",
+     "Message": "Key attribute's data type should match its data type in table's schema: Key pk"
+    }
+   },
+   {
+    "op": "ExecuteStatement",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ValidationException",
+     "Message": "Empty bags are not supported"
+    }
+   },
+   {
+    "op": "ExecuteStatement",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ValidationException",
+     "Message": "One or more parameter values were invalid: Type mismatch for Index Key g Expected: S Actual: N IndexName: by-g"
+    }
+   },
+   {
+    "op": "ExecuteStatement",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ValidationException",
+     "Message": "RETURNING is not supported in INSERT"
+    }
+   },
+   {
+    "op": "ExecuteStatement",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ValidationException",
+     "Message": "Attribute n in ORDER BY clause must be part of the primary key"
+    }
+   },
+   {
+    "op": "ExecuteStatement",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Items": [
+      {
+       "sk": {
+        "S": "1"
+       },
+       "l": {
+        "L": [
+         {
+          "N": "1"
+         },
+         {
+          "N": "2"
+         },
+         {
+          "N": "3"
+         }
+        ]
+       },
+       "pk": {
+        "S": "a"
+       },
+       "n": {
+        "N": "10"
+       },
+       "g": {
+        "S": "x"
+       },
+       "tags": {
+        "SS": [
+         "t2"
+        ]
+       }
+      }
+     ],
+     "ConsumedCapacity": {
+      "TableName": "${t1}",
+      "CapacityUnits": 0.5
+     }
+    }
+   },
+   {
+    "op": "ExecuteTransaction",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ValidationException",
+     "Message": "Validation failed in TransactStatements[2]: EXISTS() must contain a single item read with additional condition"
+    }
+   },
+   {
+    "op": "ExecuteTransaction",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ValidationException",
+     "Message": "Validation failed in TransactStatements[2]: EXISTS() must contain a single item read with additional condition"
+    }
+   },
+   {
+    "op": "ExecuteTransaction",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Responses": []
+    }
+   },
+   {
+    "op": "ExecuteTransaction",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ValidationException",
+     "Message": "Transaction request cannot include multiple operations on one item"
+    }
+   },
+   {
+    "op": "ExecuteTransaction",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ValidationException",
+     "Message": "ExecuteTransaction API does not support both read and write operations in the same request."
+    }
+   },
+   {
+    "op": "ExecuteTransaction",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ValidationException",
+     "Message": "Validation failed in TransactStatements[0]: Select statements within ExecuteTransaction must specify the primary key in the where clause."
+    }
+   },
+   {
+    "op": "Query",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Items": [
+      {
+       "l": {
+        "L": [
+         {
+          "N": "1"
+         },
+         {
+          "N": "2"
+         },
+         {
+          "N": "3"
+         }
+        ]
+       },
+       "n": {
+        "N": "1"
+       },
+       "tags": {
+        "SS": [
+         "t2"
+        ]
+       },
+       "sk": {
+        "S": "1"
+       },
+       "pk": {
+        "S": "a"
+       },
+       "g": {
+        "S": "x"
+       }
+      },
+      {
+       "g": {
+        "S": "x"
+       },
+       "pk": {
+        "S": "a"
+       },
+       "sk": {
+        "S": "2"
+       }
+      }
+     ],
+     "Count": 2,
+     "ScannedCount": 2
+    }
+   }
+  ]
+ },
+ {
+  "name": "return_values_on_failure_and_transaction_reasons",
+  "service": "dynamodb",
+  "steps": [
+   {
+    "op": "CreateTable",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "TableDescription": {
+      "AttributeDefinitions": [
+       {
+        "AttributeName": "pk",
+        "AttributeType": "S"
+       },
+       {
+        "AttributeName": "sk",
+        "AttributeType": "S"
+       }
+      ],
+      "TableName": "${t1}",
+      "KeySchema": [
+       {
+        "AttributeName": "pk",
+        "KeyType": "HASH"
+       },
+       {
+        "AttributeName": "sk",
+        "KeyType": "RANGE"
+       }
+      ],
+      "TableStatus": "CREATING",
+      "CreationDateTime": "<date>",
+      "ProvisionedThroughput": {
+       "NumberOfDecreasesToday": 0,
+       "ReadCapacityUnits": 0,
+       "WriteCapacityUnits": 0
+      },
+      "TableSizeBytes": 0,
+      "ItemCount": 0,
+      "TableArn": "arn:aws:dynamodb:ap-southeast-1:<account>:table/${t1}",
+      "TableId": "<TableId#1>",
+      "BillingModeSummary": {
+       "BillingMode": "PAY_PER_REQUEST"
+      },
+      "DeletionProtectionEnabled": false
+     }
+    }
+   },
+   {
+    "op": "PutItem",
+    "ok": true,
+    "status": 200,
+    "response": {}
+   },
+   {
+    "op": "PutItem",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ConditionalCheckFailedException",
+     "Message": "The conditional request failed"
+    }
+   },
+   {
+    "op": "UpdateItem",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ConditionalCheckFailedException",
+     "Message": "The conditional request failed"
+    }
+   },
+   {
+    "op": "DeleteItem",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ConditionalCheckFailedException",
+     "Message": "The conditional request failed"
+    }
+   },
+   {
+    "op": "DeleteItem",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ConditionalCheckFailedException",
+     "Message": "The conditional request failed"
+    }
+   },
+   {
+    "op": "TransactWriteItems",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ValidationException",
+     "Message": "Transaction request cannot include multiple operations on one item"
+    }
+   },
+   {
+    "op": "TransactWriteItems",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "ConsumedCapacity": [
+      {
+       "TableName": "${t1}",
+       "CapacityUnits": 2.0,
+       "WriteCapacityUnits": 2.0
+      }
+     ]
+    }
+   },
+   {
+    "op": "TransactWriteItems",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "ConsumedCapacity": [
+      {
+       "TableName": "${t1}",
+       "CapacityUnits": 2.0,
+       "ReadCapacityUnits": 2.0
+      }
+     ]
+    }
+   },
+   {
+    "op": "TransactWriteItems",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "IdempotentParameterMismatchException",
+     "Message": "Specified idempotent token was used with different request parameters within the idempotency window"
+    }
+   },
+   {
+    "op": "PutItem",
+    "ok": true,
+    "status": 200,
+    "response": {}
+   },
+   {
+    "op": "Query",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Count": 1,
+     "ScannedCount": 1
+    }
+   },
+   {
+    "op": "GetItem",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Item": {
+      "pk": {
+       "S": "a"
+      },
+      "v": {
+       "N": "1"
+      },
+      "sk": {
+       "S": "1"
+      }
+     }
+    }
+   },
+   {
+    "op": "PutItem",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "ConsumedCapacity": {
+      "TableName": "arn:aws:dynamodb:ap-southeast-1:<account>:table/${t1}",
+      "CapacityUnits": 1.0
+     }
+    }
+   },
+   {
+    "op": "Query",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Items": [
+      {
+       "pk": {
+        "S": "arn"
+       },
+       "sk": {
+        "S": "1"
+       }
+      }
+     ],
+     "Count": 1,
+     "ScannedCount": 1,
+     "ConsumedCapacity": {
+      "TableName": "arn:aws:dynamodb:ap-southeast-1:<account>:table/${t1}",
+      "CapacityUnits": 0.5
+     }
+    }
+   },
+   {
+    "op": "DescribeTable",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Table": {
+      "AttributeDefinitions": [
+       {
+        "AttributeName": "pk",
+        "AttributeType": "S"
+       },
+       {
+        "AttributeName": "sk",
+        "AttributeType": "S"
+       }
+      ],
+      "TableName": "${t1}",
+      "KeySchema": [
+       {
+        "AttributeName": "pk",
+        "KeyType": "HASH"
+       },
+       {
+        "AttributeName": "sk",
+        "KeyType": "RANGE"
+       }
+      ],
+      "TableStatus": "ACTIVE",
+      "CreationDateTime": "<date>",
+      "ProvisionedThroughput": {
+       "NumberOfDecreasesToday": 0,
+       "ReadCapacityUnits": 0,
+       "WriteCapacityUnits": 0
+      },
+      "TableSizeBytes": 0,
+      "ItemCount": 0,
+      "TableArn": "arn:aws:dynamodb:ap-southeast-1:<account>:table/${t1}",
+      "TableId": "<TableId#1>",
+      "BillingModeSummary": {
+       "BillingMode": "PAY_PER_REQUEST",
+       "LastUpdateToPayPerRequestDateTime": "<date>"
+      },
+      "DeletionProtectionEnabled": false,
+      "WarmThroughput": {
+       "ReadUnitsPerSecond": 12000,
+       "WriteUnitsPerSecond": 4000,
+       "Status": "ACTIVE"
+      }
+     }
+    }
+   }
+  ]
+ }
+]

@@ -1,0 +1,5325 @@
+[
+ {
+  "name": "number_canonicalization_and_set_lifecycle",
+  "resources": {
+   "t1": "table"
+  },
+  "steps": [
+   {
+    "op": "CreateTable",
+    "params": {
+     "TableName": "${t1}",
+     "KeySchema": [
+      {
+       "AttributeName": "pk",
+       "KeyType": "HASH"
+      }
+     ],
+     "AttributeDefinitions": [
+      {
+       "AttributeName": "pk",
+       "AttributeType": "S"
+      }
+     ],
+     "BillingMode": "PAY_PER_REQUEST"
+    }
+   },
+   {
+    "op": "PutItem",
+    "params": {
+     "TableName": "${t1}",
+     "Item": {
+      "pk": {
+       "S": "num#1"
+      },
+      "a": {
+       "N": "007.500"
+      },
+      "b": {
+       "N": "-0.0"
+      },
+      "c": {
+       "N": "1.20e+2"
+      },
+      "d": {
+       "N": "1e-5"
+      },
+      "ns": {
+       "NS": [
+        "007.50",
+        "1.00",
+        "-0.00"
+       ]
+      },
+      "ss": {
+       "SS": [
+        "alpha",
+        "beta"
+       ]
+      }
+     }
+    }
+   },
+   {
+    "op": "GetItem",
+    "params": {
+     "TableName": "${t1}",
+     "Key": {
+      "pk": {
+       "S": "num#1"
+      }
+     }
+    }
+   },
+   {
+    "op": "UpdateItem",
+    "params": {
+     "TableName": "${t1}",
+     "Key": {
+      "pk": {
+       "S": "num#1"
+      }
+     },
+     "UpdateExpression": "ADD ns :more, ss :s",
+     "ConditionExpression": "a = :eqA AND b = :eqB AND c = :eqC AND contains(ns, :inNs) AND #sz = :three",
+     "ExpressionAttributeNames": {
+      "#sz": "ns"
+     },
+     "ExpressionAttributeValues": {
+      ":more": {
+       "NS": [
+        "7.5",
+        "020.0"
+       ]
+      },
+      ":s": {
+       "SS": [
+        "alpha"
+       ]
+      },
+      ":eqA": {
+       "N": "7.5"
+      },
+      ":eqB": {
+       "N": "0"
+      },
+      ":eqC": {
+       "N": "120"
+      },
+      ":inNs": {
+       "N": "1"
+      },
+      ":three": {
+       "NS": [
+        "7.5",
+        "1",
+        "0"
+       ]
+      }
+     },
+     "ReturnValues": "ALL_NEW"
+    }
+   },
+   {
+    "op": "UpdateItem",
+    "params": {
+     "TableName": "${t1}",
+     "Key": {
+      "pk": {
+       "S": "num#1"
+      }
+     },
+     "UpdateExpression": "DELETE ns :allNs, ss :allSs",
+     "ConditionExpression": "size(ns) = :four",
+     "ExpressionAttributeValues": {
+      ":allNs": {
+       "NS": [
+        "07.500",
+        "1.0",
+        "0",
+        "20"
+       ]
+      },
+      ":allSs": {
+       "SS": [
+        "alpha",
+        "beta",
+        "nonexistent"
+       ]
+      },
+      ":four": {
+       "N": "4"
+      }
+     },
+     "ReturnValues": "ALL_NEW"
+    }
+   },
+   {
+    "op": "PutItem",
+    "params": {
+     "TableName": "${t1}",
+     "Item": {
+      "pk": {
+       "S": "num#1"
+      },
+      "done": {
+       "BOOL": true
+      }
+     },
+     "ConditionExpression": "attribute_not_exists(ns) AND attribute_not_exists(ss)",
+     "ReturnValues": "ALL_OLD"
+    }
+   }
+  ],
+  "service": "dynamodb"
+ },
+ {
+  "name": "update_expr_deep_paths_and_list_ops",
+  "resources": {
+   "t1": "table"
+  },
+  "steps": [
+   {
+    "op": "CreateTable",
+    "params": {
+     "TableName": "${t1}",
+     "KeySchema": [
+      {
+       "AttributeName": "pk",
+       "KeyType": "HASH"
+      }
+     ],
+     "AttributeDefinitions": [
+      {
+       "AttributeName": "pk",
+       "AttributeType": "S"
+      }
+     ],
+     "BillingMode": "PAY_PER_REQUEST"
+    }
+   },
+   {
+    "op": "PutItem",
+    "params": {
+     "TableName": "${t1}",
+     "Item": {
+      "pk": {
+       "S": "p1"
+      },
+      "arr": {
+       "L": [
+        {
+         "S": "zero"
+        },
+        {
+         "S": "one"
+        },
+        {
+         "S": "two"
+        }
+       ]
+      },
+      "m": {
+       "M": {
+        "k": {
+         "N": "5"
+        },
+        "drop": {
+         "S": "bye"
+        }
+       }
+      },
+      "empty_s": {
+       "S": ""
+      },
+      "empty_b": {
+       "B": ""
+      }
+     }
+    }
+   },
+   {
+    "op": "UpdateItem",
+    "params": {
+     "TableName": "${t1}",
+     "Key": {
+      "pk": {
+       "S": "p1"
+      }
+     },
+     "UpdateExpression": "SET arr[10] = :appended, m.k = if_not_exists(m.k, :z) + :inc, m.added = :empty REMOVE m.drop, m.missing, no_parent.child ADD fresh_num :inc, fresh_set :fs",
+     "ExpressionAttributeValues": {
+      ":appended": {
+       "S": "tail"
+      },
+      ":z": {
+       "N": "0"
+      },
+      ":inc": {
+       "N": "3"
+      },
+      ":empty": {
+       "S": ""
+      },
+      ":fs": {
+       "SS": [
+        "x",
+        "y"
+       ]
+      }
+     },
+     "ReturnValues": "ALL_NEW"
+    }
+   },
+   {
+    "op": "UpdateItem",
+    "params": {
+     "TableName": "${t1}",
+     "Key": {
+      "pk": {
+       "S": "p1"
+      }
+     },
+     "UpdateExpression": "REMOVE arr[0], arr[2]",
+     "ReturnValues": "ALL_NEW"
+    }
+   },
+   {
+    "op": "UpdateItem",
+    "params": {
+     "TableName": "${t1}",
+     "Key": {
+      "pk": {
+       "S": "p1"
+      }
+     },
+     "UpdateExpression": "SET missing_map.sub = :v",
+     "ExpressionAttributeValues": {
+      ":v": {
+       "S": "fail"
+      }
+     }
+    }
+   },
+   {
+    "op": "UpdateItem",
+    "params": {
+     "TableName": "${t1}",
+     "Key": {
+      "pk": {
+       "S": "p1"
+      }
+     },
+     "UpdateExpression": "SET arr[0] = :first, arr[1] = :second",
+     "ExpressionAttributeValues": {
+      ":first": {
+       "S": "new0"
+      },
+      ":second": {
+       "S": "new1"
+      }
+     },
+     "ReturnValues": "UPDATED_OLD"
+    }
+   },
+   {
+    "op": "GetItem",
+    "params": {
+     "TableName": "${t1}",
+     "Key": {
+      "pk": {
+       "S": "p1"
+      }
+     }
+    }
+   }
+  ],
+  "service": "dynamodb"
+ },
+ {
+  "name": "condition_expr_semantics_and_utf8_size",
+  "resources": {
+   "t1": "table"
+  },
+  "steps": [
+   {
+    "op": "CreateTable",
+    "params": {
+     "TableName": "${t1}",
+     "KeySchema": [
+      {
+       "AttributeName": "pk",
+       "KeyType": "HASH"
+      }
+     ],
+     "AttributeDefinitions": [
+      {
+       "AttributeName": "pk",
+       "AttributeType": "S"
+      }
+     ],
+     "BillingMode": "PAY_PER_REQUEST"
+    }
+   },
+   {
+    "op": "PutItem",
+    "params": {
+     "TableName": "${t1}",
+     "Item": {
+      "pk": {
+       "S": "c1"
+      },
+      "s_utf": {
+       "S": "aé€"
+      },
+      "b_val": {
+       "B": "hello"
+      },
+      "n_val": {
+       "N": "10"
+      },
+      "bool_f": {
+       "BOOL": false
+      },
+      "null_v": {
+       "NULL": true
+      },
+      "bs_val": {
+       "BS": [
+        "ab",
+        "cd"
+       ]
+      },
+      "nested": {
+       "L": [
+        {
+         "M": {
+          "x": {
+           "N": "1"
+          },
+          "y": {
+           "S": "ok"
+          }
+         }
+        }
+       ]
+      }
+     }
+    }
+   },
+   {
+    "op": "UpdateItem",
+    "params": {
+     "TableName": "${t1}",
+     "Key": {
+      "pk": {
+       "S": "c1"
+      }
+     },
+     "UpdateExpression": "SET ok_utf = :t",
+     "ConditionExpression": "size(s_utf) = :six AND size(b_val) = :five AND size(bs_val) = :two",
+     "ExpressionAttributeValues": {
+      ":t": {
+       "BOOL": true
+      },
+      ":six": {
+       "N": "6"
+      },
+      ":five": {
+       "N": "5"
+      },
+      ":two": {
+       "N": "2"
+      }
+     }
+    }
+   },
+   {
+    "op": "UpdateItem",
+    "params": {
+     "TableName": "${t1}",
+     "Key": {
+      "pk": {
+       "S": "c1"
+      }
+     },
+     "UpdateExpression": "SET ok_missing_not = :t",
+     "ConditionExpression": "NOT (absent_attr = :v) AND absent_attr <> :v",
+     "ExpressionAttributeValues": {
+      ":t": {
+       "BOOL": true
+      },
+      ":v": {
+       "S": "anything"
+      }
+     }
+    }
+   },
+   {
+    "op": "UpdateItem",
+    "params": {
+     "TableName": "${t1}",
+     "Key": {
+      "pk": {
+       "S": "c1"
+      }
+     },
+     "UpdateExpression": "SET ok_types = :t",
+     "ConditionExpression": "attribute_type(null_v, :tNull) AND attribute_type(bool_f, :tBool) AND attribute_type(bs_val, :tBs) AND contains(nested, :elem) AND begins_with(s_utf, :pref)",
+     "ExpressionAttributeValues": {
+      ":t": {
+       "BOOL": true
+      },
+      ":tNull": {
+       "S": "NULL"
+      },
+      ":tBool": {
+       "S": "BOOL"
+      },
+      ":tBs": {
+       "S": "BS"
+      },
+      ":elem": {
+       "M": {
+        "x": {
+         "N": "1.0"
+        },
+        "y": {
+         "S": "ok"
+        }
+       }
+      },
+      ":pref": {
+       "S": "aé"
+      }
+     }
+    }
+   },
+   {
+    "op": "UpdateItem",
+    "params": {
+     "TableName": "${t1}",
+     "Key": {
+      "pk": {
+       "S": "c1"
+      }
+     },
+     "UpdateExpression": "SET bad_cmp = :t",
+     "ConditionExpression": "s_utf < :num",
+     "ExpressionAttributeValues": {
+      ":t": {
+       "BOOL": true
+      },
+      ":num": {
+       "N": "100"
+      }
+     }
+    }
+   },
+   {
+    "op": "UpdateItem",
+    "params": {
+     "TableName": "${t1}",
+     "Key": {
+      "pk": {
+       "S": "c1"
+      }
+     },
+     "UpdateExpression": "SET ok_mismatch_not = :t",
+     "ConditionExpression": "NOT (s_utf < :num)",
+     "ExpressionAttributeValues": {
+      ":t": {
+       "BOOL": true
+      },
+      ":num": {
+       "N": "100"
+      }
+     }
+    }
+   },
+   {
+    "op": "GetItem",
+    "params": {
+     "TableName": "${t1}",
+     "Key": {
+      "pk": {
+       "S": "c1"
+      }
+     }
+    }
+   }
+  ],
+  "service": "dynamodb"
+ },
+ {
+  "name": "projection_expr_reserved_words_and_paths",
+  "resources": {
+   "t1": "table"
+  },
+  "steps": [
+   {
+    "op": "CreateTable",
+    "params": {
+     "TableName": "${t1}",
+     "KeySchema": [
+      {
+       "AttributeName": "pk",
+       "KeyType": "HASH"
+      }
+     ],
+     "AttributeDefinitions": [
+      {
+       "AttributeName": "pk",
+       "AttributeType": "S"
+      }
+     ],
+     "BillingMode": "PAY_PER_REQUEST"
+    }
+   },
+   {
+    "op": "PutItem",
+    "params": {
+     "TableName": "${t1}",
+     "Item": {
+      "pk": {
+       "S": "proj#1"
+      },
+      "name": {
+       "S": "widget"
+      },
+      "status": {
+       "S": "active"
+      },
+      "a.b": {
+       "S": "literal-dot"
+      },
+      "x[0]": {
+       "S": "literal-bracket"
+      },
+      "a": {
+       "M": {
+        "b": {
+         "S": "nested-b"
+        },
+        "c": {
+         "S": "nested-c"
+        }
+       }
+      },
+      "arr": {
+       "L": [
+        {
+         "S": "e0"
+        },
+        {
+         "S": "e1"
+        },
+        {
+         "S": "e2"
+        },
+        {
+         "S": "e3"
+        }
+       ]
+      }
+     }
+    }
+   },
+   {
+    "op": "GetItem",
+    "params": {
+     "TableName": "${t1}",
+     "Key": {
+      "pk": {
+       "S": "proj#1"
+      }
+     },
+     "ProjectionExpression": "#n, #st, #dot, #brk, #a.#b, arr[2], arr[0], arr[99], #n.sub",
+     "ExpressionAttributeNames": {
+      "#n": "name",
+      "#st": "status",
+      "#dot": "a.b",
+      "#brk": "x[0]",
+      "#a": "a",
+      "#b": "b"
+     }
+    }
+   },
+   {
+    "op": "GetItem",
+    "params": {
+     "TableName": "${t1}",
+     "Key": {
+      "pk": {
+       "S": "proj#1"
+      }
+     },
+     "ProjectionExpression": "does_not_exist"
+    }
+   },
+   {
+    "op": "GetItem",
+    "params": {
+     "TableName": "${t1}",
+     "Key": {
+      "pk": {
+       "S": "proj#missing"
+      }
+     },
+     "ProjectionExpression": "does_not_exist"
+    }
+   },
+   {
+    "op": "GetItem",
+    "params": {
+     "TableName": "${t1}",
+     "Key": {
+      "pk": {
+       "S": "proj#1"
+      }
+     },
+     "ProjectionExpression": "#a, #a.#b",
+     "ExpressionAttributeNames": {
+      "#a": "a",
+      "#b": "b"
+     }
+    }
+   },
+   {
+    "op": "GetItem",
+    "params": {
+     "TableName": "${t1}",
+     "Key": {
+      "pk": {
+       "S": "proj#1"
+      }
+     },
+     "ProjectionExpression": "name, status"
+    }
+   }
+  ],
+  "service": "dynamodb"
+ },
+ {
+  "name": "return_values_upsert_and_empty_update",
+  "resources": {
+   "t1": "table"
+  },
+  "steps": [
+   {
+    "op": "CreateTable",
+    "params": {
+     "TableName": "${t1}",
+     "KeySchema": [
+      {
+       "AttributeName": "pk",
+       "KeyType": "HASH"
+      }
+     ],
+     "AttributeDefinitions": [
+      {
+       "AttributeName": "pk",
+       "AttributeType": "S"
+      }
+     ],
+     "BillingMode": "PAY_PER_REQUEST"
+    }
+   },
+   {
+    "op": "UpdateItem",
+    "params": {
+     "TableName": "${t1}",
+     "Key": {
+      "pk": {
+       "S": "u1"
+      }
+     },
+     "UpdateExpression": "SET a = :a",
+     "ExpressionAttributeValues": {
+      ":a": {
+       "N": "1"
+      }
+     },
+     "ReturnValues": "UPDATED_OLD"
+    }
+   },
+   {
+    "op": "UpdateItem",
+    "params": {
+     "TableName": "${t1}",
+     "Key": {
+      "pk": {
+       "S": "u2"
+      }
+     },
+     "UpdateExpression": "SET a = :a",
+     "ExpressionAttributeValues": {
+      ":a": {
+       "N": "2"
+      }
+     },
+     "ReturnValues": "UPDATED_NEW"
+    }
+   },
+   {
+    "op": "UpdateItem",
+    "params": {
+     "TableName": "${t1}",
+     "Key": {
+      "pk": {
+       "S": "u3"
+      }
+     },
+     "ReturnValues": "ALL_NEW"
+    }
+   },
+   {
+    "op": "GetItem",
+    "params": {
+     "TableName": "${t1}",
+     "Key": {
+      "pk": {
+       "S": "u3"
+      }
+     }
+    }
+   },
+   {
+    "op": "PutItem",
+    "params": {
+     "TableName": "${t1}",
+     "Item": {
+      "pk": {
+       "S": "u4"
+      },
+      "v": {
+       "S": "x"
+      }
+     },
+     "ReturnValues": "ALL_NEW"
+    }
+   },
+   {
+    "op": "DeleteItem",
+    "params": {
+     "TableName": "${t1}",
+     "Key": {
+      "pk": {
+       "S": "u4"
+      }
+     },
+     "ReturnValues": "ALL_NEW"
+    }
+   },
+   {
+    "op": "DeleteItem",
+    "params": {
+     "TableName": "${t1}",
+     "Key": {
+      "pk": {
+       "S": "u_missing"
+      }
+     },
+     "ReturnValues": "ALL_OLD",
+     "ReturnConsumedCapacity": "TOTAL"
+    }
+   },
+   {
+    "op": "DeleteItem",
+    "params": {
+     "TableName": "${t1}",
+     "Key": {
+      "pk": {
+       "S": "u2"
+      }
+     },
+     "ReturnValues": "ALL_OLD",
+     "ReturnConsumedCapacity": "TOTAL"
+    }
+   }
+  ],
+  "service": "dynamodb"
+ },
+ {
+  "name": "expression_validation_unused_and_overlaps",
+  "resources": {
+   "t1": "table"
+  },
+  "steps": [
+   {
+    "op": "CreateTable",
+    "params": {
+     "TableName": "${t1}",
+     "KeySchema": [
+      {
+       "AttributeName": "pk",
+       "KeyType": "HASH"
+      },
+      {
+       "AttributeName": "sk",
+       "KeyType": "RANGE"
+      }
+     ],
+     "AttributeDefinitions": [
+      {
+       "AttributeName": "pk",
+       "AttributeType": "S"
+      },
+      {
+       "AttributeName": "sk",
+       "AttributeType": "S"
+      }
+     ],
+     "BillingMode": "PAY_PER_REQUEST"
+    }
+   },
+   {
+    "op": "PutItem",
+    "params": {
+     "TableName": "${t1}",
+     "Item": {
+      "pk": {
+       "S": "p1"
+      },
+      "sk": {
+       "S": "s1"
+      },
+      "m": {
+       "M": {
+        "b": {
+         "N": "1"
+        }
+       }
+      },
+      "arr": {
+       "L": [
+        {
+         "S": "a"
+        },
+        {
+         "S": "b"
+        }
+       ]
+      }
+     }
+    }
+   },
+   {
+    "op": "UpdateItem",
+    "params": {
+     "TableName": "${t1}",
+     "Key": {
+      "pk": {
+       "S": "p1"
+      },
+      "sk": {
+       "S": "s1"
+      }
+     },
+     "UpdateExpression": "SET x = :v",
+     "ExpressionAttributeNames": {
+      "#unused": "y"
+     },
+     "ExpressionAttributeValues": {
+      ":v": {
+       "N": "1"
+      }
+     }
+    }
+   },
+   {
+    "op": "UpdateItem",
+    "params": {
+     "TableName": "${t1}",
+     "Key": {
+      "pk": {
+       "S": "p1"
+      },
+      "sk": {
+       "S": "s1"
+      }
+     },
+     "UpdateExpression": "SET x = :v",
+     "ExpressionAttributeValues": {
+      ":v": {
+       "N": "1"
+      },
+      ":extra": {
+       "N": "2"
+      }
+     }
+    }
+   },
+   {
+    "op": "UpdateItem",
+    "params": {
+     "TableName": "${t1}",
+     "Key": {
+      "pk": {
+       "S": "p1"
+      },
+      "sk": {
+       "S": "s1"
+      }
+     },
+     "UpdateExpression": "SET x = :v",
+     "ExpressionAttributeNames": {},
+     "ExpressionAttributeValues": {
+      ":v": {
+       "N": "1"
+      }
+     }
+    }
+   },
+   {
+    "op": "UpdateItem",
+    "params": {
+     "TableName": "${t1}",
+     "Key": {
+      "pk": {
+       "S": "p1"
+      },
+      "sk": {
+       "S": "s1"
+      }
+     },
+     "UpdateExpression": "SET m.b = :v1, m = :v2",
+     "ExpressionAttributeValues": {
+      ":v1": {
+       "N": "2"
+      },
+      ":v2": {
+       "M": {}
+      }
+     }
+    }
+   },
+   {
+    "op": "UpdateItem",
+    "params": {
+     "TableName": "${t1}",
+     "Key": {
+      "pk": {
+       "S": "p1"
+      },
+      "sk": {
+       "S": "s1"
+      }
+     },
+     "UpdateExpression": "SET m.b = :v1 REMOVE m",
+     "ExpressionAttributeValues": {
+      ":v1": {
+       "N": "2"
+      }
+     }
+    }
+   },
+   {
+    "op": "UpdateItem",
+    "params": {
+     "TableName": "${t1}",
+     "Key": {
+      "pk": {
+       "S": "p1"
+      },
+      "sk": {
+       "S": "s1"
+      }
+     },
+     "UpdateExpression": "SET arr[0] = :v1, arr = list_append(arr, :v2)",
+     "ExpressionAttributeValues": {
+      ":v1": {
+       "S": "z"
+      },
+      ":v2": {
+       "L": [
+        {
+         "S": "c"
+        }
+       ]
+      }
+     }
+    }
+   },
+   {
+    "op": "UpdateItem",
+    "params": {
+     "TableName": "${t1}",
+     "Key": {
+      "pk": {
+       "S": "p1"
+      },
+      "sk": {
+       "S": "s1"
+      }
+     },
+     "UpdateExpression": "SET sk = :v",
+     "ExpressionAttributeValues": {
+      ":v": {
+       "S": "s2"
+      }
+     }
+    }
+   },
+   {
+    "op": "UpdateItem",
+    "params": {
+     "TableName": "${t1}",
+     "Key": {
+      "pk": {
+       "S": "p1"
+      },
+      "sk": {
+       "S": "s1"
+      }
+     },
+     "UpdateExpression": "REMOVE pk"
+    }
+   },
+   {
+    "op": "UpdateItem",
+    "params": {
+     "TableName": "${t1}",
+     "Key": {
+      "pk": {
+       "S": "p1"
+      },
+      "sk": {
+       "S": "s1"
+      }
+     },
+     "UpdateExpression": "SET status = :v",
+     "ExpressionAttributeValues": {
+      ":v": {
+       "S": "ok"
+      }
+     }
+    }
+   }
+  ],
+  "service": "dynamodb"
+ },
+ {
+  "name": "key_schema_and_gsi_type_validation",
+  "resources": {
+   "t1": "table"
+  },
+  "steps": [
+   {
+    "op": "CreateTable",
+    "params": {
+     "TableName": "${t1}",
+     "KeySchema": [
+      {
+       "AttributeName": "pk",
+       "KeyType": "HASH"
+      },
+      {
+       "AttributeName": "sk",
+       "KeyType": "RANGE"
+      }
+     ],
+     "AttributeDefinitions": [
+      {
+       "AttributeName": "pk",
+       "AttributeType": "S"
+      },
+      {
+       "AttributeName": "sk",
+       "AttributeType": "S"
+      },
+      {
+       "AttributeName": "gpk",
+       "AttributeType": "S"
+      },
+      {
+       "AttributeName": "gsk",
+       "AttributeType": "N"
+      }
+     ],
+     "GlobalSecondaryIndexes": [
+      {
+       "IndexName": "gsi1",
+       "KeySchema": [
+        {
+         "AttributeName": "gpk",
+         "KeyType": "HASH"
+        },
+        {
+         "AttributeName": "gsk",
+         "KeyType": "RANGE"
+        }
+       ],
+       "Projection": {
+        "ProjectionType": "ALL"
+       }
+      }
+     ],
+     "BillingMode": "PAY_PER_REQUEST"
+    }
+   },
+   {
+    "op": "PutItem",
+    "params": {
+     "TableName": "${t1}",
+     "Item": {
+      "pk": {
+       "S": ""
+      },
+      "sk": {
+       "S": "s1"
+      }
+     }
+    }
+   },
+   {
+    "op": "PutItem",
+    "params": {
+     "TableName": "${t1}",
+     "Item": {
+      "pk": {
+       "S": "p1"
+      },
+      "sk": {
+       "S": ""
+      }
+     }
+    }
+   },
+   {
+    "op": "PutItem",
+    "params": {
+     "TableName": "${t1}",
+     "Item": {
+      "pk": {
+       "S": "p1"
+      },
+      "sk": {
+       "S": "s1"
+      },
+      "gpk": {
+       "S": ""
+      }
+     }
+    }
+   },
+   {
+    "op": "PutItem",
+    "params": {
+     "TableName": "${t1}",
+     "Item": {
+      "pk": {
+       "S": "p1"
+      },
+      "sk": {
+       "S": "s1"
+      },
+      "gpk": {
+       "S": "g1"
+      },
+      "gsk": {
+       "S": "not-a-number"
+      }
+     }
+    }
+   },
+   {
+    "op": "PutItem",
+    "params": {
+     "TableName": "${t1}",
+     "Item": {
+      "pk": {
+       "S": "p1"
+      },
+      "sk": {
+       "S": "s1"
+      },
+      "note": {
+       "S": ""
+      }
+     }
+    }
+   },
+   {
+    "op": "UpdateItem",
+    "params": {
+     "TableName": "${t1}",
+     "Key": {
+      "pk": {
+       "S": "p1"
+      },
+      "sk": {
+       "S": "s1"
+      }
+     },
+     "UpdateExpression": "SET gsk = :bad",
+     "ExpressionAttributeValues": {
+      ":bad": {
+       "S": "wrong"
+      }
+     }
+    }
+   },
+   {
+    "op": "PutItem",
+    "params": {
+     "TableName": "${t1}",
+     "Item": {
+      "pk": {
+       "S": "p2"
+      },
+      "sk": {
+       "S": "s1"
+      },
+      "empty_ss": {
+       "SS": []
+      }
+     }
+    }
+   },
+   {
+    "op": "PutItem",
+    "params": {
+     "TableName": "${t1}",
+     "Item": {
+      "pk": {
+       "S": "p2"
+      },
+      "sk": {
+       "S": "s1"
+      },
+      "dup_ss": {
+       "SS": [
+        "a",
+        "a"
+       ]
+      }
+     }
+    }
+   },
+   {
+    "op": "PutItem",
+    "params": {
+     "TableName": "${t1}",
+     "Item": {
+      "pk": {
+       "S": "p2"
+      },
+      "sk": {
+       "S": "s1"
+      },
+      "dup_ns": {
+       "NS": [
+        "1",
+        "1.0"
+       ]
+      }
+     }
+    }
+   },
+   {
+    "op": "GetItem",
+    "params": {
+     "TableName": "${t1}",
+     "Key": {
+      "pk": {
+       "S": "p1"
+      },
+      "sk": {
+       "S": "s1"
+      },
+      "note": {
+       "S": ""
+      }
+     }
+    }
+   },
+   {
+    "op": "PutItem",
+    "params": {
+     "TableName": "${t1}",
+     "Item": {
+      "pk": {
+       "S": "p2"
+      },
+      "sk": {
+       "S": "s1"
+      },
+      "bad_n": {
+       "N": "NaN"
+      }
+     }
+    }
+   }
+  ],
+  "service": "dynamodb"
+ },
+ {
+  "name": "table_schema_and_update_validation",
+  "resources": {
+   "t1": "table",
+   "t2": "table"
+  },
+  "steps": [
+   {
+    "op": "CreateTable",
+    "params": {
+     "TableName": "${t1}",
+     "KeySchema": [
+      {
+       "AttributeName": "pk",
+       "KeyType": "HASH"
+      }
+     ],
+     "AttributeDefinitions": [
+      {
+       "AttributeName": "pk",
+       "AttributeType": "S"
+      }
+     ],
+     "BillingMode": "PROVISIONED",
+     "ProvisionedThroughput": {
+      "ReadCapacityUnits": 1,
+      "WriteCapacityUnits": 1
+     }
+    }
+   },
+   {
+    "op": "CreateTable",
+    "params": {
+     "TableName": "${t1}",
+     "KeySchema": [
+      {
+       "AttributeName": "pk",
+       "KeyType": "HASH"
+      }
+     ],
+     "AttributeDefinitions": [
+      {
+       "AttributeName": "pk",
+       "AttributeType": "S"
+      }
+     ],
+     "BillingMode": "PAY_PER_REQUEST"
+    }
+   },
+   {
+    "op": "CreateTable",
+    "params": {
+     "TableName": "${t2}",
+     "KeySchema": [
+      {
+       "AttributeName": "pk",
+       "KeyType": "HASH"
+      }
+     ],
+     "AttributeDefinitions": [
+      {
+       "AttributeName": "pk",
+       "AttributeType": "S"
+      },
+      {
+       "AttributeName": "unused_attr",
+       "AttributeType": "N"
+      }
+     ],
+     "BillingMode": "PAY_PER_REQUEST"
+    }
+   },
+   {
+    "op": "CreateTable",
+    "params": {
+     "TableName": "${t2}",
+     "KeySchema": [
+      {
+       "AttributeName": "pk",
+       "KeyType": "HASH"
+      }
+     ],
+     "AttributeDefinitions": [
+      {
+       "AttributeName": "pk",
+       "AttributeType": "S"
+      }
+     ],
+     "BillingMode": "PAY_PER_REQUEST",
+     "ProvisionedThroughput": {
+      "ReadCapacityUnits": 1,
+      "WriteCapacityUnits": 1
+     }
+    }
+   },
+   {
+    "op": "CreateTable",
+    "params": {
+     "TableName": "${t2}",
+     "KeySchema": [
+      {
+       "AttributeName": "pk",
+       "KeyType": "HASH"
+      }
+     ],
+     "AttributeDefinitions": [
+      {
+       "AttributeName": "pk",
+       "AttributeType": "S"
+      }
+     ],
+     "BillingMode": "PROVISIONED"
+    }
+   },
+   {
+    "op": "UpdateTable",
+    "params": {
+     "TableName": "${t1}",
+     "ProvisionedThroughput": {
+      "ReadCapacityUnits": 1,
+      "WriteCapacityUnits": 1
+     }
+    }
+   },
+   {
+    "op": "DescribeTable",
+    "params": {
+     "TableName": "${t1}"
+    }
+   }
+  ],
+  "service": "dynamodb"
+ },
+ {
+  "name": "binary_keys_and_utf8_byte_ordering",
+  "resources": {
+   "t1": "table"
+  },
+  "steps": [
+   {
+    "op": "CreateTable",
+    "params": {
+     "TableName": "${t1}",
+     "KeySchema": [
+      {
+       "AttributeName": "pk",
+       "KeyType": "HASH"
+      },
+      {
+       "AttributeName": "sk",
+       "KeyType": "RANGE"
+      }
+     ],
+     "AttributeDefinitions": [
+      {
+       "AttributeName": "pk",
+       "AttributeType": "S"
+      },
+      {
+       "AttributeName": "sk",
+       "AttributeType": "B"
+      },
+      {
+       "AttributeName": "gpk",
+       "AttributeType": "B"
+      },
+      {
+       "AttributeName": "gsk",
+       "AttributeType": "S"
+      }
+     ],
+     "GlobalSecondaryIndexes": [
+      {
+       "IndexName": "bin_gsi",
+       "KeySchema": [
+        {
+         "AttributeName": "gpk",
+         "KeyType": "HASH"
+        },
+        {
+         "AttributeName": "gsk",
+         "KeyType": "RANGE"
+        }
+       ],
+       "Projection": {
+        "ProjectionType": "ALL"
+       }
+      }
+     ],
+     "BillingMode": "PAY_PER_REQUEST"
+    }
+   },
+   {
+    "op": "PutItem",
+    "params": {
+     "TableName": "${t1}",
+     "Item": {
+      "pk": {
+       "S": "k"
+      },
+      "sk": {
+       "B": "A"
+      },
+      "gpk": {
+       "B": "grp1"
+      },
+      "gsk": {
+       "S": "A"
+      }
+     }
+    }
+   },
+   {
+    "op": "PutItem",
+    "params": {
+     "TableName": "${t1}",
+     "Item": {
+      "pk": {
+       "S": "k"
+      },
+      "sk": {
+       "B": "a"
+      },
+      "gpk": {
+       "B": "grp1"
+      },
+      "gsk": {
+       "S": "a"
+      }
+     }
+    }
+   },
+   {
+    "op": "PutItem",
+    "params": {
+     "TableName": "${t1}",
+     "Item": {
+      "pk": {
+       "S": "k"
+      },
+      "sk": {
+       "B": "aa"
+      },
+      "gpk": {
+       "B": "grp1"
+      },
+      "gsk": {
+       "S": "z"
+      }
+     }
+    }
+   },
+   {
+    "op": "PutItem",
+    "params": {
+     "TableName": "${t1}",
+     "Item": {
+      "pk": {
+       "S": "k"
+      },
+      "sk": {
+       "B": "ab"
+      },
+      "gpk": {
+       "B": "grp1"
+      },
+      "gsk": {
+       "S": "é"
+      }
+     }
+    }
+   },
+   {
+    "op": "PutItem",
+    "params": {
+     "TableName": "${t1}",
+     "Item": {
+      "pk": {
+       "S": "k"
+      },
+      "sk": {
+       "B": "B"
+      },
+      "gpk": {
+       "B": "grp1"
+      },
+      "gsk": {
+       "S": "€"
+      }
+     }
+    }
+   },
+   {
+    "op": "Query",
+    "params": {
+     "TableName": "${t1}",
+     "KeyConditionExpression": "pk = :p AND begins_with(sk, :pre)",
+     "ExpressionAttributeValues": {
+      ":p": {
+       "S": "k"
+      },
+      ":pre": {
+       "B": "a"
+      }
+     }
+    }
+   },
+   {
+    "op": "Query",
+    "params": {
+     "TableName": "${t1}",
+     "KeyConditionExpression": "pk = :p AND sk BETWEEN :lo AND :hi",
+     "ExpressionAttributeValues": {
+      ":p": {
+       "S": "k"
+      },
+      ":lo": {
+       "B": "B"
+      },
+      ":hi": {
+       "B": "aa"
+      }
+     }
+    }
+   },
+   {
+    "op": "Query",
+    "params": {
+     "TableName": "${t1}",
+     "IndexName": "bin_gsi",
+     "KeyConditionExpression": "gpk = :g",
+     "ExpressionAttributeValues": {
+      ":g": {
+       "B": "grp1"
+      }
+     },
+     "ScanIndexForward": false
+    }
+   }
+  ],
+  "service": "dynamodb"
+ },
+ {
+  "name": "gsi_projection_types_and_sparse_removal",
+  "resources": {
+   "t1": "table"
+  },
+  "steps": [
+   {
+    "op": "CreateTable",
+    "params": {
+     "TableName": "${t1}",
+     "KeySchema": [
+      {
+       "AttributeName": "pk",
+       "KeyType": "HASH"
+      },
+      {
+       "AttributeName": "sk",
+       "KeyType": "RANGE"
+      }
+     ],
+     "AttributeDefinitions": [
+      {
+       "AttributeName": "pk",
+       "AttributeType": "S"
+      },
+      {
+       "AttributeName": "sk",
+       "AttributeType": "S"
+      },
+      {
+       "AttributeName": "gpk",
+       "AttributeType": "S"
+      },
+      {
+       "AttributeName": "gsk",
+       "AttributeType": "S"
+      }
+     ],
+     "GlobalSecondaryIndexes": [
+      {
+       "IndexName": "gsi_keys",
+       "KeySchema": [
+        {
+         "AttributeName": "gpk",
+         "KeyType": "HASH"
+        },
+        {
+         "AttributeName": "gsk",
+         "KeyType": "RANGE"
+        }
+       ],
+       "Projection": {
+        "ProjectionType": "KEYS_ONLY"
+       }
+      },
+      {
+       "IndexName": "gsi_inc",
+       "KeySchema": [
+        {
+         "AttributeName": "gpk",
+         "KeyType": "HASH"
+        },
+        {
+         "AttributeName": "gsk",
+         "KeyType": "RANGE"
+        }
+       ],
+       "Projection": {
+        "ProjectionType": "INCLUDE",
+        "NonKeyAttributes": [
+         "score"
+        ]
+       }
+      }
+     ],
+     "BillingMode": "PAY_PER_REQUEST"
+    }
+   },
+   {
+    "op": "PutItem",
+    "params": {
+     "TableName": "${t1}",
+     "Item": {
+      "pk": {
+       "S": "p1"
+      },
+      "sk": {
+       "S": "s1"
+      },
+      "gpk": {
+       "S": "grp"
+      },
+      "gsk": {
+       "S": "01"
+      },
+      "score": {
+       "N": "42"
+      },
+      "secret": {
+       "S": "hidden"
+      }
+     }
+    }
+   },
+   {
+    "op": "Query",
+    "params": {
+     "TableName": "${t1}",
+     "IndexName": "gsi_keys",
+     "KeyConditionExpression": "gpk = :g",
+     "ExpressionAttributeValues": {
+      ":g": {
+       "S": "grp"
+      }
+     }
+    }
+   },
+   {
+    "op": "Query",
+    "params": {
+     "TableName": "${t1}",
+     "IndexName": "gsi_keys",
+     "KeyConditionExpression": "gpk = :g",
+     "FilterExpression": "secret = :s",
+     "ExpressionAttributeValues": {
+      ":g": {
+       "S": "grp"
+      },
+      ":s": {
+       "S": "hidden"
+      }
+     }
+    }
+   },
+   {
+    "op": "Query",
+    "params": {
+     "TableName": "${t1}",
+     "IndexName": "gsi_inc",
+     "KeyConditionExpression": "gpk = :g",
+     "ExpressionAttributeValues": {
+      ":g": {
+       "S": "grp"
+      }
+     },
+     "Select": "ALL_ATTRIBUTES"
+    }
+   },
+   {
+    "op": "Query",
+    "params": {
+     "TableName": "${t1}",
+     "IndexName": "gsi_inc",
+     "KeyConditionExpression": "gpk = :g",
+     "ExpressionAttributeValues": {
+      ":g": {
+       "S": "grp"
+      }
+     },
+     "Select": "ALL_PROJECTED_ATTRIBUTES"
+    }
+   },
+   {
+    "op": "Query",
+    "params": {
+     "TableName": "${t1}",
+     "IndexName": "gsi_inc",
+     "KeyConditionExpression": "gpk = :g",
+     "ProjectionExpression": "secret",
+     "ExpressionAttributeValues": {
+      ":g": {
+       "S": "grp"
+      }
+     }
+    }
+   },
+   {
+    "op": "Query",
+    "params": {
+     "TableName": "${t1}",
+     "IndexName": "gsi_inc",
+     "KeyConditionExpression": "gpk = :g",
+     "ExpressionAttributeValues": {
+      ":g": {
+       "S": "grp"
+      }
+     },
+     "Select": "SPECIFIC_ATTRIBUTES"
+    }
+   },
+   {
+    "op": "UpdateItem",
+    "params": {
+     "TableName": "${t1}",
+     "Key": {
+      "pk": {
+       "S": "p1"
+      },
+      "sk": {
+       "S": "s1"
+      }
+     },
+     "UpdateExpression": "REMOVE gsk"
+    }
+   },
+   {
+    "op": "Query",
+    "params": {
+     "TableName": "${t1}",
+     "IndexName": "gsi_keys",
+     "KeyConditionExpression": "gpk = :g",
+     "ExpressionAttributeValues": {
+      ":g": {
+       "S": "grp"
+      }
+     }
+    }
+   }
+  ],
+  "service": "dynamodb"
+ },
+ {
+  "name": "lsi_consistent_read_and_base_table_fetch",
+  "resources": {
+   "t1": "table"
+  },
+  "steps": [
+   {
+    "op": "CreateTable",
+    "params": {
+     "TableName": "${t1}",
+     "KeySchema": [
+      {
+       "AttributeName": "pk",
+       "KeyType": "HASH"
+      },
+      {
+       "AttributeName": "sk",
+       "KeyType": "RANGE"
+      }
+     ],
+     "AttributeDefinitions": [
+      {
+       "AttributeName": "pk",
+       "AttributeType": "S"
+      },
+      {
+       "AttributeName": "sk",
+       "AttributeType": "S"
+      },
+      {
+       "AttributeName": "lsk1",
+       "AttributeType": "N"
+      },
+      {
+       "AttributeName": "lsk2",
+       "AttributeType": "S"
+      }
+     ],
+     "LocalSecondaryIndexes": [
+      {
+       "IndexName": "lsi_keys",
+       "KeySchema": [
+        {
+         "AttributeName": "pk",
+         "KeyType": "HASH"
+        },
+        {
+         "AttributeName": "lsk1",
+         "KeyType": "RANGE"
+        }
+       ],
+       "Projection": {
+        "ProjectionType": "KEYS_ONLY"
+       }
+      },
+      {
+       "IndexName": "lsi_inc",
+       "KeySchema": [
+        {
+         "AttributeName": "pk",
+         "KeyType": "HASH"
+        },
+        {
+         "AttributeName": "lsk2",
+         "KeyType": "RANGE"
+        }
+       ],
+       "Projection": {
+        "ProjectionType": "INCLUDE",
+        "NonKeyAttributes": [
+         "tag"
+        ]
+       }
+      }
+     ],
+     "BillingMode": "PAY_PER_REQUEST"
+    }
+   },
+   {
+    "op": "PutItem",
+    "params": {
+     "TableName": "${t1}",
+     "Item": {
+      "pk": {
+       "S": "org1"
+      },
+      "sk": {
+       "S": "item#1"
+      },
+      "lsk1": {
+       "N": "200"
+      },
+      "lsk2": {
+       "S": "b"
+      },
+      "tag": {
+       "S": "alpha"
+      },
+      "extra": {
+       "S": "fetched-from-base"
+      }
+     },
+     "ReturnItemCollectionMetrics": "SIZE"
+    }
+   },
+   {
+    "op": "PutItem",
+    "params": {
+     "TableName": "${t1}",
+     "Item": {
+      "pk": {
+       "S": "org1"
+      },
+      "sk": {
+       "S": "item#2"
+      },
+      "lsk1": {
+       "N": "100"
+      },
+      "lsk2": {
+       "S": "a"
+      },
+      "tag": {
+       "S": "beta"
+      },
+      "extra": {
+       "S": "other"
+      }
+     }
+    }
+   },
+   {
+    "op": "Query",
+    "params": {
+     "TableName": "${t1}",
+     "IndexName": "lsi_keys",
+     "KeyConditionExpression": "pk = :p",
+     "ExpressionAttributeValues": {
+      ":p": {
+       "S": "org1"
+      }
+     },
+     "ConsistentRead": true,
+     "Select": "ALL_PROJECTED_ATTRIBUTES"
+    }
+   },
+   {
+    "op": "Query",
+    "params": {
+     "TableName": "${t1}",
+     "IndexName": "lsi_keys",
+     "KeyConditionExpression": "pk = :p",
+     "ExpressionAttributeValues": {
+      ":p": {
+       "S": "org1"
+      }
+     },
+     "ConsistentRead": true,
+     "Select": "ALL_ATTRIBUTES"
+    }
+   },
+   {
+    "op": "Query",
+    "params": {
+     "TableName": "${t1}",
+     "IndexName": "lsi_keys",
+     "KeyConditionExpression": "pk = :p",
+     "FilterExpression": "extra = :e",
+     "ProjectionExpression": "sk, extra",
+     "ExpressionAttributeValues": {
+      ":p": {
+       "S": "org1"
+      },
+      ":e": {
+       "S": "fetched-from-base"
+      }
+     },
+     "ConsistentRead": true
+    }
+   },
+   {
+    "op": "Query",
+    "params": {
+     "TableName": "${t1}",
+     "IndexName": "lsi_inc",
+     "KeyConditionExpression": "pk = :p",
+     "ExpressionAttributeValues": {
+      ":p": {
+       "S": "org1"
+      }
+     },
+     "Select": "ALL_PROJECTED_ATTRIBUTES"
+    }
+   }
+  ],
+  "service": "dynamodb"
+ },
+ {
+  "name": "gsi_numeric_sort_and_duplicate_keys",
+  "resources": {
+   "t1": "table"
+  },
+  "steps": [
+   {
+    "op": "CreateTable",
+    "params": {
+     "TableName": "${t1}",
+     "KeySchema": [
+      {
+       "AttributeName": "pk",
+       "KeyType": "HASH"
+      }
+     ],
+     "AttributeDefinitions": [
+      {
+       "AttributeName": "pk",
+       "AttributeType": "S"
+      },
+      {
+       "AttributeName": "gpk",
+       "AttributeType": "S"
+      },
+      {
+       "AttributeName": "score",
+       "AttributeType": "N"
+      }
+     ],
+     "GlobalSecondaryIndexes": [
+      {
+       "IndexName": "by_score",
+       "KeySchema": [
+        {
+         "AttributeName": "gpk",
+         "KeyType": "HASH"
+        },
+        {
+         "AttributeName": "score",
+         "KeyType": "RANGE"
+        }
+       ],
+       "Projection": {
+        "ProjectionType": "ALL"
+       }
+      }
+     ],
+     "BillingMode": "PAY_PER_REQUEST"
+    }
+   },
+   {
+    "op": "PutItem",
+    "params": {
+     "TableName": "${t1}",
+     "Item": {
+      "pk": {
+       "S": "p1"
+      },
+      "gpk": {
+       "S": "board"
+      },
+      "score": {
+       "N": "-10"
+      }
+     }
+    }
+   },
+   {
+    "op": "PutItem",
+    "params": {
+     "TableName": "${t1}",
+     "Item": {
+      "pk": {
+       "S": "p2"
+      },
+      "gpk": {
+       "S": "board"
+      },
+      "score": {
+       "N": "-2"
+      }
+     }
+    }
+   },
+   {
+    "op": "PutItem",
+    "params": {
+     "TableName": "${t1}",
+     "Item": {
+      "pk": {
+       "S": "p3"
+      },
+      "gpk": {
+       "S": "board"
+      },
+      "score": {
+       "N": "-0.5"
+      }
+     }
+    }
+   },
+   {
+    "op": "PutItem",
+    "params": {
+     "TableName": "${t1}",
+     "Item": {
+      "pk": {
+       "S": "p4"
+      },
+      "gpk": {
+       "S": "board"
+      },
+      "score": {
+       "N": "0"
+      }
+     }
+    }
+   },
+   {
+    "op": "PutItem",
+    "params": {
+     "TableName": "${t1}",
+     "Item": {
+      "pk": {
+       "S": "p5"
+      },
+      "gpk": {
+       "S": "board"
+      },
+      "score": {
+       "N": "2"
+      }
+     }
+    }
+   },
+   {
+    "op": "PutItem",
+    "params": {
+     "TableName": "${t1}",
+     "Item": {
+      "pk": {
+       "S": "p6"
+      },
+      "gpk": {
+       "S": "board"
+      },
+      "score": {
+       "N": "10"
+      }
+     }
+    }
+   },
+   {
+    "op": "PutItem",
+    "params": {
+     "TableName": "${t1}",
+     "Item": {
+      "pk": {
+       "S": "p7"
+      },
+      "gpk": {
+       "S": "board"
+      },
+      "score": {
+       "N": "100"
+      }
+     }
+    }
+   },
+   {
+    "op": "PutItem",
+    "params": {
+     "TableName": "${t1}",
+     "Item": {
+      "pk": {
+       "S": "dup1"
+      },
+      "gpk": {
+       "S": "tied"
+      },
+      "score": {
+       "N": "50"
+      }
+     }
+    }
+   },
+   {
+    "op": "PutItem",
+    "params": {
+     "TableName": "${t1}",
+     "Item": {
+      "pk": {
+       "S": "dup2"
+      },
+      "gpk": {
+       "S": "tied"
+      },
+      "score": {
+       "N": "50.0"
+      }
+     }
+    }
+   },
+   {
+    "op": "Query",
+    "params": {
+     "TableName": "${t1}",
+     "IndexName": "by_score",
+     "KeyConditionExpression": "gpk = :g",
+     "ExpressionAttributeValues": {
+      ":g": {
+       "S": "board"
+      }
+     },
+     "ScanIndexForward": true
+    }
+   },
+   {
+    "op": "Query",
+    "params": {
+     "TableName": "${t1}",
+     "IndexName": "by_score",
+     "KeyConditionExpression": "gpk = :g AND score BETWEEN :lo AND :hi",
+     "ExpressionAttributeValues": {
+      ":g": {
+       "S": "board"
+      },
+      ":lo": {
+       "N": "-2"
+      },
+      ":hi": {
+       "N": "10"
+      }
+     },
+     "ScanIndexForward": false
+    }
+   },
+   {
+    "op": "Query",
+    "params": {
+     "TableName": "${t1}",
+     "IndexName": "by_score",
+     "KeyConditionExpression": "gpk = :g AND score = :s",
+     "ExpressionAttributeValues": {
+      ":g": {
+       "S": "tied"
+      },
+      ":s": {
+       "N": "50"
+      }
+     },
+     "Select": "COUNT"
+    }
+   }
+  ],
+  "service": "dynamodb"
+ },
+ {
+  "name": "scan_single_partition_boolean_precedence",
+  "resources": {
+   "t1": "table"
+  },
+  "steps": [
+   {
+    "op": "CreateTable",
+    "params": {
+     "TableName": "${t1}",
+     "KeySchema": [
+      {
+       "AttributeName": "pk",
+       "KeyType": "HASH"
+      },
+      {
+       "AttributeName": "sk",
+       "KeyType": "RANGE"
+      }
+     ],
+     "AttributeDefinitions": [
+      {
+       "AttributeName": "pk",
+       "AttributeType": "S"
+      },
+      {
+       "AttributeName": "sk",
+       "AttributeType": "S"
+      },
+      {
+       "AttributeName": "gpk",
+       "AttributeType": "S"
+      }
+     ],
+     "GlobalSecondaryIndexes": [
+      {
+       "IndexName": "gsi_sparse",
+       "KeySchema": [
+        {
+         "AttributeName": "gpk",
+         "KeyType": "HASH"
+        }
+       ],
+       "Projection": {
+        "ProjectionType": "ALL"
+       }
+      }
+     ],
+     "BillingMode": "PAY_PER_REQUEST"
+    }
+   },
+   {
+    "op": "PutItem",
+    "params": {
+     "TableName": "${t1}",
+     "Item": {
+      "pk": {
+       "S": "p1"
+      },
+      "sk": {
+       "S": "01"
+      },
+      "a": {
+       "BOOL": true
+      },
+      "b": {
+       "BOOL": false
+      },
+      "c": {
+       "BOOL": false
+      },
+      "gpk": {
+       "S": "x"
+      },
+      "score": {
+       "N": "10"
+      }
+     }
+    }
+   },
+   {
+    "op": "PutItem",
+    "params": {
+     "TableName": "${t1}",
+     "Item": {
+      "pk": {
+       "S": "p1"
+      },
+      "sk": {
+       "S": "02"
+      },
+      "a": {
+       "BOOL": false
+      },
+      "b": {
+       "BOOL": true
+      },
+      "c": {
+       "BOOL": false
+      },
+      "gpk": {
+       "S": "y"
+      },
+      "score": {
+       "N": "20"
+      }
+     }
+    }
+   },
+   {
+    "op": "PutItem",
+    "params": {
+     "TableName": "${t1}",
+     "Item": {
+      "pk": {
+       "S": "p1"
+      },
+      "sk": {
+       "S": "03"
+      },
+      "a": {
+       "BOOL": false
+      },
+      "b": {
+       "BOOL": true
+      },
+      "c": {
+       "BOOL": true
+      },
+      "score": {
+       "N": "30"
+      }
+     }
+    }
+   },
+   {
+    "op": "PutItem",
+    "params": {
+     "TableName": "${t1}",
+     "Item": {
+      "pk": {
+       "S": "p1"
+      },
+      "sk": {
+       "S": "04"
+      },
+      "a": {
+       "BOOL": true
+      },
+      "b": {
+       "BOOL": true
+      },
+      "c": {
+       "BOOL": false
+      },
+      "score": {
+       "N": "40"
+      }
+     }
+    }
+   },
+   {
+    "op": "Scan",
+    "params": {
+     "TableName": "${t1}",
+     "FilterExpression": "a = :t OR b = :t AND c = :t",
+     "ExpressionAttributeValues": {
+      ":t": {
+       "BOOL": true
+      }
+     },
+     "ConsistentRead": true
+    }
+   },
+   {
+    "op": "Scan",
+    "params": {
+     "TableName": "${t1}",
+     "FilterExpression": "(a = :t OR b = :t) AND c = :t",
+     "ExpressionAttributeValues": {
+      ":t": {
+       "BOOL": true
+      }
+     },
+     "ConsistentRead": true
+    }
+   },
+   {
+    "op": "Scan",
+    "params": {
+     "TableName": "${t1}",
+     "FilterExpression": "score IN (:s1, :s2) AND NOT attribute_exists(gpk)",
+     "ExpressionAttributeValues": {
+      ":s1": {
+       "N": "20"
+      },
+      ":s2": {
+       "N": "30"
+      }
+     },
+     "Select": "COUNT"
+    }
+   },
+   {
+    "op": "Scan",
+    "params": {
+     "TableName": "${t1}",
+     "IndexName": "gsi_sparse",
+     "Select": "COUNT"
+    }
+   },
+   {
+    "op": "Scan",
+    "params": {
+     "TableName": "${t1}",
+     "Select": "COUNT",
+     "ProjectionExpression": "sk"
+    }
+   }
+  ],
+  "service": "dynamodb"
+ },
+ {
+  "name": "transact_write_idempotency_client_request_token",
+  "resources": {
+   "t1": "table",
+   "t2": "table"
+  },
+  "steps": [
+   {
+    "op": "CreateTable",
+    "params": {
+     "TableName": "${t1}",
+     "KeySchema": [
+      {
+       "AttributeName": "pk",
+       "KeyType": "HASH"
+      }
+     ],
+     "AttributeDefinitions": [
+      {
+       "AttributeName": "pk",
+       "AttributeType": "S"
+      }
+     ],
+     "BillingMode": "PAY_PER_REQUEST"
+    }
+   },
+   {
+    "op": "CreateTable",
+    "params": {
+     "TableName": "${t2}",
+     "KeySchema": [
+      {
+       "AttributeName": "pk",
+       "KeyType": "HASH"
+      }
+     ],
+     "AttributeDefinitions": [
+      {
+       "AttributeName": "pk",
+       "AttributeType": "S"
+      }
+     ],
+     "BillingMode": "PAY_PER_REQUEST"
+    }
+   },
+   {
+    "op": "PutItem",
+    "params": {
+     "TableName": "${t1}",
+     "Item": {
+      "pk": {
+       "S": "acct#1"
+      },
+      "bal": {
+       "N": "100"
+      },
+      "active": {
+       "BOOL": true
+      }
+     }
+    }
+   },
+   {
+    "op": "TransactWriteItems",
+    "params": {
+     "ClientRequestToken": "tok-order-001",
+     "TransactItems": [
+      {
+       "Put": {
+        "TableName": "${t2}",
+        "Item": {
+         "pk": {
+          "S": "ord#1"
+         },
+         "amt": {
+          "N": "25"
+         }
+        },
+        "ConditionExpression": "attribute_not_exists(pk)"
+       }
+      },
+      {
+       "Update": {
+        "TableName": "${t1}",
+        "Key": {
+         "pk": {
+          "S": "acct#1"
+         }
+        },
+        "UpdateExpression": "SET bal = bal - :amt",
+        "ConditionExpression": "bal >= :amt AND active = :t",
+        "ExpressionAttributeValues": {
+         ":amt": {
+          "N": "25"
+         },
+         ":t": {
+          "BOOL": true
+         }
+        }
+       }
+      }
+     ]
+    }
+   },
+   {
+    "op": "TransactWriteItems",
+    "params": {
+     "ClientRequestToken": "tok-order-001",
+     "TransactItems": [
+      {
+       "Put": {
+        "TableName": "${t2}",
+        "Item": {
+         "pk": {
+          "S": "ord#1"
+         },
+         "amt": {
+          "N": "25"
+         }
+        },
+        "ConditionExpression": "attribute_not_exists(pk)"
+       }
+      },
+      {
+       "Update": {
+        "TableName": "${t1}",
+        "Key": {
+         "pk": {
+          "S": "acct#1"
+         }
+        },
+        "UpdateExpression": "SET bal = bal - :amt",
+        "ConditionExpression": "bal >= :amt AND active = :t",
+        "ExpressionAttributeValues": {
+         ":amt": {
+          "N": "25"
+         },
+         ":t": {
+          "BOOL": true
+         }
+        }
+       }
+      }
+     ]
+    }
+   },
+   {
+    "op": "TransactWriteItems",
+    "params": {
+     "ClientRequestToken": "tok-order-001",
+     "TransactItems": [
+      {
+       "Put": {
+        "TableName": "${t2}",
+        "Item": {
+         "pk": {
+          "S": "ord#1"
+         },
+         "amt": {
+          "N": "30"
+         }
+        },
+        "ConditionExpression": "attribute_not_exists(pk)"
+       }
+      },
+      {
+       "Update": {
+        "TableName": "${t1}",
+        "Key": {
+         "pk": {
+          "S": "acct#1"
+         }
+        },
+        "UpdateExpression": "SET bal = bal - :amt",
+        "ConditionExpression": "bal >= :amt AND active = :t",
+        "ExpressionAttributeValues": {
+         ":amt": {
+          "N": "30"
+         },
+         ":t": {
+          "BOOL": true
+         }
+        }
+       }
+      }
+     ]
+    }
+   },
+   {
+    "op": "TransactWriteItems",
+    "params": {
+     "ClientRequestToken": "tok-order-002",
+     "TransactItems": [
+      {
+       "Put": {
+        "TableName": "${t2}",
+        "Item": {
+         "pk": {
+          "S": "ord#1"
+         },
+         "amt": {
+          "N": "25"
+         }
+        },
+        "ConditionExpression": "attribute_not_exists(pk)"
+       }
+      }
+     ]
+    }
+   },
+   {
+    "op": "GetItem",
+    "params": {
+     "TableName": "${t1}",
+     "Key": {
+      "pk": {
+       "S": "acct#1"
+      }
+     },
+     "ConsistentRead": true
+    }
+   }
+  ],
+  "service": "dynamodb"
+ },
+ {
+  "name": "transact_write_atomicity_and_multi_cancel",
+  "resources": {
+   "t1": "table",
+   "t2": "table"
+  },
+  "steps": [
+   {
+    "op": "CreateTable",
+    "params": {
+     "TableName": "${t1}",
+     "KeySchema": [
+      {
+       "AttributeName": "pk",
+       "KeyType": "HASH"
+      }
+     ],
+     "AttributeDefinitions": [
+      {
+       "AttributeName": "pk",
+       "AttributeType": "S"
+      }
+     ],
+     "BillingMode": "PAY_PER_REQUEST"
+    }
+   },
+   {
+    "op": "CreateTable",
+    "params": {
+     "TableName": "${t2}",
+     "KeySchema": [
+      {
+       "AttributeName": "pk",
+       "KeyType": "HASH"
+      }
+     ],
+     "AttributeDefinitions": [
+      {
+       "AttributeName": "pk",
+       "AttributeType": "S"
+      }
+     ],
+     "BillingMode": "PAY_PER_REQUEST"
+    }
+   },
+   {
+    "op": "PutItem",
+    "params": {
+     "TableName": "${t1}",
+     "Item": {
+      "pk": {
+       "S": "a"
+      },
+      "v": {
+       "N": "1"
+      }
+     }
+    }
+   },
+   {
+    "op": "PutItem",
+    "params": {
+     "TableName": "${t1}",
+     "Item": {
+      "pk": {
+       "S": "b"
+      },
+      "v": {
+       "N": "2"
+      }
+     }
+    }
+   },
+   {
+    "op": "PutItem",
+    "params": {
+     "TableName": "${t2}",
+     "Item": {
+      "pk": {
+       "S": "c"
+      },
+      "flag": {
+       "BOOL": false
+      }
+     }
+    }
+   },
+   {
+    "op": "TransactWriteItems",
+    "params": {
+     "TransactItems": [
+      {
+       "Put": {
+        "TableName": "${t1}",
+        "Item": {
+         "pk": {
+          "S": "new_item"
+         }
+        }
+       }
+      },
+      {
+       "Update": {
+        "TableName": "${t1}",
+        "Key": {
+         "pk": {
+          "S": "a"
+         }
+        },
+        "UpdateExpression": "SET v = :n",
+        "ConditionExpression": "v = :wrong",
+        "ExpressionAttributeValues": {
+         ":n": {
+          "N": "99"
+         },
+         ":wrong": {
+          "N": "5"
+         }
+        },
+        "ReturnValuesOnConditionCheckFailure": "ALL_OLD"
+       }
+      },
+      {
+       "Delete": {
+        "TableName": "${t1}",
+        "Key": {
+         "pk": {
+          "S": "b"
+         }
+        }
+       }
+      },
+      {
+       "ConditionCheck": {
+        "TableName": "${t2}",
+        "Key": {
+         "pk": {
+          "S": "c"
+         }
+        },
+        "ConditionExpression": "flag = :t",
+        "ExpressionAttributeValues": {
+         ":t": {
+          "BOOL": true
+         }
+        },
+        "ReturnValuesOnConditionCheckFailure": "ALL_OLD"
+       }
+      }
+     ]
+    }
+   },
+   {
+    "op": "GetItem",
+    "params": {
+     "TableName": "${t1}",
+     "Key": {
+      "pk": {
+       "S": "new_item"
+      }
+     }
+    }
+   },
+   {
+    "op": "GetItem",
+    "params": {
+     "TableName": "${t1}",
+     "Key": {
+      "pk": {
+       "S": "b"
+      }
+     }
+    }
+   },
+   {
+    "op": "TransactWriteItems",
+    "params": {
+     "TransactItems": [
+      {
+       "ConditionCheck": {
+        "TableName": "${t1}",
+        "Key": {
+         "pk": {
+          "S": "a"
+         }
+        },
+        "ConditionExpression": "v = :one",
+        "ExpressionAttributeValues": {
+         ":one": {
+          "N": "1"
+         }
+        }
+       }
+      },
+      {
+       "Update": {
+        "TableName": "${t1}",
+        "Key": {
+         "pk": {
+          "S": "a"
+         }
+        },
+        "UpdateExpression": "SET v = :two",
+        "ExpressionAttributeValues": {
+         ":two": {
+          "N": "2"
+         }
+        }
+       }
+      }
+     ]
+    }
+   },
+   {
+    "op": "TransactWriteItems",
+    "params": {
+     "ClientRequestToken": "1234567890123456789012345678901234567",
+     "TransactItems": [
+      {
+       "Put": {
+        "TableName": "${t1}",
+        "Item": {
+         "pk": {
+          "S": "x"
+         }
+        }
+       }
+      }
+     ]
+    }
+   }
+  ],
+  "service": "dynamodb"
+ },
+ {
+  "name": "transact_get_items_order_missing_and_empty_proj",
+  "resources": {
+   "t1": "table",
+   "t2": "table"
+  },
+  "steps": [
+   {
+    "op": "CreateTable",
+    "params": {
+     "TableName": "${t1}",
+     "KeySchema": [
+      {
+       "AttributeName": "pk",
+       "KeyType": "HASH"
+      }
+     ],
+     "AttributeDefinitions": [
+      {
+       "AttributeName": "pk",
+       "AttributeType": "S"
+      }
+     ],
+     "BillingMode": "PAY_PER_REQUEST"
+    }
+   },
+   {
+    "op": "CreateTable",
+    "params": {
+     "TableName": "${t2}",
+     "KeySchema": [
+      {
+       "AttributeName": "pk",
+       "KeyType": "HASH"
+      }
+     ],
+     "AttributeDefinitions": [
+      {
+       "AttributeName": "pk",
+       "AttributeType": "S"
+      }
+     ],
+     "BillingMode": "PAY_PER_REQUEST"
+    }
+   },
+   {
+    "op": "PutItem",
+    "params": {
+     "TableName": "${t1}",
+     "Item": {
+      "pk": {
+       "S": "k1"
+      },
+      "name": {
+       "S": "one"
+      },
+      "meta": {
+       "M": {
+        "v": {
+         "N": "10"
+        }
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "PutItem",
+    "params": {
+     "TableName": "${t2}",
+     "Item": {
+      "pk": {
+       "S": "k2"
+      },
+      "status": {
+       "S": "ready"
+      }
+     }
+    }
+   },
+   {
+    "op": "TransactGetItems",
+    "params": {
+     "ReturnConsumedCapacity": "TOTAL",
+     "TransactItems": [
+      {
+       "Get": {
+        "TableName": "${t1}",
+        "Key": {
+         "pk": {
+          "S": "k1"
+         }
+        },
+        "ProjectionExpression": "#n, meta.v",
+        "ExpressionAttributeNames": {
+         "#n": "name"
+        }
+       }
+      },
+      {
+       "Get": {
+        "TableName": "${t1}",
+        "Key": {
+         "pk": {
+          "S": "missing_key"
+         }
+        }
+       }
+      },
+      {
+       "Get": {
+        "TableName": "${t2}",
+        "Key": {
+         "pk": {
+          "S": "k2"
+         }
+        },
+        "ProjectionExpression": "nonexistent_attr"
+       }
+      },
+      {
+       "Get": {
+        "TableName": "${t2}",
+        "Key": {
+         "pk": {
+          "S": "k2"
+         }
+        },
+        "ProjectionExpression": "#s",
+        "ExpressionAttributeNames": {
+         "#s": "status"
+        }
+       }
+      }
+     ]
+    }
+   }
+  ],
+  "service": "dynamodb"
+ },
+ {
+  "name": "optimistic_lock_inventory_reservation_flow",
+  "resources": {
+   "t1": "table",
+   "t2": "table"
+  },
+  "steps": [
+   {
+    "op": "CreateTable",
+    "params": {
+     "TableName": "${t1}",
+     "KeySchema": [
+      {
+       "AttributeName": "sku",
+       "KeyType": "HASH"
+      }
+     ],
+     "AttributeDefinitions": [
+      {
+       "AttributeName": "sku",
+       "AttributeType": "S"
+      }
+     ],
+     "BillingMode": "PAY_PER_REQUEST"
+    }
+   },
+   {
+    "op": "CreateTable",
+    "params": {
+     "TableName": "${t2}",
+     "KeySchema": [
+      {
+       "AttributeName": "order_id",
+       "KeyType": "HASH"
+      }
+     ],
+     "AttributeDefinitions": [
+      {
+       "AttributeName": "order_id",
+       "AttributeType": "S"
+      }
+     ],
+     "BillingMode": "PAY_PER_REQUEST"
+    }
+   },
+   {
+    "op": "PutItem",
+    "params": {
+     "TableName": "${t1}",
+     "Item": {
+      "sku": {
+       "S": "SKU-9"
+      },
+      "avail": {
+       "N": "5"
+      },
+      "reserved": {
+       "N": "0"
+      },
+      "ver": {
+       "N": "1"
+      }
+     }
+    }
+   },
+   {
+    "op": "UpdateItem",
+    "params": {
+     "TableName": "${t1}",
+     "Key": {
+      "sku": {
+       "S": "SKU-9"
+      }
+     },
+     "UpdateExpression": "SET avail = avail - :q, reserved = reserved + :q, ver = ver + :one",
+     "ConditionExpression": "ver = :v AND avail >= :q",
+     "ExpressionAttributeValues": {
+      ":q": {
+       "N": "2"
+      },
+      ":one": {
+       "N": "1"
+      },
+      ":v": {
+       "N": "1"
+      }
+     },
+     "ReturnValues": "ALL_NEW"
+    }
+   },
+   {
+    "op": "TransactWriteItems",
+    "params": {
+     "TransactItems": [
+      {
+       "Update": {
+        "TableName": "${t1}",
+        "Key": {
+         "sku": {
+          "S": "SKU-9"
+         }
+        },
+        "UpdateExpression": "SET reserved = reserved - :q, ver = ver + :one",
+        "ConditionExpression": "ver = :v AND reserved >= :q",
+        "ExpressionAttributeValues": {
+         ":q": {
+          "N": "2"
+         },
+         ":one": {
+          "N": "1"
+         },
+         ":v": {
+          "N": "2"
+         }
+        }
+       }
+      },
+      {
+       "Put": {
+        "TableName": "${t2}",
+        "Item": {
+         "order_id": {
+          "S": "O-1"
+         },
+         "sku": {
+          "S": "SKU-9"
+         },
+         "qty": {
+          "N": "2"
+         },
+         "state": {
+          "S": "CONFIRMED"
+         }
+        },
+        "ConditionExpression": "attribute_not_exists(order_id)"
+       }
+      }
+     ]
+    }
+   },
+   {
+    "op": "UpdateItem",
+    "params": {
+     "TableName": "${t1}",
+     "Key": {
+      "sku": {
+       "S": "SKU-9"
+      }
+     },
+     "UpdateExpression": "SET avail = avail - :one",
+     "ConditionExpression": "ver = :stale",
+     "ExpressionAttributeValues": {
+      ":one": {
+       "N": "1"
+      },
+      ":stale": {
+       "N": "2"
+      }
+     },
+     "ReturnValuesOnConditionCheckFailure": "ALL_OLD"
+    }
+   },
+   {
+    "op": "TransactWriteItems",
+    "params": {
+     "TransactItems": [
+      {
+       "Update": {
+        "TableName": "${t2}",
+        "Key": {
+         "order_id": {
+          "S": "O-1"
+         }
+        },
+        "UpdateExpression": "SET #st = :can",
+        "ConditionExpression": "#st = :conf",
+        "ExpressionAttributeNames": {
+         "#st": "state"
+        },
+        "ExpressionAttributeValues": {
+         ":can": {
+          "S": "CANCELLED"
+         },
+         ":conf": {
+          "S": "CONFIRMED"
+         }
+        }
+       }
+      },
+      {
+       "Update": {
+        "TableName": "${t1}",
+        "Key": {
+         "sku": {
+          "S": "SKU-9"
+         }
+        },
+        "UpdateExpression": "SET avail = avail + :q, ver = ver + :one",
+        "ConditionExpression": "ver = :v",
+        "ExpressionAttributeValues": {
+         ":q": {
+          "N": "2"
+         },
+         ":one": {
+          "N": "1"
+         },
+         ":v": {
+          "N": "3"
+         }
+        }
+       }
+      }
+     ]
+    }
+   },
+   {
+    "op": "TransactGetItems",
+    "params": {
+     "TransactItems": [
+      {
+       "Get": {
+        "TableName": "${t1}",
+        "Key": {
+         "sku": {
+          "S": "SKU-9"
+         }
+        }
+       }
+      },
+      {
+       "Get": {
+        "TableName": "${t2}",
+        "Key": {
+         "order_id": {
+          "S": "O-1"
+         }
+        }
+       }
+      }
+     ]
+    }
+   }
+  ],
+  "service": "dynamodb"
+ },
+ {
+  "name": "batch_and_transact_structural_validation",
+  "resources": {
+   "t1": "table"
+  },
+  "steps": [
+   {
+    "op": "CreateTable",
+    "params": {
+     "TableName": "${t1}",
+     "KeySchema": [
+      {
+       "AttributeName": "pk",
+       "KeyType": "HASH"
+      }
+     ],
+     "AttributeDefinitions": [
+      {
+       "AttributeName": "pk",
+       "AttributeType": "S"
+      }
+     ],
+     "BillingMode": "PAY_PER_REQUEST"
+    }
+   },
+   {
+    "op": "BatchWriteItem",
+    "params": {
+     "RequestItems": {}
+    }
+   },
+   {
+    "op": "BatchWriteItem",
+    "params": {
+     "RequestItems": {
+      "${t1}": []
+     }
+    }
+   },
+   {
+    "op": "BatchWriteItem",
+    "params": {
+     "RequestItems": {
+      "${t1}": [
+       {
+        "PutRequest": {
+         "Item": {
+          "pk": {
+           "S": "a"
+          }
+         }
+        },
+        "DeleteRequest": {
+         "Key": {
+          "pk": {
+           "S": "a"
+          }
+         }
+        }
+       }
+      ]
+     }
+    }
+   },
+   {
+    "op": "BatchWriteItem",
+    "params": {
+     "RequestItems": {
+      "${t1}": [
+       {}
+      ]
+     }
+    }
+   },
+   {
+    "op": "TransactWriteItems",
+    "params": {
+     "TransactItems": []
+    }
+   },
+   {
+    "op": "TransactWriteItems",
+    "params": {
+     "TransactItems": [
+      {
+       "Put": {
+        "TableName": "${t1}",
+        "Item": {
+         "pk": {
+          "S": "a"
+         }
+        }
+       },
+       "Delete": {
+        "TableName": "${t1}",
+        "Key": {
+         "pk": {
+          "S": "a"
+         }
+        }
+       }
+      }
+     ]
+    }
+   },
+   {
+    "op": "TransactGetItems",
+    "params": {
+     "TransactItems": []
+    }
+   },
+   {
+    "op": "BatchGetItem",
+    "params": {
+     "RequestItems": {
+      "${t1}": {
+       "Keys": [
+        {
+         "pk": {
+          "S": "a"
+         }
+        }
+       ],
+       "ProjectionExpression": "pk",
+       "AttributesToGet": [
+        "pk"
+       ]
+      }
+     }
+    }
+   }
+  ],
+  "service": "dynamodb"
+ },
+ {
+  "name": "legacy_expected_and_conditional_operator",
+  "resources": {
+   "t1": "table"
+  },
+  "steps": [
+   {
+    "op": "CreateTable",
+    "params": {
+     "TableName": "${t1}",
+     "KeySchema": [
+      {
+       "AttributeName": "pk",
+       "KeyType": "HASH"
+      }
+     ],
+     "AttributeDefinitions": [
+      {
+       "AttributeName": "pk",
+       "AttributeType": "S"
+      }
+     ],
+     "BillingMode": "PAY_PER_REQUEST"
+    }
+   },
+   {
+    "op": "PutItem",
+    "params": {
+     "TableName": "${t1}",
+     "Item": {
+      "pk": {
+       "S": "e1"
+      },
+      "n": {
+       "N": "10"
+      },
+      "null_attr": {
+       "NULL": true
+      },
+      "tags": {
+       "SS": [
+        "a",
+        "b"
+       ]
+      }
+     },
+     "Expected": {
+      "pk": {
+       "Exists": false
+      }
+     }
+    }
+   },
+   {
+    "op": "PutItem",
+    "params": {
+     "TableName": "${t1}",
+     "Item": {
+      "pk": {
+       "S": "e1"
+      },
+      "n": {
+       "N": "11"
+      },
+      "null_attr": {
+       "NULL": true
+      },
+      "tags": {
+       "SS": [
+        "a",
+        "b"
+       ]
+      }
+     },
+     "Expected": {
+      "null_attr": {
+       "ComparisonOperator": "NULL"
+      }
+     }
+    }
+   },
+   {
+    "op": "PutItem",
+    "params": {
+     "TableName": "${t1}",
+     "Item": {
+      "pk": {
+       "S": "e1"
+      },
+      "n": {
+       "N": "12"
+      },
+      "null_attr": {
+       "NULL": true
+      },
+      "tags": {
+       "SS": [
+        "a",
+        "b"
+       ]
+      }
+     },
+     "Expected": {
+      "missing_attr": {
+       "ComparisonOperator": "NE",
+       "AttributeValueList": [
+        {
+         "S": "x"
+        }
+       ]
+      },
+      "n": {
+       "Exists": true,
+       "Value": {
+        "N": "10"
+       }
+      }
+     },
+     "ConditionalOperator": "AND"
+    }
+   },
+   {
+    "op": "PutItem",
+    "params": {
+     "TableName": "${t1}",
+     "Item": {
+      "pk": {
+       "S": "e1"
+      },
+      "n": {
+       "N": "13"
+      },
+      "tags": {
+       "SS": [
+        "a",
+        "b"
+       ]
+      }
+     },
+     "Expected": {
+      "n": {
+       "ComparisonOperator": "EQ",
+       "AttributeValueList": [
+        {
+         "N": "999"
+        }
+       ]
+      },
+      "tags": {
+       "ComparisonOperator": "CONTAINS",
+       "AttributeValueList": [
+        {
+         "S": "b"
+        }
+       ]
+      }
+     },
+     "ConditionalOperator": "OR"
+    }
+   },
+   {
+    "op": "DeleteItem",
+    "params": {
+     "TableName": "${t1}",
+     "Key": {
+      "pk": {
+       "S": "e1"
+      }
+     },
+     "Expected": {
+      "n": {
+       "ComparisonOperator": "BETWEEN",
+       "AttributeValueList": [
+        {
+         "N": "10"
+        },
+        {
+         "N": "20"
+        }
+       ]
+      },
+      "tags": {
+       "ComparisonOperator": "NOT_CONTAINS",
+       "AttributeValueList": [
+        {
+         "S": "z"
+        }
+       ]
+      }
+     },
+     "ConditionalOperator": "AND",
+     "ReturnValues": "ALL_OLD"
+    }
+   },
+   {
+    "op": "PutItem",
+    "params": {
+     "TableName": "${t1}",
+     "Item": {
+      "pk": {
+       "S": "e2"
+      }
+     },
+     "Expected": {
+      "pk": {
+       "Exists": true,
+       "ComparisonOperator": "EQ",
+       "AttributeValueList": [
+        {
+         "S": "e2"
+        }
+       ]
+      }
+     }
+    }
+   }
+  ],
+  "service": "dynamodb"
+ },
+ {
+  "name": "legacy_attribute_updates_actions_and_errors",
+  "resources": {
+   "t1": "table"
+  },
+  "steps": [
+   {
+    "op": "CreateTable",
+    "params": {
+     "TableName": "${t1}",
+     "KeySchema": [
+      {
+       "AttributeName": "pk",
+       "KeyType": "HASH"
+      }
+     ],
+     "AttributeDefinitions": [
+      {
+       "AttributeName": "pk",
+       "AttributeType": "S"
+      }
+     ],
+     "BillingMode": "PAY_PER_REQUEST"
+    }
+   },
+   {
+    "op": "UpdateItem",
+    "params": {
+     "TableName": "${t1}",
+     "Key": {
+      "pk": {
+       "S": "au1"
+      }
+     },
+     "AttributeUpdates": {
+      "name": {
+       "Value": {
+        "S": "default-put"
+       }
+      },
+      "cnt": {
+       "Action": "ADD",
+       "Value": {
+        "N": "5"
+       }
+      },
+      "tags": {
+       "Action": "ADD",
+       "Value": {
+        "SS": [
+         "x",
+         "y"
+        ]
+       }
+      }
+     },
+     "ReturnValues": "ALL_NEW"
+    }
+   },
+   {
+    "op": "UpdateItem",
+    "params": {
+     "TableName": "${t1}",
+     "Key": {
+      "pk": {
+       "S": "au1"
+      }
+     },
+     "AttributeUpdates": {
+      "name": {
+       "Action": "DELETE"
+      },
+      "tags": {
+       "Action": "DELETE",
+       "Value": {
+        "SS": [
+         "x",
+         "y"
+        ]
+       }
+      },
+      "cnt": {
+       "Action": "ADD",
+       "Value": {
+        "N": "-2"
+       }
+      }
+     },
+     "ReturnValues": "UPDATED_OLD"
+    }
+   },
+   {
+    "op": "GetItem",
+    "params": {
+     "TableName": "${t1}",
+     "Key": {
+      "pk": {
+       "S": "au1"
+      }
+     }
+    }
+   },
+   {
+    "op": "UpdateItem",
+    "params": {
+     "TableName": "${t1}",
+     "Key": {
+      "pk": {
+       "S": "au1"
+      }
+     },
+     "AttributeUpdates": {
+      "bad_put": {
+       "Action": "PUT"
+      }
+     }
+    }
+   },
+   {
+    "op": "UpdateItem",
+    "params": {
+     "TableName": "${t1}",
+     "Key": {
+      "pk": {
+       "S": "au1"
+      }
+     },
+     "AttributeUpdates": {
+      "bad_add": {
+       "Action": "ADD",
+       "Value": {
+        "S": "nope"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "UpdateItem",
+    "params": {
+     "TableName": "${t1}",
+     "Key": {
+      "pk": {
+       "S": "au1"
+      }
+     },
+     "AttributeUpdates": {
+      "cnt": {
+       "Action": "DELETE",
+       "Value": {
+        "N": "3"
+       }
+      }
+     }
+    }
+   }
+  ],
+  "service": "dynamodb"
+ },
+ {
+  "name": "legacy_query_key_conditions_filter_and_attrs",
+  "resources": {
+   "t1": "table"
+  },
+  "steps": [
+   {
+    "op": "CreateTable",
+    "params": {
+     "TableName": "${t1}",
+     "KeySchema": [
+      {
+       "AttributeName": "pk",
+       "KeyType": "HASH"
+      },
+      {
+       "AttributeName": "sk",
+       "KeyType": "RANGE"
+      }
+     ],
+     "AttributeDefinitions": [
+      {
+       "AttributeName": "pk",
+       "AttributeType": "S"
+      },
+      {
+       "AttributeName": "sk",
+       "AttributeType": "S"
+      }
+     ],
+     "BillingMode": "PAY_PER_REQUEST"
+    }
+   },
+   {
+    "op": "PutItem",
+    "params": {
+     "TableName": "${t1}",
+     "Item": {
+      "pk": {
+       "S": "p1"
+      },
+      "sk": {
+       "S": "item#1"
+      },
+      "cat": {
+       "S": "book"
+      },
+      "tags": {
+       "SS": [
+        "sci",
+        "old"
+       ]
+      },
+      "opt": {
+       "NULL": true
+      }
+     }
+    }
+   },
+   {
+    "op": "PutItem",
+    "params": {
+     "TableName": "${t1}",
+     "Item": {
+      "pk": {
+       "S": "p1"
+      },
+      "sk": {
+       "S": "item#2"
+      },
+      "cat": {
+       "S": "toy"
+      },
+      "tags": {
+       "SS": [
+        "new"
+       ]
+      }
+     }
+    }
+   },
+   {
+    "op": "PutItem",
+    "params": {
+     "TableName": "${t1}",
+     "Item": {
+      "pk": {
+       "S": "p1"
+      },
+      "sk": {
+       "S": "item#3"
+      },
+      "cat": {
+       "S": "book"
+      },
+      "tags": {
+       "SS": [
+        "new"
+       ]
+      }
+     }
+    }
+   },
+   {
+    "op": "Query",
+    "params": {
+     "TableName": "${t1}",
+     "KeyConditions": {
+      "pk": {
+       "ComparisonOperator": "EQ",
+       "AttributeValueList": [
+        {
+         "S": "p1"
+        }
+       ]
+      },
+      "sk": {
+       "ComparisonOperator": "BETWEEN",
+       "AttributeValueList": [
+        {
+         "S": "item#1"
+        },
+        {
+         "S": "item#3"
+        }
+       ]
+      }
+     },
+     "QueryFilter": {
+      "opt": {
+       "ComparisonOperator": "NULL"
+      },
+      "cat": {
+       "ComparisonOperator": "IN",
+       "AttributeValueList": [
+        {
+         "S": "toy"
+        }
+       ]
+      }
+     },
+     "ConditionalOperator": "OR",
+     "AttributesToGet": [
+      "sk",
+      "cat"
+     ]
+    }
+   },
+   {
+    "op": "Query",
+    "params": {
+     "TableName": "${t1}",
+     "KeyConditions": {
+      "pk": {
+       "ComparisonOperator": "EQ",
+       "AttributeValueList": [
+        {
+         "S": "p1"
+        }
+       ]
+      }
+     },
+     "AttributesToGet": [
+      "sk",
+      "sk"
+     ]
+    }
+   },
+   {
+    "op": "Query",
+    "params": {
+     "TableName": "${t1}",
+     "KeyConditions": {
+      "pk": {
+       "ComparisonOperator": "EQ",
+       "AttributeValueList": [
+        {
+         "S": "p1"
+        }
+       ]
+      }
+     },
+     "AttributesToGet": []
+    }
+   },
+   {
+    "op": "Query",
+    "params": {
+     "TableName": "${t1}",
+     "KeyConditions": {
+      "pk": {
+       "ComparisonOperator": "EQ",
+       "AttributeValueList": [
+        {
+         "S": "p1"
+        }
+       ]
+      }
+     },
+     "FilterExpression": "cat = :c",
+     "ExpressionAttributeValues": {
+      ":c": {
+       "S": "book"
+      }
+     }
+    }
+   }
+  ],
+  "service": "dynamodb"
+ },
+ {
+  "name": "legacy_scan_filter_null_semantics_and_batch_get",
+  "resources": {
+   "t1": "table"
+  },
+  "steps": [
+   {
+    "op": "CreateTable",
+    "params": {
+     "TableName": "${t1}",
+     "KeySchema": [
+      {
+       "AttributeName": "pk",
+       "KeyType": "HASH"
+      },
+      {
+       "AttributeName": "sk",
+       "KeyType": "RANGE"
+      }
+     ],
+     "AttributeDefinitions": [
+      {
+       "AttributeName": "pk",
+       "AttributeType": "S"
+      },
+      {
+       "AttributeName": "sk",
+       "AttributeType": "S"
+      }
+     ],
+     "BillingMode": "PAY_PER_REQUEST"
+    }
+   },
+   {
+    "op": "PutItem",
+    "params": {
+     "TableName": "${t1}",
+     "Item": {
+      "pk": {
+       "S": "p1"
+      },
+      "sk": {
+       "S": "01"
+      },
+      "note": {
+       "NULL": true
+      },
+      "arr": {
+       "L": [
+        {
+         "S": "hit"
+        }
+       ]
+      },
+      "title": {
+       "S": "hello world"
+      }
+     }
+    }
+   },
+   {
+    "op": "PutItem",
+    "params": {
+     "TableName": "${t1}",
+     "Item": {
+      "pk": {
+       "S": "p1"
+      },
+      "sk": {
+       "S": "02"
+      },
+      "arr": {
+       "L": [
+        {
+         "S": "miss"
+        }
+       ]
+      },
+      "title": {
+       "S": "goodbye"
+      }
+     }
+    }
+   },
+   {
+    "op": "PutItem",
+    "params": {
+     "TableName": "${t1}",
+     "Item": {
+      "pk": {
+       "S": "p1"
+      },
+      "sk": {
+       "S": "03"
+      },
+      "note": {
+       "S": "present"
+      },
+      "title": {
+       "S": "hello again"
+      }
+     }
+    }
+   },
+   {
+    "op": "Scan",
+    "params": {
+     "TableName": "${t1}",
+     "ScanFilter": {
+      "note": {
+       "ComparisonOperator": "NULL"
+      }
+     },
+     "AttributesToGet": [
+      "sk",
+      "note"
+     ]
+    }
+   },
+   {
+    "op": "Scan",
+    "params": {
+     "TableName": "${t1}",
+     "ScanFilter": {
+      "note": {
+       "ComparisonOperator": "NOT_NULL"
+      }
+     },
+     "AttributesToGet": [
+      "sk",
+      "note"
+     ]
+    }
+   },
+   {
+    "op": "Scan",
+    "params": {
+     "TableName": "${t1}",
+     "ScanFilter": {
+      "note": {
+       "ComparisonOperator": "NE",
+       "AttributeValueList": [
+        {
+         "S": "present"
+        }
+       ]
+      }
+     },
+     "AttributesToGet": [
+      "sk"
+     ]
+    }
+   },
+   {
+    "op": "Scan",
+    "params": {
+     "TableName": "${t1}",
+     "ScanFilter": {
+      "arr": {
+       "ComparisonOperator": "CONTAINS",
+       "AttributeValueList": [
+        {
+         "S": "hit"
+        }
+       ]
+      },
+      "title": {
+       "ComparisonOperator": "BEGINS_WITH",
+       "AttributeValueList": [
+        {
+         "S": "good"
+        }
+       ]
+      }
+     },
+     "ConditionalOperator": "OR",
+     "AttributesToGet": [
+      "sk",
+      "title"
+     ]
+    }
+   },
+   {
+    "op": "BatchGetItem",
+    "params": {
+     "RequestItems": {
+      "${t1}": {
+       "Keys": [
+        {
+         "pk": {
+          "S": "p1"
+         },
+         "sk": {
+          "S": "01"
+         }
+        }
+       ],
+       "AttributesToGet": [
+        "sk",
+        "title"
+       ]
+      }
+     }
+    }
+   }
+  ],
+  "service": "dynamodb"
+ },
+ {
+  "name": "legacy_modern_mixing_and_return_values_on_failure",
+  "resources": {
+   "t1": "table"
+  },
+  "steps": [
+   {
+    "op": "CreateTable",
+    "params": {
+     "TableName": "${t1}",
+     "KeySchema": [
+      {
+       "AttributeName": "pk",
+       "KeyType": "HASH"
+      }
+     ],
+     "AttributeDefinitions": [
+      {
+       "AttributeName": "pk",
+       "AttributeType": "S"
+      }
+     ],
+     "BillingMode": "PAY_PER_REQUEST"
+    }
+   },
+   {
+    "op": "PutItem",
+    "params": {
+     "TableName": "${t1}",
+     "Item": {
+      "pk": {
+       "S": "m1"
+      },
+      "v": {
+       "N": "1"
+      }
+     }
+    }
+   },
+   {
+    "op": "PutItem",
+    "params": {
+     "TableName": "${t1}",
+     "Item": {
+      "pk": {
+       "S": "m1"
+      },
+      "v": {
+       "N": "2"
+      }
+     },
+     "Expected": {
+      "v": {
+       "Value": {
+        "N": "1"
+       }
+      }
+     },
+     "ConditionExpression": "v = :one",
+     "ExpressionAttributeValues": {
+      ":one": {
+       "N": "1"
+      }
+     }
+    }
+   },
+   {
+    "op": "UpdateItem",
+    "params": {
+     "TableName": "${t1}",
+     "Key": {
+      "pk": {
+       "S": "m1"
+      }
+     },
+     "AttributeUpdates": {
+      "v": {
+       "Action": "PUT",
+       "Value": {
+        "N": "2"
+       }
+      }
+     },
+     "ConditionExpression": "v = :one",
+     "ExpressionAttributeValues": {
+      ":one": {
+       "N": "1"
+      }
+     }
+    }
+   },
+   {
+    "op": "UpdateItem",
+    "params": {
+     "TableName": "${t1}",
+     "Key": {
+      "pk": {
+       "S": "m1"
+      }
+     },
+     "Expected": {
+      "v": {
+       "Value": {
+        "N": "1"
+       }
+      }
+     },
+     "UpdateExpression": "SET v = :two",
+     "ExpressionAttributeValues": {
+      ":two": {
+       "N": "2"
+      }
+     }
+    }
+   },
+   {
+    "op": "GetItem",
+    "params": {
+     "TableName": "${t1}",
+     "Key": {
+      "pk": {
+       "S": "m1"
+      }
+     },
+     "AttributesToGet": [
+      "v"
+     ],
+     "ProjectionExpression": "v"
+    }
+   },
+   {
+    "op": "Query",
+    "params": {
+     "TableName": "${t1}",
+     "KeyConditions": {
+      "pk": {
+       "ComparisonOperator": "EQ",
+       "AttributeValueList": [
+        {
+         "S": "m1"
+        }
+       ]
+      }
+     },
+     "ProjectionExpression": "v"
+    }
+   },
+   {
+    "op": "Scan",
+    "params": {
+     "TableName": "${t1}",
+     "Select": "COUNT",
+     "ScanFilter": {
+      "v": {
+       "ComparisonOperator": "EQ",
+       "AttributeValueList": [
+        {
+         "N": "1"
+        }
+       ]
+      }
+     },
+     "FilterExpression": "v = :one",
+     "ExpressionAttributeValues": {
+      ":one": {
+       "N": "1"
+      }
+     }
+    }
+   },
+   {
+    "op": "DeleteItem",
+    "params": {
+     "TableName": "${t1}",
+     "Key": {
+      "pk": {
+       "S": "m1"
+      }
+     },
+     "Expected": {
+      "v": {
+       "Value": {
+        "N": "999"
+       }
+      }
+     },
+     "ReturnValuesOnConditionCheckFailure": "ALL_OLD"
+    }
+   }
+  ],
+  "service": "dynamodb"
+ },
+ {
+  "name": "billing_mode_switch_and_throughput_transitions",
+  "resources": {
+   "t1": "table"
+  },
+  "steps": [
+   {
+    "op": "CreateTable",
+    "params": {
+     "TableName": "${t1}",
+     "KeySchema": [
+      {
+       "AttributeName": "pk",
+       "KeyType": "HASH"
+      }
+     ],
+     "AttributeDefinitions": [
+      {
+       "AttributeName": "pk",
+       "AttributeType": "S"
+      },
+      {
+       "AttributeName": "gpk",
+       "AttributeType": "S"
+      }
+     ],
+     "GlobalSecondaryIndexes": [
+      {
+       "IndexName": "gsi1",
+       "KeySchema": [
+        {
+         "AttributeName": "gpk",
+         "KeyType": "HASH"
+        }
+       ],
+       "Projection": {
+        "ProjectionType": "ALL"
+       },
+       "ProvisionedThroughput": {
+        "ReadCapacityUnits": 1,
+        "WriteCapacityUnits": 1
+       }
+      }
+     ],
+     "BillingMode": "PROVISIONED",
+     "ProvisionedThroughput": {
+      "ReadCapacityUnits": 2,
+      "WriteCapacityUnits": 2
+     }
+    }
+   },
+   {
+    "op": "DescribeTable",
+    "params": {
+     "TableName": "${t1}"
+    }
+   },
+   {
+    "op": "PutItem",
+    "params": {
+     "TableName": "${t1}",
+     "Item": {
+      "pk": {
+       "S": "p1"
+      },
+      "gpk": {
+       "S": "g1"
+      }
+     },
+     "ReturnConsumedCapacity": "INDEXES"
+    }
+   },
+   {
+    "op": "UpdateTable",
+    "params": {
+     "TableName": "${t1}",
+     "ProvisionedThroughput": {
+      "ReadCapacityUnits": 5,
+      "WriteCapacityUnits": 4
+     }
+    }
+   },
+   {
+    "op": "UpdateTable",
+    "params": {
+     "TableName": "${t1}",
+     "ProvisionedThroughput": {
+      "ReadCapacityUnits": 5,
+      "WriteCapacityUnits": 4
+     }
+    }
+   },
+   {
+    "op": "UpdateTable",
+    "params": {
+     "TableName": "${t1}",
+     "BillingMode": "PAY_PER_REQUEST"
+    }
+   },
+   {
+    "op": "DescribeTable",
+    "params": {
+     "TableName": "${t1}"
+    }
+   },
+   {
+    "op": "UpdateTable",
+    "params": {
+     "TableName": "${t1}",
+     "ProvisionedThroughput": {
+      "ReadCapacityUnits": 2,
+      "WriteCapacityUnits": 2
+     }
+    }
+   },
+   {
+    "op": "GetItem",
+    "params": {
+     "TableName": "${t1}",
+     "Key": {
+      "pk": {
+       "S": "p1"
+      }
+     },
+     "ConsistentRead": true,
+     "ReturnConsumedCapacity": "TOTAL"
+    }
+   }
+  ],
+  "service": "dynamodb"
+ },
+ {
+  "name": "ttl_and_stream_update_table_transitions",
+  "resources": {
+   "t1": "table"
+  },
+  "steps": [
+   {
+    "op": "CreateTable",
+    "params": {
+     "TableName": "${t1}",
+     "KeySchema": [
+      {
+       "AttributeName": "pk",
+       "KeyType": "HASH"
+      }
+     ],
+     "AttributeDefinitions": [
+      {
+       "AttributeName": "pk",
+       "AttributeType": "S"
+      }
+     ],
+     "BillingMode": "PAY_PER_REQUEST"
+    }
+   },
+   {
+    "op": "DescribeTimeToLive",
+    "params": {
+     "TableName": "${t1}"
+    }
+   },
+   {
+    "op": "UpdateTimeToLive",
+    "params": {
+     "TableName": "${t1}",
+     "TimeToLiveSpecification": {
+      "Enabled": false,
+      "AttributeName": "ttl"
+     }
+    }
+   },
+   {
+    "op": "UpdateTimeToLive",
+    "params": {
+     "TableName": "${t1}",
+     "TimeToLiveSpecification": {
+      "Enabled": true,
+      "AttributeName": ""
+     }
+    }
+   },
+   {
+    "op": "UpdateTimeToLive",
+    "params": {
+     "TableName": "${t1}",
+     "TimeToLiveSpecification": {
+      "Enabled": true,
+      "AttributeName": "expires_at"
+     }
+    }
+   },
+   {
+    "op": "UpdateTable",
+    "params": {
+     "TableName": "${t1}",
+     "StreamSpecification": {
+      "StreamEnabled": true,
+      "StreamViewType": "NEW_IMAGE"
+     }
+    }
+   },
+   {
+    "op": "ListStreams",
+    "params": {
+     "TableName": "${t1}"
+    }
+   },
+   {
+    "op": "UpdateTable",
+    "params": {
+     "TableName": "${t1}",
+     "StreamSpecification": {
+      "StreamEnabled": true,
+      "StreamViewType": "OLD_IMAGE"
+     }
+    }
+   },
+   {
+    "op": "UpdateTable",
+    "params": {
+     "TableName": "${t1}",
+     "StreamSpecification": {
+      "StreamEnabled": false
+     }
+    }
+   },
+   {
+    "op": "DescribeTable",
+    "params": {
+     "TableName": "${t1}"
+    }
+   }
+  ],
+  "service": "dynamodb"
+ },
+ {
+  "name": "stream_outbox_noop_suppression_and_tx",
+  "resources": {
+   "t1": "table",
+   "t2": "table"
+  },
+  "steps": [
+   {
+    "op": "CreateTable",
+    "params": {
+     "TableName": "${t1}",
+     "KeySchema": [
+      {
+       "AttributeName": "pk",
+       "KeyType": "HASH"
+      }
+     ],
+     "AttributeDefinitions": [
+      {
+       "AttributeName": "pk",
+       "AttributeType": "S"
+      }
+     ],
+     "BillingMode": "PROVISIONED",
+     "ProvisionedThroughput": {
+      "ReadCapacityUnits": 1,
+      "WriteCapacityUnits": 1
+     },
+     "StreamSpecification": {
+      "StreamEnabled": true,
+      "StreamViewType": "NEW_AND_OLD_IMAGES"
+     }
+    }
+   },
+   {
+    "op": "CreateTable",
+    "params": {
+     "TableName": "${t2}",
+     "KeySchema": [
+      {
+       "AttributeName": "pk",
+       "KeyType": "HASH"
+      }
+     ],
+     "AttributeDefinitions": [
+      {
+       "AttributeName": "pk",
+       "AttributeType": "S"
+      }
+     ],
+     "BillingMode": "PAY_PER_REQUEST"
+    }
+   },
+   {
+    "op": "PutItem",
+    "params": {
+     "TableName": "${t1}",
+     "Item": {
+      "pk": {
+       "S": "evt#1"
+      },
+      "status": {
+       "S": "PENDING"
+      },
+      "amt": {
+       "N": "50"
+      }
+     }
+    }
+   },
+   {
+    "op": "PutItem",
+    "params": {
+     "TableName": "${t1}",
+     "Item": {
+      "pk": {
+       "S": "evt#1"
+      },
+      "status": {
+       "S": "PENDING"
+      },
+      "amt": {
+       "N": "50.0"
+      }
+     }
+    }
+   },
+   {
+    "op": "UpdateItem",
+    "params": {
+     "TableName": "${t1}",
+     "Key": {
+      "pk": {
+       "S": "evt#1"
+      }
+     },
+     "UpdateExpression": "SET #s = :p",
+     "ExpressionAttributeNames": {
+      "#s": "status"
+     },
+     "ExpressionAttributeValues": {
+      ":p": {
+       "S": "SENT"
+      }
+     }
+    }
+   },
+   {
+    "op": "UpdateItem",
+    "params": {
+     "TableName": "${t1}",
+     "Key": {
+      "pk": {
+       "S": "evt#1"
+      }
+     },
+     "UpdateExpression": "SET #s = :p",
+     "ExpressionAttributeNames": {
+      "#s": "status"
+     },
+     "ExpressionAttributeValues": {
+      ":p": {
+       "S": "SENT"
+      }
+     }
+    }
+   },
+   {
+    "op": "DeleteItem",
+    "params": {
+     "TableName": "${t1}",
+     "Key": {
+      "pk": {
+       "S": "evt#1"
+      }
+     }
+    }
+   },
+   {
+    "op": "DeleteItem",
+    "params": {
+     "TableName": "${t1}",
+     "Key": {
+      "pk": {
+       "S": "evt#1"
+      }
+     }
+    }
+   },
+   {
+    "op": "TransactWriteItems",
+    "params": {
+     "TransactItems": [
+      {
+       "Put": {
+        "TableName": "${t1}",
+        "Item": {
+         "pk": {
+          "S": "evt#2"
+         },
+         "status": {
+          "S": "PENDING"
+         }
+        }
+       }
+      },
+      {
+       "Put": {
+        "TableName": "${t2}",
+        "Item": {
+         "pk": {
+          "S": "ord#2"
+         },
+         "done": {
+          "BOOL": true
+         }
+        }
+       }
+      }
+     ]
+    }
+   },
+   {
+    "sleep": 4
+   },
+   {
+    "op": "DescribeStream",
+    "params": {
+     "StreamArn": "${0.TableDescription.LatestStreamArn}"
+    }
+   },
+   {
+    "op": "GetShardIterator",
+    "params": {
+     "StreamArn": "0.TableDescription.LatestStreamArn",
+     "ShardId": "{10.StreamDescription.Shards.0.ShardId}",
+     "ShardIteratorType": "TRIM_HORIZON"
+    }
+   },
+   {
+    "op": "GetRecords",
+    "params": {
+     "ShardIterator": "${11.ShardIterator}"
+    }
+   }
+  ],
+  "service": "dynamodb"
+ },
+ {
+  "name": "stream_keys_only_failed_conditions_and_list",
+  "resources": {
+   "t1": "table"
+  },
+  "steps": [
+   {
+    "op": "CreateTable",
+    "params": {
+     "TableName": "${t1}",
+     "KeySchema": [
+      {
+       "AttributeName": "pk",
+       "KeyType": "HASH"
+      },
+      {
+       "AttributeName": "sk",
+       "KeyType": "RANGE"
+      }
+     ],
+     "AttributeDefinitions": [
+      {
+       "AttributeName": "pk",
+       "AttributeType": "S"
+      },
+      {
+       "AttributeName": "sk",
+       "AttributeType": "N"
+      }
+     ],
+     "BillingMode": "PROVISIONED",
+     "ProvisionedThroughput": {
+      "ReadCapacityUnits": 1,
+      "WriteCapacityUnits": 1
+     },
+     "StreamSpecification": {
+      "StreamEnabled": true,
+      "StreamViewType": "KEYS_ONLY"
+     }
+    }
+   },
+   {
+    "op": "PutItem",
+    "params": {
+     "TableName": "${t1}",
+     "Item": {
+      "pk": {
+       "S": "k1"
+      },
+      "sk": {
+       "N": "1"
+      },
+      "v": {
+       "S": "a"
+      }
+     }
+    }
+   },
+   {
+    "op": "PutItem",
+    "params": {
+     "TableName": "${t1}",
+     "Item": {
+      "pk": {
+       "S": "k1"
+      },
+      "sk": {
+       "N": "1"
+      },
+      "v": {
+       "S": "blocked"
+      }
+     },
+     "ConditionExpression": "attribute_not_exists(pk)"
+    }
+   },
+   {
+    "op": "UpdateItem",
+    "params": {
+     "TableName": "${t1}",
+     "Key": {
+      "pk": {
+       "S": "k1"
+      },
+      "sk": {
+       "N": "1"
+      }
+     },
+     "UpdateExpression": "SET v = :b",
+     "ExpressionAttributeValues": {
+      ":b": {
+       "S": "b"
+      }
+     }
+    }
+   },
+   {
+    "op": "UpdateItem",
+    "params": {
+     "TableName": "${t1}",
+     "Key": {
+      "pk": {
+       "S": "k1"
+      },
+      "sk": {
+       "N": "1"
+      }
+     },
+     "UpdateExpression": "SET v = :b",
+     "ExpressionAttributeValues": {
+      ":b": {
+       "S": "b"
+      }
+     }
+    }
+   },
+   {
+    "op": "UpdateItem",
+    "params": {
+     "TableName": "${t1}",
+     "Key": {
+      "pk": {
+       "S": "k1"
+      },
+      "sk": {
+       "N": "1"
+      }
+     },
+     "UpdateExpression": "SET v = :c",
+     "ConditionExpression": "v = :wrong",
+     "ExpressionAttributeValues": {
+      ":c": {
+       "S": "c"
+      },
+      ":wrong": {
+       "S": "a"
+      }
+     }
+    }
+   },
+   {
+    "op": "DeleteItem",
+    "params": {
+     "TableName": "${t1}",
+     "Key": {
+      "pk": {
+       "S": "k1"
+      },
+      "sk": {
+       "N": "1"
+      }
+     }
+    }
+   },
+   {
+    "sleep": 4
+   },
+   {
+    "op": "ListStreams",
+    "params": {
+     "TableName": "${t1}"
+    }
+   },
+   {
+    "op": "DescribeStream",
+    "params": {
+     "StreamArn": "${0.TableDescription.LatestStreamArn}"
+    }
+   },
+   {
+    "op": "GetShardIterator",
+    "params": {
+     "StreamArn": "0.TableDescription.LatestStreamArn",
+     "ShardId": "{9.StreamDescription.Shards.0.ShardId}",
+     "ShardIteratorType": "TRIM_HORIZON"
+    }
+   },
+   {
+    "op": "GetRecords",
+    "params": {
+     "ShardIterator": "${10.ShardIterator}"
+    }
+   }
+  ],
+  "service": "dynamodb"
+ },
+ {
+  "name": "stream_new_image_upsert_and_nested_mutations",
+  "resources": {
+   "t1": "table"
+  },
+  "steps": [
+   {
+    "op": "CreateTable",
+    "params": {
+     "TableName": "${t1}",
+     "KeySchema": [
+      {
+       "AttributeName": "pk",
+       "KeyType": "HASH"
+      }
+     ],
+     "AttributeDefinitions": [
+      {
+       "AttributeName": "pk",
+       "AttributeType": "S"
+      }
+     ],
+     "BillingMode": "PROVISIONED",
+     "ProvisionedThroughput": {
+      "ReadCapacityUnits": 1,
+      "WriteCapacityUnits": 1
+     },
+     "StreamSpecification": {
+      "StreamEnabled": true,
+      "StreamViewType": "NEW_IMAGE"
+     }
+    }
+   },
+   {
+    "op": "UpdateItem",
+    "params": {
+     "TableName": "${t1}",
+     "Key": {
+      "pk": {
+       "S": "n1"
+      }
+     },
+     "UpdateExpression": "SET m = :m, arr = :a",
+     "ExpressionAttributeValues": {
+      ":m": {
+       "M": {
+        "k": {
+         "N": "1"
+        }
+       }
+      },
+      ":a": {
+       "L": [
+        {
+         "S": "first"
+        }
+       ]
+      }
+     }
+    }
+   },
+   {
+    "op": "UpdateItem",
+    "params": {
+     "TableName": "${t1}",
+     "Key": {
+      "pk": {
+       "S": "n1"
+      }
+     },
+     "UpdateExpression": "SET m.k = m.k + :one, arr[5] = :tail",
+     "ExpressionAttributeValues": {
+      ":one": {
+       "N": "1"
+      },
+      ":tail": {
+       "S": "second"
+      }
+     }
+    }
+   },
+   {
+    "op": "PutItem",
+    "params": {
+     "TableName": "${t1}",
+     "Item": {
+      "pk": {
+       "S": "n1"
+      },
+      "replaced": {
+       "BOOL": true
+      }
+     }
+    }
+   },
+   {
+    "op": "DeleteItem",
+    "params": {
+     "TableName": "${t1}",
+     "Key": {
+      "pk": {
+       "S": "n1"
+      }
+     }
+    }
+   },
+   {
+    "sleep": 4
+   },
+   {
+    "op": "DescribeStream",
+    "params": {
+     "StreamArn": "${0.TableDescription.LatestStreamArn}"
+    }
+   },
+   {
+    "op": "GetShardIterator",
+    "params": {
+     "StreamArn": "0.TableDescription.LatestStreamArn",
+     "ShardId": "{6.StreamDescription.Shards.0.ShardId}",
+     "ShardIteratorType": "TRIM_HORIZON"
+    }
+   },
+   {
+    "op": "GetRecords",
+    "params": {
+     "ShardIterator": "${7.ShardIterator}"
+    }
+   }
+  ],
+  "service": "dynamodb"
+ }
+]

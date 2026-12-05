@@ -26,6 +26,12 @@ All notable changes to this project are documented here. The format follows
 - An operand compared with itself (`a = a`, `a BETWEEN a AND :v`, `begins_with(s, s)`) is refused.
 - `ExclusiveStartKey` outside the sort-key condition of a `Query` is refused.
 
+### Measured
+- New held-out file (25 scenarios scored, engine frozen first): 20 agree with real DynamoDB, 96.7% of calls with the
+  same outcome; moto 5.2 0 of 25 (80.9%), LocalStack 3.8.1 0 of 25 (97.2%). Its misses are in
+  [docs/limits.md](docs/limits.md).
+- The 0.1.0 held-out file: 26 of 39 at 0.1.0, 38 of 39 now (it was used for fixes, so it is no longer held out).
+
 ## [0.1.0] - 2026-12-05
 
 First version.

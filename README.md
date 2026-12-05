@@ -115,13 +115,13 @@ exceptions; the simulator only supplies what DynamoDB would have answered. Detai
 The same scenarios, run on real DynamoDB and on each emulator ([method and every number](docs/comparison.md)):
 
 <!-- scores -->
-Held-out scenarios (39 scenarios, 351 calls; the engine was frozen before they were written and not changed after):
+Held-out scenarios (25 scenarios, 215 calls; the engine was frozen before they were written and not changed after):
 
 | | aws-dynamodb-simulator | moto 5.2 | LocalStack 3.8.1 |
 |---|---|---|---|
-| Scenarios that agree with real DynamoDB | 26 of 39 | 4 of 39 | 4 of 39 |
-| Calls with the same outcome (success, or the same error) | 92.0% | 83.2% | 96.3% |
-| Calls with the same response fields and values | 91.2% | 59.0% | 81.2% |
+| Scenarios that agree with real DynamoDB | 20 of 25 | 0 of 25 | 0 of 25 |
+| Calls with the same outcome (success, or the same error) | 96.7% | 80.9% | 97.2% |
+| Calls with the same response fields and values | 94.9% | 49.8% | 79.1% |
 <!-- /scores -->
 
 > [!NOTE]

@@ -2,12 +2,8 @@
 
 ## Not simulated
 
-Any operation outside the [reference](reference.md) raises `NotSimulated`. In particular: PartiQL
-(`ExecuteStatement` and the batch and transaction forms), streams, backups and point-in-time recovery, global
-tables, `UpdateTable`, tagging, import and export, Kinesis destinations, contributor insights.
-
-Options that raise `NotSimulated`: provisioned capacity (`BillingMode` other than `PAY_PER_REQUEST`), and the legacy
-parameters `KeyConditions`, `QueryFilter`, `ScanFilter`.
+Any operation outside the [reference](reference.md) raises `NotSimulated`. In particular: backups and point-in-time
+recovery, global tables, tagging, import and export, Kinesis destinations, contributor insights, resource policies.
 
 ## Simulated with a difference
 
@@ -18,30 +14,40 @@ parameters `KeyConditions`, `QueryFilter`, `ScanFilter`.
 | Multi-attribute index keys | A global index with more than two key elements is stored, but queried by its first two |
 | A table created right after it was reported missing | usable at once; real DynamoDB may answer `ResourceNotFoundException` for some seconds |
 | Time to live changes | one change per table is accepted, the next is refused as on real DynamoDB within its interval (about an hour there, for the life of the simulator here) |
-| Table state | A table is `ACTIVE` at the next call; index back-filling does not exist |
+| Table and index state | A table is `ACTIVE` at the next call. After `UpdateTable` an index shows `CREATING` or `UPDATING` once and is then `ACTIVE`; real DynamoDB takes minutes, and how long is not repeatable |
 | Consistency | Every read sees every write. Global secondary indexes are never behind |
-| Time to live | The setting is stored; items are not expired |
-| Capacity | `ConsumedCapacity` is estimated from item sizes; throttling never happens |
+| Time to live | Items are not expired by themselves: a test calls `sim.expire_items()` to remove what real DynamoDB would remove (it does so within days, at a time no test can wait for) |
+| Capacity | `ConsumedCapacity` is estimated from item sizes, for the table only (real DynamoDB also lists each index when asked for `INDEXES`); throttling happens only when a test asks for it with `sim.fail_next()` |
 | Sizes | The 400 KB item limit and the 1 MB page limit are estimated from attribute sizes |
-| Legacy `Expected`, `AttributeUpdates` | ignored: use the expression parameters |
+| Legacy parameters | `Expected`, `AttributeUpdates`, `KeyConditions`, `QueryFilter`, `ScanFilter`, `AttributesToGet` and `ConditionalOperator` are evaluated, with the checks recorded; mixed with expression parameters they are refused as on DynamoDB |
 | Parallel `Scan` | every item belongs to one segment, but not to the segment real DynamoDB would choose |
 | Messages | Error codes follow the recordings; messages are exact for the recorded cases and may differ in wording elsewhere |
 
+| `LastEvaluatedKey` when a page ends at the last item | Real DynamoDB sometimes returns one and sometimes not for the same request. `Simulator(page_end_key="auto")` follows the rule that fitted most recordings; `"always"` and `"never"` pin it |
+| Stream records | One shard per table, records in write order. On-demand tables on real DynamoDB have several shards, so the order across shards differs |
+
 ## Differences the held-out scenarios found
 
-The held-out file was scored once and the engine was not changed afterwards, so these remain (13 of 39 scenarios).
-On this file LocalStack 3.8.1, which embeds Amazon's DynamoDB Local, took the same success-or-error path as real
-DynamoDB more often than this simulator (96.3% of calls against 92.0%); see the [comparison](comparison.md).
+Each release is scored once on a held-out file written after the engine was frozen; its misses are listed here and
+not fitted.
+
+**0.2.0** (`holdout_b.json`, 28 scenarios; 3 left out because they named a stream without a reference, 5 of the
+other 25 differ). On this file LocalStack 3.8.1 took the same success-or-error path as real DynamoDB on slightly
+more calls than this simulator (97.2% against 96.7%), but agreed on no whole scenario; see the
+[comparison](comparison.md).
 
 | Topic | Real DynamoDB | The simulator |
 |---|---|---|
-| Order of checks | a request with an invalid expression or parameter is refused with `ValidationException` even when the table does not exist | the missing table is reported first (`ResourceNotFoundException`) |
-| A condition that compares an operand with itself (`a = a`, `a BETWEEN a AND :v`) | `ValidationException`: "The first operand must be distinct from the remaining operands" | evaluated |
-| Size limits | 20 global indexes per table, attribute names of 255 bytes in key schemas, 100 items in a transaction, 100 operands of `IN`, an empty `RequestItems` | not checked |
-| Empty attribute names | refused in items and in `ExpressionAttributeNames` | accepted |
-| `LastEvaluatedKey` when a filtered page ends exactly at the last item | absent in this file, present in an earlier recording | present (a rule fitted on four cases that this file contradicts) |
-| `ExclusiveStartKey` outside the sort-key condition | `ValidationException`: "The provided starting key does not match the range key predicate" | the query runs |
-| Time to live | a later change is sometimes accepted | refused after the first change |
+| `ClientRequestToken` of `TransactWriteItems` reused with other items | `IdempotentParameterMismatchException`, and the first transaction is not applied twice | the token is not remembered: the second transaction runs |
+| An `AttributeValue` with two data types inside `BatchWriteItem` | `ValidationException`: "Supplied AttributeValue has more than one datatypes set" | accepted, or an internal error |
+| A transaction item naming two actions (`Put` and `Update`) | `ValidationException`: "TransactItems can only contain one of Check, Put, Update or Delete" | an internal error |
+| Legacy `Expected` with both `Exists` and `ComparisonOperator` | `ValidationException` | evaluated |
+| `ItemCollectionMetrics` on a table with a local index | returned when asked for | not returned |
+| `ConsumedCapacity` with `INDEXES` | per index | table only |
+| `LastDecreaseDateTime` after lowering provisioned throughput | present | absent |
+
+**0.1.0** (`holdout_a.json`, 39 scenarios). 0.1.0 agreed on 26; after the 0.2.0 fixes 38 agree. The one left is the
+page-end `LastEvaluatedKey` above, which real DynamoDB does not repeat.
 
 ## What "checked against real DynamoDB" covers
 

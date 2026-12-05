@@ -1,0 +1,5392 @@
+[
+ {
+  "name": "partiql_insert_all_types_and_duplicate",
+  "resources": {
+   "t1": "table"
+  },
+  "steps": [
+   {
+    "op": "CreateTable",
+    "params": {
+     "TableName": "${t1}",
+     "BillingMode": "PAY_PER_REQUEST",
+     "AttributeDefinitions": [
+      {
+       "AttributeName": "pk",
+       "AttributeType": "S"
+      },
+      {
+       "AttributeName": "sk",
+       "AttributeType": "N"
+      }
+     ],
+     "KeySchema": [
+      {
+       "AttributeName": "pk",
+       "KeyType": "HASH"
+      },
+      {
+       "AttributeName": "sk",
+       "KeyType": "RANGE"
+      }
+     ]
+    }
+   },
+   {
+    "op": "ExecuteStatement",
+    "params": {
+     "Statement": "INSERT INTO \"${t1}\" VALUE {'pk': 'types', 'sk': 1, 'str': 'hello', 'neg': -12.5, 'btrue': true, 'bfalse': false, 'nul': NULL, 'lst': [1, 'two', true, NULL], 'mp': {'inner': 'ok', 'nums': [10, 20]}, 'ss': <<'a', 'b'>>, 'ns': <<1, 2, 3>>}"
+    }
+   },
+   {
+    "op": "ExecuteStatement",
+    "params": {
+     "Statement": "INSERT INTO \"${t1}\" VALUE {'pk': ?, 'sk': ?, 'bin': ?, 'bs': ?, 'empty_s': ?, 'empty_l': ?, 'empty_m': ?}",
+     "Parameters": [
+      {
+       "S": "types"
+      },
+      {
+       "N": "2"
+      },
+      {
+       "B": "rawbytes"
+      },
+      {
+       "BS": [
+        "aa",
+        "bb"
+       ]
+      },
+      {
+       "S": ""
+      },
+      {
+       "L": []
+      },
+      {
+       "M": {}
+      }
+     ]
+    }
+   },
+   {
+    "op": "ExecuteStatement",
+    "params": {
+     "Statement": "INSERT INTO \"${t1}\" VALUE {'pk': 'types', 'sk': 1, 'str': 'overwrite'}"
+    }
+   },
+   {
+    "op": "ExecuteStatement",
+    "params": {
+     "Statement": "INSERT INTO \"${t1}\" VALUE {'pk': 'types', 'sk': 3, 'ss': <<'dup', 'dup'>>}"
+    }
+   },
+   {
+    "op": "ExecuteStatement",
+    "params": {
+     "Statement": "INSERT INTO \"${t1}\" VALUE {'pk': 'types', 'sk': 4, 'mixed': <<'a', 1>>}"
+    }
+   },
+   {
+    "op": "GetItem",
+    "params": {
+     "TableName": "${t1}",
+     "Key": {
+      "pk": {
+       "S": "types"
+      },
+      "sk": {
+       "N": "1"
+      }
+     }
+    }
+   },
+   {
+    "op": "GetItem",
+    "params": {
+     "TableName": "${t1}",
+     "Key": {
+      "pk": {
+       "S": "types"
+      },
+      "sk": {
+       "N": "2"
+      }
+     }
+    }
+   }
+  ],
+  "service": "dynamodb"
+ },
+ {
+  "name": "partiql_select_key_ops_and_order_by",
+  "resources": {
+   "t1": "table"
+  },
+  "steps": [
+   {
+    "op": "CreateTable",
+    "params": {
+     "TableName": "${t1}",
+     "BillingMode": "PAY_PER_REQUEST",
+     "AttributeDefinitions": [
+      {
+       "AttributeName": "pk",
+       "AttributeType": "S"
+      },
+      {
+       "AttributeName": "sk",
+       "AttributeType": "S"
+      }
+     ],
+     "KeySchema": [
+      {
+       "AttributeName": "pk",
+       "KeyType": "HASH"
+      },
+      {
+       "AttributeName": "sk",
+       "KeyType": "RANGE"
+      }
+     ]
+    }
+   },
+   {
+    "op": "BatchWriteItem",
+    "params": {
+     "RequestItems": {
+      "${t1}": [
+       {
+        "PutRequest": {
+         "Item": {
+          "pk": {
+           "S": "p1"
+          },
+          "sk": {
+           "S": "a1"
+          },
+          "v": {
+           "N": "3"
+          }
+         }
+        }
+       },
+       {
+        "PutRequest": {
+         "Item": {
+          "pk": {
+           "S": "p1"
+          },
+          "sk": {
+           "S": "a2"
+          },
+          "v": {
+           "N": "1"
+          }
+         }
+        }
+       },
+       {
+        "PutRequest": {
+         "Item": {
+          "pk": {
+           "S": "p1"
+          },
+          "sk": {
+           "S": "b1"
+          },
+          "v": {
+           "N": "4"
+          }
+         }
+        }
+       },
+       {
+        "PutRequest": {
+         "Item": {
+          "pk": {
+           "S": "p1"
+          },
+          "sk": {
+           "S": "b2"
+          },
+          "v": {
+           "N": "2"
+          }
+         }
+        }
+       },
+       {
+        "PutRequest": {
+         "Item": {
+          "pk": {
+           "S": "p1"
+          },
+          "sk": {
+           "S": "c1"
+          },
+          "v": {
+           "N": "5"
+          }
+         }
+        }
+       },
+       {
+        "PutRequest": {
+         "Item": {
+          "pk": {
+           "S": "p2"
+          },
+          "sk": {
+           "S": "a1"
+          },
+          "v": {
+           "N": "9"
+          }
+         }
+        }
+       }
+      ]
+     }
+    }
+   },
+   {
+    "op": "ExecuteStatement",
+    "params": {
+     "Statement": "SELECT * FROM \"${t1}\" WHERE pk = ? AND sk = ?",
+     "Parameters": [
+      {
+       "S": "p1"
+      },
+      {
+       "S": "a2"
+      }
+     ]
+    }
+   },
+   {
+    "op": "ExecuteStatement",
+    "params": {
+     "Statement": "SELECT * FROM \"${t1}\" WHERE pk IN ['p1', 'p2'] AND sk = 'a1'"
+    }
+   },
+   {
+    "op": "ExecuteStatement",
+    "params": {
+     "Statement": "SELECT * FROM \"${t1}\" WHERE pk = 'p1' AND sk BETWEEN 'a2' AND 'b2'"
+    }
+   },
+   {
+    "op": "ExecuteStatement",
+    "params": {
+     "Statement": "SELECT * FROM \"${t1}\" WHERE pk = 'p1' AND begins_with(sk, 'a')"
+    }
+   },
+   {
+    "op": "ExecuteStatement",
+    "params": {
+     "Statement": "SELECT * FROM \"${t1}\" WHERE pk = 'p1' ORDER BY sk ASC"
+    }
+   },
+   {
+    "op": "ExecuteStatement",
+    "params": {
+     "Statement": "SELECT * FROM \"${t1}\" WHERE pk = 'p1' ORDER BY sk DESC"
+    }
+   },
+   {
+    "op": "ExecuteStatement",
+    "params": {
+     "Statement": "SELECT * FROM \"${t1}\" WHERE pk = 'p1' ORDER BY v ASC"
+    }
+   },
+   {
+    "op": "ExecuteStatement",
+    "params": {
+     "Statement": "SELECT * FROM \"${t1}\" WHERE pk IN ['p1', 'p2'] ORDER BY sk ASC"
+    }
+   }
+  ],
+  "service": "dynamodb"
+ },
+ {
+  "name": "partiql_select_filter_functions_and_missing_null",
+  "resources": {
+   "t1": "table"
+  },
+  "steps": [
+   {
+    "op": "CreateTable",
+    "params": {
+     "TableName": "${t1}",
+     "BillingMode": "PAY_PER_REQUEST",
+     "AttributeDefinitions": [
+      {
+       "AttributeName": "pk",
+       "AttributeType": "S"
+      },
+      {
+       "AttributeName": "sk",
+       "AttributeType": "S"
+      }
+     ],
+     "KeySchema": [
+      {
+       "AttributeName": "pk",
+       "KeyType": "HASH"
+      },
+      {
+       "AttributeName": "sk",
+       "KeyType": "RANGE"
+      }
+     ]
+    }
+   },
+   {
+    "op": "BatchWriteItem",
+    "params": {
+     "RequestItems": {
+      "${t1}": [
+       {
+        "PutRequest": {
+         "Item": {
+          "pk": {
+           "S": "p1"
+          },
+          "sk": {
+           "S": "1"
+          },
+          "bio": {
+           "S": "dynamodb"
+          },
+          "tags": {
+           "SS": [
+            "red",
+            "blue"
+           ]
+          },
+          "items": {
+           "L": [
+            {
+             "S": "x"
+            },
+            {
+             "N": "1"
+            }
+           ]
+          },
+          "opt": {
+           "N": "10"
+          }
+         }
+        }
+       },
+       {
+        "PutRequest": {
+         "Item": {
+          "pk": {
+           "S": "p1"
+          },
+          "sk": {
+           "S": "2"
+          },
+          "bio": {
+           "S": "other"
+          },
+          "tags": {
+           "SS": [
+            "green"
+           ]
+          },
+          "items": {
+           "L": [
+            {
+             "S": "y"
+            }
+           ]
+          },
+          "opt": {
+           "NULL": true
+          }
+         }
+        }
+       },
+       {
+        "PutRequest": {
+         "Item": {
+          "pk": {
+           "S": "p1"
+          },
+          "sk": {
+           "S": "3"
+          },
+          "bio": {
+           "S": "dynamo"
+          },
+          "opt": {
+           "S": "ten"
+          }
+         }
+        }
+       },
+       {
+        "PutRequest": {
+         "Item": {
+          "pk": {
+           "S": "p1"
+          },
+          "sk": {
+           "S": "4"
+          },
+          "bio": {
+           "S": "none"
+          }
+         }
+        }
+       }
+      ]
+     }
+    }
+   },
+   {
+    "op": "ExecuteStatement",
+    "params": {
+     "Statement": "SELECT * FROM \"${t1}\" WHERE pk = 'p1' AND contains(tags, 'red')"
+    }
+   },
+   {
+    "op": "ExecuteStatement",
+    "params": {
+     "Statement": "SELECT * FROM \"${t1}\" WHERE pk = 'p1' AND contains(bio, 'dyn')"
+    }
+   },
+   {
+    "op": "ExecuteStatement",
+    "params": {
+     "Statement": "SELECT * FROM \"${t1}\" WHERE pk = 'p1' AND contains(items, 'x')"
+    }
+   },
+   {
+    "op": "ExecuteStatement",
+    "params": {
+     "Statement": "SELECT * FROM \"${t1}\" WHERE pk = 'p1' AND attribute_type(opt, 'N')"
+    }
+   },
+   {
+    "op": "ExecuteStatement",
+    "params": {
+     "Statement": "SELECT * FROM \"${t1}\" WHERE pk = 'p1' AND attribute_type(opt, 'NULL')"
+    }
+   },
+   {
+    "op": "ExecuteStatement",
+    "params": {
+     "Statement": "SELECT * FROM \"${t1}\" WHERE pk = 'p1' AND opt IS MISSING"
+    }
+   },
+   {
+    "op": "ExecuteStatement",
+    "params": {
+     "Statement": "SELECT * FROM \"${t1}\" WHERE pk = 'p1' AND opt IS NOT MISSING"
+    }
+   },
+   {
+    "op": "ExecuteStatement",
+    "params": {
+     "Statement": "SELECT * FROM \"${t1}\" WHERE pk = 'p1' AND opt IS NULL"
+    }
+   },
+   {
+    "op": "ExecuteStatement",
+    "params": {
+     "Statement": "SELECT * FROM \"${t1}\" WHERE pk = 'p1' AND opt IS NOT NULL"
+    }
+   }
+  ],
+  "service": "dynamodb"
+ },
+ {
+  "name": "partiql_update_set_remove_arithmetic_list_append",
+  "resources": {
+   "t1": "table"
+  },
+  "steps": [
+   {
+    "op": "CreateTable",
+    "params": {
+     "TableName": "${t1}",
+     "BillingMode": "PAY_PER_REQUEST",
+     "AttributeDefinitions": [
+      {
+       "AttributeName": "pk",
+       "AttributeType": "S"
+      },
+      {
+       "AttributeName": "sk",
+       "AttributeType": "S"
+      }
+     ],
+     "KeySchema": [
+      {
+       "AttributeName": "pk",
+       "KeyType": "HASH"
+      },
+      {
+       "AttributeName": "sk",
+       "KeyType": "RANGE"
+      }
+     ]
+    }
+   },
+   {
+    "op": "PutItem",
+    "params": {
+     "TableName": "${t1}",
+     "Item": {
+      "pk": {
+       "S": "p1"
+      },
+      "sk": {
+       "S": "s1"
+      },
+      "cnt": {
+       "N": "10"
+      },
+      "tags": {
+       "L": [
+        {
+         "S": "a"
+        },
+        {
+         "S": "b"
+        }
+       ]
+      },
+      "meta": {
+       "M": {
+        "k1": {
+         "S": "v1"
+        },
+        "k2": {
+         "S": "v2"
+        }
+       }
+      },
+      "dropme": {
+       "S": "bye"
+      }
+     }
+    }
+   },
+   {
+    "op": "ExecuteStatement",
+    "params": {
+     "Statement": "UPDATE \"${t1}\" SET cnt = cnt + 5 SET meta.k1 = 'updated' REMOVE dropme WHERE pk = 'p1' AND sk = 's1' RETURNING ALL NEW *"
+    }
+   },
+   {
+    "op": "ExecuteStatement",
+    "params": {
+     "Statement": "UPDATE \"${t1}\" SET cnt = cnt - 3 SET tags = list_append(tags, ['c', 'd']) WHERE pk = 'p1' AND sk = 's1' RETURNING MODIFIED NEW *"
+    }
+   },
+   {
+    "op": "ExecuteStatement",
+    "params": {
+     "Statement": "UPDATE \"${t1}\" SET tags[1] = 'B' REMOVE tags[0] WHERE pk = 'p1' AND sk = 's1' RETURNING ALL NEW *"
+    }
+   },
+   {
+    "op": "ExecuteStatement",
+    "params": {
+     "Statement": "UPDATE \"${t1}\" SET missing_num = missing_num + 1 WHERE pk = 'p1' AND sk = 's1'"
+    }
+   },
+   {
+    "op": "ExecuteStatement",
+    "params": {
+     "Statement": "UPDATE \"${t1}\" SET x = 1 WHERE pk = 'p1' AND sk = 'nonexistent'"
+    }
+   },
+   {
+    "op": "GetItem",
+    "params": {
+     "TableName": "${t1}",
+     "Key": {
+      "pk": {
+       "S": "p1"
+      },
+      "sk": {
+       "S": "nonexistent"
+      }
+     }
+    }
+   }
+  ],
+  "service": "dynamodb"
+ },
+ {
+  "name": "partiql_update_sets_and_returning_modes",
+  "resources": {
+   "t1": "table"
+  },
+  "steps": [
+   {
+    "op": "CreateTable",
+    "params": {
+     "TableName": "${t1}",
+     "BillingMode": "PAY_PER_REQUEST",
+     "AttributeDefinitions": [
+      {
+       "AttributeName": "pk",
+       "AttributeType": "S"
+      },
+      {
+       "AttributeName": "sk",
+       "AttributeType": "S"
+      }
+     ],
+     "KeySchema": [
+      {
+       "AttributeName": "pk",
+       "KeyType": "HASH"
+      },
+      {
+       "AttributeName": "sk",
+       "KeyType": "RANGE"
+      }
+     ]
+    }
+   },
+   {
+    "op": "PutItem",
+    "params": {
+     "TableName": "${t1}",
+     "Item": {
+      "pk": {
+       "S": "p1"
+      },
+      "sk": {
+       "S": "s1"
+      },
+      "ss": {
+       "SS": [
+        "a",
+        "b"
+       ]
+      },
+      "ns": {
+       "NS": [
+        "1",
+        "2"
+       ]
+      },
+      "stay": {
+       "S": "keep"
+      },
+      "chg": {
+       "S": "v1"
+      }
+     }
+    }
+   },
+   {
+    "op": "ExecuteStatement",
+    "params": {
+     "Statement": "UPDATE \"${t1}\" SET ss = set_add(ss, <<'c', 'b'>>) WHERE pk = 'p1' AND sk = 's1' RETURNING ALL OLD *"
+    }
+   },
+   {
+    "op": "ExecuteStatement",
+    "params": {
+     "Statement": "UPDATE \"${t1}\" SET ss = set_delete(ss, <<'a'>>) SET chg = 'v2' WHERE pk = 'p1' AND sk = 's1' RETURNING MODIFIED OLD *"
+    }
+   },
+   {
+    "op": "ExecuteStatement",
+    "params": {
+     "Statement": "UPDATE \"${t1}\" SET ns = set_add(ns, <<3>>) SET chg = 'v3' WHERE pk = 'p1' AND sk = 's1' RETURNING MODIFIED NEW *"
+    }
+   },
+   {
+    "op": "ExecuteStatement",
+    "params": {
+     "Statement": "UPDATE \"${t1}\" SET ns = set_delete(ns, <<1, 2, 3>>) WHERE pk = 'p1' AND sk = 's1' RETURNING ALL NEW *"
+    }
+   },
+   {
+    "op": "ExecuteStatement",
+    "params": {
+     "Statement": "UPDATE \"${t1}\" SET ss = set_add(ss, <<1>>) WHERE pk = 'p1' AND sk = 's1'"
+    }
+   },
+   {
+    "op": "ExecuteStatement",
+    "params": {
+     "Statement": "UPDATE \"${t1}\" SET brand_new_set = set_add(brand_new_set, <<'z'>>) WHERE pk = 'p1' AND sk = 's1' RETURNING ALL NEW *"
+    }
+   }
+  ],
+  "service": "dynamodb"
+ },
+ {
+  "name": "partiql_delete_and_returning",
+  "resources": {
+   "t1": "table"
+  },
+  "steps": [
+   {
+    "op": "CreateTable",
+    "params": {
+     "TableName": "${t1}",
+     "BillingMode": "PAY_PER_REQUEST",
+     "AttributeDefinitions": [
+      {
+       "AttributeName": "pk",
+       "AttributeType": "S"
+      },
+      {
+       "AttributeName": "sk",
+       "AttributeType": "S"
+      }
+     ],
+     "KeySchema": [
+      {
+       "AttributeName": "pk",
+       "KeyType": "HASH"
+      },
+      {
+       "AttributeName": "sk",
+       "KeyType": "RANGE"
+      }
+     ]
+    }
+   },
+   {
+    "op": "BatchWriteItem",
+    "params": {
+     "RequestItems": {
+      "${t1}": [
+       {
+        "PutRequest": {
+         "Item": {
+          "pk": {
+           "S": "p1"
+          },
+          "sk": {
+           "S": "s1"
+          },
+          "status": {
+           "S": "open"
+          }
+         }
+        }
+       },
+       {
+        "PutRequest": {
+         "Item": {
+          "pk": {
+           "S": "p1"
+          },
+          "sk": {
+           "S": "s2"
+          },
+          "status": {
+           "S": "open"
+          }
+         }
+        }
+       },
+       {
+        "PutRequest": {
+         "Item": {
+          "pk": {
+           "S": "p1"
+          },
+          "sk": {
+           "S": "s3"
+          },
+          "status": {
+           "S": "locked"
+          }
+         }
+        }
+       }
+      ]
+     }
+    }
+   },
+   {
+    "op": "ExecuteStatement",
+    "params": {
+     "Statement": "DELETE FROM \"${t1}\" WHERE pk = 'p1' AND sk = 's1' RETURNING ALL OLD *"
+    }
+   },
+   {
+    "op": "ExecuteStatement",
+    "params": {
+     "Statement": "DELETE FROM \"${t1}\" WHERE pk = 'p1' AND sk = 's1' RETURNING ALL OLD *"
+    }
+   },
+   {
+    "op": "ExecuteStatement",
+    "params": {
+     "Statement": "DELETE FROM \"${t1}\" WHERE pk = 'p1' AND sk = 's2' AND status = 'open' RETURNING ALL OLD *"
+    }
+   },
+   {
+    "op": "ExecuteStatement",
+    "params": {
+     "Statement": "DELETE FROM \"${t1}\" WHERE pk = 'p1' AND sk = 's3' AND status = 'open' RETURNING ALL OLD *",
+     "ReturnValuesOnConditionCheckFailure": "ALL_OLD"
+    }
+   },
+   {
+    "op": "ExecuteStatement",
+    "params": {
+     "Statement": "DELETE FROM \"${t1}\" WHERE pk = 'p1' AND sk = 's3' RETURNING ALL NEW *"
+    }
+   },
+   {
+    "op": "ExecuteStatement",
+    "params": {
+     "Statement": "DELETE FROM \"${t1}\" WHERE pk = 'p1' AND sk = 's3' RETURNING MODIFIED OLD *"
+    }
+   },
+   {
+    "op": "ExecuteStatement",
+    "params": {
+     "Statement": "DELETE FROM \"${t1}\" WHERE pk = 'p1' AND sk = 's3' RETURNING MODIFIED NEW *"
+    }
+   },
+   {
+    "op": "GetItem",
+    "params": {
+     "TableName": "${t1}",
+     "Key": {
+      "pk": {
+       "S": "p1"
+      },
+      "sk": {
+       "S": "s3"
+      }
+     }
+    }
+   }
+  ],
+  "service": "dynamodb"
+ },
+ {
+  "name": "partiql_update_delete_incomplete_key_and_conditions",
+  "resources": {
+   "t1": "table"
+  },
+  "steps": [
+   {
+    "op": "CreateTable",
+    "params": {
+     "TableName": "${t1}",
+     "BillingMode": "PAY_PER_REQUEST",
+     "AttributeDefinitions": [
+      {
+       "AttributeName": "pk",
+       "AttributeType": "S"
+      },
+      {
+       "AttributeName": "sk",
+       "AttributeType": "S"
+      }
+     ],
+     "KeySchema": [
+      {
+       "AttributeName": "pk",
+       "KeyType": "HASH"
+      },
+      {
+       "AttributeName": "sk",
+       "KeyType": "RANGE"
+      }
+     ]
+    }
+   },
+   {
+    "op": "PutItem",
+    "params": {
+     "TableName": "${t1}",
+     "Item": {
+      "pk": {
+       "S": "p1"
+      },
+      "sk": {
+       "S": "s1"
+      },
+      "ver": {
+       "N": "1"
+      }
+     }
+    }
+   },
+   {
+    "op": "PutItem",
+    "params": {
+     "TableName": "${t1}",
+     "Item": {
+      "pk": {
+       "S": "p1"
+      },
+      "sk": {
+       "S": "s2"
+      },
+      "ver": {
+       "N": "1"
+      }
+     }
+    }
+   },
+   {
+    "op": "ExecuteStatement",
+    "params": {
+     "Statement": "UPDATE \"${t1}\" SET ver = 2 WHERE pk = 'p1'"
+    }
+   },
+   {
+    "op": "ExecuteStatement",
+    "params": {
+     "Statement": "UPDATE \"${t1}\" SET ver = 2 WHERE sk = 's1'"
+    }
+   },
+   {
+    "op": "ExecuteStatement",
+    "params": {
+     "Statement": "UPDATE \"${t1}\" SET ver = 2 WHERE pk = 'p1' AND sk > 's0'"
+    }
+   },
+   {
+    "op": "ExecuteStatement",
+    "params": {
+     "Statement": "DELETE FROM \"${t1}\" WHERE pk = 'p1'"
+    }
+   },
+   {
+    "op": "ExecuteStatement",
+    "params": {
+     "Statement": "DELETE FROM \"${t1}\" WHERE pk = 'p1' AND begins_with(sk, 's')"
+    }
+   },
+   {
+    "op": "ExecuteStatement",
+    "params": {
+     "Statement": "UPDATE \"${t1}\" SET ver = 2 WHERE pk = 'p1' AND sk = 's1' AND ver = 99",
+     "ReturnValuesOnConditionCheckFailure": "ALL_OLD"
+    }
+   },
+   {
+    "op": "Query",
+    "params": {
+     "TableName": "${t1}",
+     "KeyConditionExpression": "pk = :p",
+     "ExpressionAttributeValues": {
+      ":p": {
+       "S": "p1"
+      }
+     }
+    }
+   }
+  ],
+  "service": "dynamodb"
+ },
+ {
+  "name": "partiql_syntax_errors_and_parameters",
+  "resources": {
+   "t1": "table"
+  },
+  "steps": [
+   {
+    "op": "CreateTable",
+    "params": {
+     "TableName": "${t1}",
+     "BillingMode": "PAY_PER_REQUEST",
+     "AttributeDefinitions": [
+      {
+       "AttributeName": "pk",
+       "AttributeType": "S"
+      }
+     ],
+     "KeySchema": [
+      {
+       "AttributeName": "pk",
+       "KeyType": "HASH"
+      }
+     ]
+    }
+   },
+   {
+    "op": "PutItem",
+    "params": {
+     "TableName": "${t1}",
+     "Item": {
+      "pk": {
+       "S": "p1"
+      },
+      "a": {
+       "N": "1"
+      },
+      "b": {
+       "N": "2"
+      }
+     }
+    }
+   },
+   {
+    "op": "ExecuteStatement",
+    "params": {
+     "Statement": "SELEC * FROM \"${t1}\" WHERE pk = 'p1'"
+    }
+   },
+   {
+    "op": "ExecuteStatement",
+    "params": {
+     "Statement": "UPDATE \"${t1}\" SET a = 10, b = 20 WHERE pk = 'p1'"
+    }
+   },
+   {
+    "op": "ExecuteStatement",
+    "params": {
+     "Statement": "SELECT * FROM \"${t1}\" WHERE pk IN ('p1')"
+    }
+   },
+   {
+    "op": "ExecuteStatement",
+    "params": {
+     "Statement": "SELECT * FROM \"${t1}\" WHERE pk = ?"
+    }
+   },
+   {
+    "op": "ExecuteStatement",
+    "params": {
+     "Statement": "SELECT * FROM \"${t1}\" WHERE pk = ? AND a = ?",
+     "Parameters": [
+      {
+       "S": "p1"
+      }
+     ]
+    }
+   },
+   {
+    "op": "ExecuteStatement",
+    "params": {
+     "Statement": "SELECT * FROM \"${t1}\" WHERE pk = ?",
+     "Parameters": [
+      {
+       "S": "p1"
+      },
+      {
+       "S": "surplus"
+      }
+     ]
+    }
+   },
+   {
+    "op": "ExecuteStatement",
+    "params": {
+     "Statement": "SELECT * FROM \"${t1}\" WHERE pk = 'p1'",
+     "Parameters": [
+      {
+       "S": "unused"
+      }
+     ]
+    }
+   },
+   {
+    "op": "ExecuteStatement",
+    "params": {
+     "Statement": "SELECT * FROM \"${t1}\" WHERE pk = '?'",
+     "Parameters": [
+      {
+       "S": "p1"
+      }
+     ]
+    }
+   }
+  ],
+  "service": "dynamodb"
+ },
+ {
+  "name": "partiql_reserved_words_as_attributes",
+  "resources": {
+   "t1": "table"
+  },
+  "steps": [
+   {
+    "op": "CreateTable",
+    "params": {
+     "TableName": "${t1}",
+     "BillingMode": "PAY_PER_REQUEST",
+     "AttributeDefinitions": [
+      {
+       "AttributeName": "pk",
+       "AttributeType": "S"
+      }
+     ],
+     "KeySchema": [
+      {
+       "AttributeName": "pk",
+       "KeyType": "HASH"
+      }
+     ]
+    }
+   },
+   {
+    "op": "ExecuteStatement",
+    "params": {
+     "Statement": "INSERT INTO \"${t1}\" VALUE {'pk': 'p1', 'name': 'Ada', 'status': 'open', 'value': 42, 'order': 1, 'select': 'yes', 'date': '2025-01-01'}"
+    }
+   },
+   {
+    "op": "ExecuteStatement",
+    "params": {
+     "Statement": "SELECT order FROM \"${t1}\" WHERE pk = 'p1'"
+    }
+   },
+   {
+    "op": "ExecuteStatement",
+    "params": {
+     "Statement": "SELECT select FROM \"${t1}\" WHERE pk = 'p1'"
+    }
+   },
+   {
+    "op": "ExecuteStatement",
+    "params": {
+     "Statement": "SELECT name FROM \"${t1}\" WHERE pk = 'p1'"
+    }
+   },
+   {
+    "op": "ExecuteStatement",
+    "params": {
+     "Statement": "SELECT \"name\", \"status\", \"value\", \"order\", \"select\", \"date\" FROM \"${t1}\" WHERE pk = 'p1' AND \"status\" = 'open'"
+    }
+   },
+   {
+    "op": "ExecuteStatement",
+    "params": {
+     "Statement": "UPDATE \"${t1}\" SET \"value\" = \"value\" + 8 SET \"status\" = 'closed' WHERE pk = 'p1' AND \"order\" = 1 RETURNING ALL NEW *"
+    }
+   },
+   {
+    "op": "ExecuteStatement",
+    "params": {
+     "Statement": "SELECT \"Name\", \"name\" FROM \"${t1}\" WHERE pk = 'p1'"
+    }
+   }
+  ],
+  "service": "dynamodb"
+ },
+ {
+  "name": "partiql_nonexistent_table",
+  "resources": {
+   "t1": "table"
+  },
+  "steps": [
+   {
+    "op": "ExecuteStatement",
+    "params": {
+     "Statement": "SELECT * FROM \"${t1}\" WHERE pk = 'a'"
+    }
+   },
+   {
+    "op": "ExecuteStatement",
+    "params": {
+     "Statement": "INSERT INTO \"${t1}\" VALUE {'pk': 'a', 'v': 1}"
+    }
+   },
+   {
+    "op": "ExecuteStatement",
+    "params": {
+     "Statement": "UPDATE \"${t1}\" SET v = 2 WHERE pk = 'a'"
+    }
+   },
+   {
+    "op": "ExecuteStatement",
+    "params": {
+     "Statement": "DELETE FROM \"${t1}\" WHERE pk = 'a'"
+    }
+   },
+   {
+    "op": "BatchExecuteStatement",
+    "params": {
+     "Statements": [
+      {
+       "Statement": "SELECT * FROM \"${t1}\" WHERE pk = 'a'"
+      }
+     ]
+    }
+   },
+   {
+    "op": "ExecuteTransaction",
+    "params": {
+     "TransactStatements": [
+      {
+       "Statement": "SELECT * FROM \"${t1}\" WHERE pk = 'a'"
+      }
+     ]
+    }
+   }
+  ],
+  "service": "dynamodb"
+ },
+ {
+  "name": "partiql_batch_mixed_reads_writes_and_select_rules",
+  "resources": {
+   "t1": "table"
+  },
+  "steps": [
+   {
+    "op": "CreateTable",
+    "params": {
+     "TableName": "${t1}",
+     "BillingMode": "PAY_PER_REQUEST",
+     "AttributeDefinitions": [
+      {
+       "AttributeName": "pk",
+       "AttributeType": "S"
+      },
+      {
+       "AttributeName": "sk",
+       "AttributeType": "S"
+      }
+     ],
+     "KeySchema": [
+      {
+       "AttributeName": "pk",
+       "KeyType": "HASH"
+      },
+      {
+       "AttributeName": "sk",
+       "KeyType": "RANGE"
+      }
+     ]
+    }
+   },
+   {
+    "op": "PutItem",
+    "params": {
+     "TableName": "${t1}",
+     "Item": {
+      "pk": {
+       "S": "p1"
+      },
+      "sk": {
+       "S": "s1"
+      },
+      "v": {
+       "N": "1"
+      }
+     }
+    }
+   },
+   {
+    "op": "PutItem",
+    "params": {
+     "TableName": "${t1}",
+     "Item": {
+      "pk": {
+       "S": "p1"
+      },
+      "sk": {
+       "S": "s2"
+      },
+      "v": {
+       "N": "2"
+      }
+     }
+    }
+   },
+   {
+    "op": "BatchExecuteStatement",
+    "params": {
+     "Statements": [
+      {
+       "Statement": "SELECT * FROM \"${t1}\" WHERE pk = 'p1' AND sk = 's1'"
+      },
+      {
+       "Statement": "INSERT INTO \"${t1}\" VALUE {'pk': 'p1', 'sk': 's3', 'v': 3}"
+      }
+     ]
+    }
+   },
+   {
+    "op": "BatchExecuteStatement",
+    "params": {
+     "Statements": [
+      {
+       "Statement": "SELECT * FROM \"${t1}\" WHERE pk = 'p1' AND sk = 's1'"
+      },
+      {
+       "Statement": "UPDATE \"${t1}\" SET v = 9 WHERE pk = 'p1' AND sk = 's2'"
+      }
+     ]
+    }
+   },
+   {
+    "op": "BatchExecuteStatement",
+    "params": {
+     "Statements": [
+      {
+       "Statement": "SELECT * FROM \"${t1}\" WHERE pk = 'p1'"
+      }
+     ]
+    }
+   },
+   {
+    "op": "BatchExecuteStatement",
+    "params": {
+     "Statements": [
+      {
+       "Statement": "SELECT * FROM \"${t1}\" WHERE pk = 'p1' AND sk = 'missing'",
+       "ConsistentRead": true
+      },
+      {
+       "Statement": "SELECT * FROM \"${t1}\" WHERE pk = 'p1' AND sk = 's2'",
+       "ConsistentRead": true
+      },
+      {
+       "Statement": "SELECT * FROM \"${t1}\" WHERE pk = 'p1' AND sk = 's1'"
+      }
+     ]
+    }
+   }
+  ],
+  "service": "dynamodb"
+ },
+ {
+  "name": "partiql_batch_per_statement_errors_partial_success",
+  "resources": {
+   "t1": "table"
+  },
+  "steps": [
+   {
+    "op": "CreateTable",
+    "params": {
+     "TableName": "${t1}",
+     "BillingMode": "PAY_PER_REQUEST",
+     "AttributeDefinitions": [
+      {
+       "AttributeName": "pk",
+       "AttributeType": "S"
+      },
+      {
+       "AttributeName": "sk",
+       "AttributeType": "S"
+      }
+     ],
+     "KeySchema": [
+      {
+       "AttributeName": "pk",
+       "KeyType": "HASH"
+      },
+      {
+       "AttributeName": "sk",
+       "KeyType": "RANGE"
+      }
+     ]
+    }
+   },
+   {
+    "op": "BatchWriteItem",
+    "params": {
+     "RequestItems": {
+      "${t1}": [
+       {
+        "PutRequest": {
+         "Item": {
+          "pk": {
+           "S": "p1"
+          },
+          "sk": {
+           "S": "s1"
+          },
+          "v": {
+           "N": "1"
+          }
+         }
+        }
+       },
+       {
+        "PutRequest": {
+         "Item": {
+          "pk": {
+           "S": "p1"
+          },
+          "sk": {
+           "S": "s2"
+          },
+          "v": {
+           "N": "2"
+          }
+         }
+        }
+       },
+       {
+        "PutRequest": {
+         "Item": {
+          "pk": {
+           "S": "p1"
+          },
+          "sk": {
+           "S": "s3"
+          },
+          "v": {
+           "N": "3"
+          }
+         }
+        }
+       },
+       {
+        "PutRequest": {
+         "Item": {
+          "pk": {
+           "S": "p1"
+          },
+          "sk": {
+           "S": "s4"
+          },
+          "v": {
+           "N": "4"
+          }
+         }
+        }
+       }
+      ]
+     }
+    }
+   },
+   {
+    "op": "BatchExecuteStatement",
+    "params": {
+     "Statements": [
+      {
+       "Statement": "INSERT INTO \"${t1}\" VALUE {'pk': 'p1', 'sk': 's5', 'v': 5}"
+      },
+      {
+       "Statement": "INSERT INTO \"${t1}\" VALUE {'pk': 'p1', 'sk': 's1', 'v': 99}"
+      },
+      {
+       "Statement": "UPDATE \"${t1}\" SET v = 20 WHERE pk = 'p1' AND sk = 's2' RETURNING ALL NEW *"
+      },
+      {
+       "Statement": "UPDATE \"${t1}\" SET v = 30 WHERE pk = 'p1' AND sk = 's3' AND v = 999",
+       "ReturnValuesOnConditionCheckFailure": "ALL_OLD"
+      },
+      {
+       "Statement": "DELETE FROM \"${t1}\" WHERE pk = 'p1' AND sk = 's4' RETURNING ALL OLD *"
+      }
+     ]
+    }
+   },
+   {
+    "op": "BatchExecuteStatement",
+    "params": {
+     "Statements": [
+      {
+       "Statement": "INSERT INTO \"${t1}\" VALUE {'pk': 'p1', 'sk': 's6', 'v': 6}"
+      },
+      {
+       "Statement": "INVALID SQL SYNTAX HERE"
+      }
+     ]
+    }
+   },
+   {
+    "op": "Query",
+    "params": {
+     "TableName": "${t1}",
+     "KeyConditionExpression": "pk = :p",
+     "ExpressionAttributeValues": {
+      ":p": {
+       "S": "p1"
+      }
+     }
+    }
+   }
+  ],
+  "service": "dynamodb"
+ },
+ {
+  "name": "partiql_batch_duplicate_keys_and_cross_table",
+  "resources": {
+   "t1": "table",
+   "t2": "table"
+  },
+  "steps": [
+   {
+    "op": "CreateTable",
+    "params": {
+     "TableName": "${t1}",
+     "BillingMode": "PAY_PER_REQUEST",
+     "AttributeDefinitions": [
+      {
+       "AttributeName": "pk",
+       "AttributeType": "S"
+      }
+     ],
+     "KeySchema": [
+      {
+       "AttributeName": "pk",
+       "KeyType": "HASH"
+      }
+     ]
+    }
+   },
+   {
+    "op": "CreateTable",
+    "params": {
+     "TableName": "${t2}",
+     "BillingMode": "PAY_PER_REQUEST",
+     "AttributeDefinitions": [
+      {
+       "AttributeName": "pk",
+       "AttributeType": "S"
+      }
+     ],
+     "KeySchema": [
+      {
+       "AttributeName": "pk",
+       "KeyType": "HASH"
+      }
+     ]
+    }
+   },
+   {
+    "op": "PutItem",
+    "params": {
+     "TableName": "${t1}",
+     "Item": {
+      "pk": {
+       "S": "k1"
+      },
+      "v": {
+       "N": "1"
+      }
+     }
+    }
+   },
+   {
+    "op": "PutItem",
+    "params": {
+     "TableName": "${t2}",
+     "Item": {
+      "pk": {
+       "S": "k1"
+      },
+      "v": {
+       "N": "1"
+      }
+     }
+    }
+   },
+   {
+    "op": "BatchExecuteStatement",
+    "params": {
+     "Statements": [
+      {
+       "Statement": "UPDATE \"${t1}\" SET v = 2 WHERE pk = 'k1'"
+      },
+      {
+       "Statement": "UPDATE \"${t1}\" SET v = 3 WHERE pk = 'k1'"
+      }
+     ]
+    }
+   },
+   {
+    "op": "BatchExecuteStatement",
+    "params": {
+     "Statements": [
+      {
+       "Statement": "SELECT * FROM \"${t1}\" WHERE pk = 'k1'"
+      },
+      {
+       "Statement": "SELECT * FROM \"${t1}\" WHERE pk = 'k1'"
+      }
+     ]
+    }
+   },
+   {
+    "op": "BatchExecuteStatement",
+    "params": {
+     "Statements": [
+      {
+       "Statement": "UPDATE \"${t1}\" SET v = 10 WHERE pk = 'k1'"
+      },
+      {
+       "Statement": "UPDATE \"${t2}\" SET v = 20 WHERE pk = 'k1'"
+      }
+     ]
+    }
+   },
+   {
+    "op": "BatchExecuteStatement",
+    "params": {
+     "Statements": []
+    }
+   },
+   {
+    "op": "GetItem",
+    "params": {
+     "TableName": "${t1}",
+     "Key": {
+      "pk": {
+       "S": "k1"
+      }
+     }
+    }
+   },
+   {
+    "op": "GetItem",
+    "params": {
+     "TableName": "${t2}",
+     "Key": {
+      "pk": {
+       "S": "k1"
+      }
+     }
+    }
+   }
+  ],
+  "service": "dynamodb"
+ },
+ {
+  "name": "partiql_batch_over_25_statements",
+  "resources": {
+   "t1": "table"
+  },
+  "steps": [
+   {
+    "op": "CreateTable",
+    "params": {
+     "TableName": "${t1}",
+     "BillingMode": "PAY_PER_REQUEST",
+     "AttributeDefinitions": [
+      {
+       "AttributeName": "pk",
+       "AttributeType": "S"
+      }
+     ],
+     "KeySchema": [
+      {
+       "AttributeName": "pk",
+       "KeyType": "HASH"
+      }
+     ]
+    }
+   },
+   {
+    "op": "BatchExecuteStatement",
+    "params": {
+     "Statements": [
+      {
+       "Statement": "INSERT INTO \"${t1}\" VALUE {'pk': 'k01'}"
+      },
+      {
+       "Statement": "INSERT INTO \"${t1}\" VALUE {'pk': 'k02'}"
+      },
+      {
+       "Statement": "INSERT INTO \"${t1}\" VALUE {'pk': 'k03'}"
+      },
+      {
+       "Statement": "INSERT INTO \"${t1}\" VALUE {'pk': 'k04'}"
+      },
+      {
+       "Statement": "INSERT INTO \"${t1}\" VALUE {'pk': 'k05'}"
+      },
+      {
+       "Statement": "INSERT INTO \"${t1}\" VALUE {'pk': 'k06'}"
+      },
+      {
+       "Statement": "INSERT INTO \"${t1}\" VALUE {'pk': 'k07'}"
+      },
+      {
+       "Statement": "INSERT INTO \"${t1}\" VALUE {'pk': 'k08'}"
+      },
+      {
+       "Statement": "INSERT INTO \"${t1}\" VALUE {'pk': 'k09'}"
+      },
+      {
+       "Statement": "INSERT INTO \"${t1}\" VALUE {'pk': 'k10'}"
+      },
+      {
+       "Statement": "INSERT INTO \"${t1}\" VALUE {'pk': 'k11'}"
+      },
+      {
+       "Statement": "INSERT INTO \"${t1}\" VALUE {'pk': 'k12'}"
+      },
+      {
+       "Statement": "INSERT INTO \"${t1}\" VALUE {'pk': 'k13'}"
+      },
+      {
+       "Statement": "INSERT INTO \"${t1}\" VALUE {'pk': 'k14'}"
+      },
+      {
+       "Statement": "INSERT INTO \"${t1}\" VALUE {'pk': 'k15'}"
+      },
+      {
+       "Statement": "INSERT INTO \"${t1}\" VALUE {'pk': 'k16'}"
+      },
+      {
+       "Statement": "INSERT INTO \"${t1}\" VALUE {'pk': 'k17'}"
+      },
+      {
+       "Statement": "INSERT INTO \"${t1}\" VALUE {'pk': 'k18'}"
+      },
+      {
+       "Statement": "INSERT INTO \"${t1}\" VALUE {'pk': 'k19'}"
+      },
+      {
+       "Statement": "INSERT INTO \"${t1}\" VALUE {'pk': 'k20'}"
+      },
+      {
+       "Statement": "INSERT INTO \"${t1}\" VALUE {'pk': 'k21'}"
+      },
+      {
+       "Statement": "INSERT INTO \"${t1}\" VALUE {'pk': 'k22'}"
+      },
+      {
+       "Statement": "INSERT INTO \"${t1}\" VALUE {'pk': 'k23'}"
+      },
+      {
+       "Statement": "INSERT INTO \"${t1}\" VALUE {'pk': 'k24'}"
+      },
+      {
+       "Statement": "INSERT INTO \"${t1}\" VALUE {'pk': 'k25'}"
+      }
+     ]
+    }
+   },
+   {
+    "op": "BatchExecuteStatement",
+    "params": {
+     "Statements": [
+      {
+       "Statement": "INSERT INTO \"${t1}\" VALUE {'pk': 'k26'}"
+      },
+      {
+       "Statement": "INSERT INTO \"${t1}\" VALUE {'pk': 'k27'}"
+      },
+      {
+       "Statement": "INSERT INTO \"${t1}\" VALUE {'pk': 'k28'}"
+      },
+      {
+       "Statement": "INSERT INTO \"${t1}\" VALUE {'pk': 'k29'}"
+      },
+      {
+       "Statement": "INSERT INTO \"${t1}\" VALUE {'pk': 'k30'}"
+      },
+      {
+       "Statement": "INSERT INTO \"${t1}\" VALUE {'pk': 'k31'}"
+      },
+      {
+       "Statement": "INSERT INTO \"${t1}\" VALUE {'pk': 'k32'}"
+      },
+      {
+       "Statement": "INSERT INTO \"${t1}\" VALUE {'pk': 'k33'}"
+      },
+      {
+       "Statement": "INSERT INTO \"${t1}\" VALUE {'pk': 'k34'}"
+      },
+      {
+       "Statement": "INSERT INTO \"${t1}\" VALUE {'pk': 'k35'}"
+      },
+      {
+       "Statement": "INSERT INTO \"${t1}\" VALUE {'pk': 'k36'}"
+      },
+      {
+       "Statement": "INSERT INTO \"${t1}\" VALUE {'pk': 'k37'}"
+      },
+      {
+       "Statement": "INSERT INTO \"${t1}\" VALUE {'pk': 'k38'}"
+      },
+      {
+       "Statement": "INSERT INTO \"${t1}\" VALUE {'pk': 'k39'}"
+      },
+      {
+       "Statement": "INSERT INTO \"${t1}\" VALUE {'pk': 'k40'}"
+      },
+      {
+       "Statement": "INSERT INTO \"${t1}\" VALUE {'pk': 'k41'}"
+      },
+      {
+       "Statement": "INSERT INTO \"${t1}\" VALUE {'pk': 'k42'}"
+      },
+      {
+       "Statement": "INSERT INTO \"${t1}\" VALUE {'pk': 'k43'}"
+      },
+      {
+       "Statement": "INSERT INTO \"${t1}\" VALUE {'pk': 'k44'}"
+      },
+      {
+       "Statement": "INSERT INTO \"${t1}\" VALUE {'pk': 'k45'}"
+      },
+      {
+       "Statement": "INSERT INTO \"${t1}\" VALUE {'pk': 'k46'}"
+      },
+      {
+       "Statement": "INSERT INTO \"${t1}\" VALUE {'pk': 'k47'}"
+      },
+      {
+       "Statement": "INSERT INTO \"${t1}\" VALUE {'pk': 'k48'}"
+      },
+      {
+       "Statement": "INSERT INTO \"${t1}\" VALUE {'pk': 'k49'}"
+      },
+      {
+       "Statement": "INSERT INTO \"${t1}\" VALUE {'pk': 'k50'}"
+      },
+      {
+       "Statement": "INSERT INTO \"${t1}\" VALUE {'pk': 'k51'}"
+      }
+     ]
+    }
+   },
+   {
+    "op": "BatchExecuteStatement",
+    "params": {
+     "Statements": [
+      {
+       "Statement": "SELECT * FROM \"${t1}\" WHERE pk = 'k01'"
+      },
+      {
+       "Statement": "SELECT * FROM \"${t1}\" WHERE pk = 'k02'"
+      },
+      {
+       "Statement": "SELECT * FROM \"${t1}\" WHERE pk = 'k03'"
+      },
+      {
+       "Statement": "SELECT * FROM \"${t1}\" WHERE pk = 'k04'"
+      },
+      {
+       "Statement": "SELECT * FROM \"${t1}\" WHERE pk = 'k05'"
+      },
+      {
+       "Statement": "SELECT * FROM \"${t1}\" WHERE pk = 'k06'"
+      },
+      {
+       "Statement": "SELECT * FROM \"${t1}\" WHERE pk = 'k07'"
+      },
+      {
+       "Statement": "SELECT * FROM \"${t1}\" WHERE pk = 'k08'"
+      },
+      {
+       "Statement": "SELECT * FROM \"${t1}\" WHERE pk = 'k09'"
+      },
+      {
+       "Statement": "SELECT * FROM \"${t1}\" WHERE pk = 'k10'"
+      },
+      {
+       "Statement": "SELECT * FROM \"${t1}\" WHERE pk = 'k11'"
+      },
+      {
+       "Statement": "SELECT * FROM \"${t1}\" WHERE pk = 'k12'"
+      },
+      {
+       "Statement": "SELECT * FROM \"${t1}\" WHERE pk = 'k13'"
+      },
+      {
+       "Statement": "SELECT * FROM \"${t1}\" WHERE pk = 'k14'"
+      },
+      {
+       "Statement": "SELECT * FROM \"${t1}\" WHERE pk = 'k15'"
+      },
+      {
+       "Statement": "SELECT * FROM \"${t1}\" WHERE pk = 'k16'"
+      },
+      {
+       "Statement": "SELECT * FROM \"${t1}\" WHERE pk = 'k17'"
+      },
+      {
+       "Statement": "SELECT * FROM \"${t1}\" WHERE pk = 'k18'"
+      },
+      {
+       "Statement": "SELECT * FROM \"${t1}\" WHERE pk = 'k19'"
+      },
+      {
+       "Statement": "SELECT * FROM \"${t1}\" WHERE pk = 'k20'"
+      },
+      {
+       "Statement": "SELECT * FROM \"${t1}\" WHERE pk = 'k21'"
+      },
+      {
+       "Statement": "SELECT * FROM \"${t1}\" WHERE pk = 'k22'"
+      },
+      {
+       "Statement": "SELECT * FROM \"${t1}\" WHERE pk = 'k23'"
+      },
+      {
+       "Statement": "SELECT * FROM \"${t1}\" WHERE pk = 'k24'"
+      },
+      {
+       "Statement": "SELECT * FROM \"${t1}\" WHERE pk = 'k25'"
+      },
+      {
+       "Statement": "SELECT * FROM \"${t1}\" WHERE pk = 'k26'"
+      }
+     ]
+    }
+   },
+   {
+    "op": "Scan",
+    "params": {
+     "TableName": "${t1}",
+     "Select": "COUNT"
+    }
+   }
+  ],
+  "service": "dynamodb"
+ },
+ {
+  "name": "partiql_tx_exists_checks_and_writes",
+  "resources": {
+   "t1": "table",
+   "t2": "table"
+  },
+  "steps": [
+   {
+    "op": "CreateTable",
+    "params": {
+     "TableName": "${t1}",
+     "BillingMode": "PAY_PER_REQUEST",
+     "AttributeDefinitions": [
+      {
+       "AttributeName": "pk",
+       "AttributeType": "S"
+      },
+      {
+       "AttributeName": "sk",
+       "AttributeType": "S"
+      }
+     ],
+     "KeySchema": [
+      {
+       "AttributeName": "pk",
+       "KeyType": "HASH"
+      },
+      {
+       "AttributeName": "sk",
+       "KeyType": "RANGE"
+      }
+     ]
+    }
+   },
+   {
+    "op": "CreateTable",
+    "params": {
+     "TableName": "${t2}",
+     "BillingMode": "PAY_PER_REQUEST",
+     "AttributeDefinitions": [
+      {
+       "AttributeName": "pk",
+       "AttributeType": "S"
+      }
+     ],
+     "KeySchema": [
+      {
+       "AttributeName": "pk",
+       "KeyType": "HASH"
+      }
+     ]
+    }
+   },
+   {
+    "op": "PutItem",
+    "params": {
+     "TableName": "${t1}",
+     "Item": {
+      "pk": {
+       "S": "acct"
+      },
+      "sk": {
+       "S": "a1"
+      },
+      "bal": {
+       "N": "100"
+      },
+      "active": {
+       "BOOL": true
+      }
+     }
+    }
+   },
+   {
+    "op": "ExecuteTransaction",
+    "params": {
+     "TransactStatements": [
+      {
+       "Statement": "EXISTS(SELECT * FROM \"${t1}\" WHERE pk = 'acct' AND sk = 'a1' AND active = true)"
+      },
+      {
+       "Statement": "INSERT INTO \"${t2}\" VALUE {'pk': 'tx1', 'amt': 50}"
+      }
+     ]
+    }
+   },
+   {
+    "op": "ExecuteTransaction",
+    "params": {
+     "TransactStatements": [
+      {
+       "Statement": "EXISTS(SELECT * FROM \"${t1}\" WHERE pk = 'acct' AND sk = 'a1' AND active = false)"
+      },
+      {
+       "Statement": "INSERT INTO \"${t2}\" VALUE {'pk': 'tx2', 'amt': 50}"
+      }
+     ]
+    }
+   },
+   {
+    "op": "ExecuteTransaction",
+    "params": {
+     "TransactStatements": [
+      {
+       "Statement": "EXISTS(SELECT * FROM \"${t1}\" WHERE pk = 'acct' AND sk = 'a1')"
+      },
+      {
+       "Statement": "UPDATE \"${t1}\" SET bal = bal - 10 WHERE pk = 'acct' AND sk = 'a1'"
+      }
+     ]
+    }
+   },
+   {
+    "op": "ExecuteTransaction",
+    "params": {
+     "TransactStatements": [
+      {
+       "Statement": "NOT EXISTS(SELECT * FROM \"${t1}\" WHERE pk = 'acct' AND sk = 'missing')"
+      },
+      {
+       "Statement": "INSERT INTO \"${t2}\" VALUE {'pk': 'tx3', 'amt': 10}"
+      }
+     ]
+    }
+   },
+   {
+    "op": "GetItem",
+    "params": {
+     "TableName": "${t2}",
+     "Key": {
+      "pk": {
+       "S": "tx1"
+      }
+     }
+    }
+   },
+   {
+    "op": "GetItem",
+    "params": {
+     "TableName": "${t2}",
+     "Key": {
+      "pk": {
+       "S": "tx2"
+      }
+     }
+    }
+   },
+   {
+    "op": "GetItem",
+    "params": {
+     "TableName": "${t2}",
+     "Key": {
+      "pk": {
+       "S": "tx3"
+      }
+     }
+    }
+   }
+  ],
+  "service": "dynamodb"
+ },
+ {
+  "name": "partiql_tx_mixed_reads_writes_and_select_only",
+  "resources": {
+   "t1": "table"
+  },
+  "steps": [
+   {
+    "op": "CreateTable",
+    "params": {
+     "TableName": "${t1}",
+     "BillingMode": "PAY_PER_REQUEST",
+     "AttributeDefinitions": [
+      {
+       "AttributeName": "pk",
+       "AttributeType": "S"
+      },
+      {
+       "AttributeName": "sk",
+       "AttributeType": "S"
+      }
+     ],
+     "KeySchema": [
+      {
+       "AttributeName": "pk",
+       "KeyType": "HASH"
+      },
+      {
+       "AttributeName": "sk",
+       "KeyType": "RANGE"
+      }
+     ]
+    }
+   },
+   {
+    "op": "PutItem",
+    "params": {
+     "TableName": "${t1}",
+     "Item": {
+      "pk": {
+       "S": "p1"
+      },
+      "sk": {
+       "S": "s1"
+      },
+      "v": {
+       "N": "1"
+      }
+     }
+    }
+   },
+   {
+    "op": "PutItem",
+    "params": {
+     "TableName": "${t1}",
+     "Item": {
+      "pk": {
+       "S": "p1"
+      },
+      "sk": {
+       "S": "s2"
+      },
+      "v": {
+       "N": "2"
+      }
+     }
+    }
+   },
+   {
+    "op": "ExecuteTransaction",
+    "params": {
+     "TransactStatements": [
+      {
+       "Statement": "SELECT * FROM \"${t1}\" WHERE pk = 'p1' AND sk = 's1'"
+      },
+      {
+       "Statement": "SELECT * FROM \"${t1}\" WHERE pk = 'p1' AND sk = 'missing'"
+      },
+      {
+       "Statement": "SELECT * FROM \"${t1}\" WHERE pk = 'p1' AND sk = 's2'"
+      }
+     ]
+    }
+   },
+   {
+    "op": "ExecuteTransaction",
+    "params": {
+     "TransactStatements": [
+      {
+       "Statement": "SELECT * FROM \"${t1}\" WHERE pk = 'p1' AND sk = 's1'"
+      },
+      {
+       "Statement": "UPDATE \"${t1}\" SET v = 9 WHERE pk = 'p1' AND sk = 's2'"
+      }
+     ]
+    }
+   },
+   {
+    "op": "ExecuteTransaction",
+    "params": {
+     "TransactStatements": [
+      {
+       "Statement": "SELECT * FROM \"${t1}\" WHERE pk = 'p1' AND sk = 's1'"
+      },
+      {
+       "Statement": "INSERT INTO \"${t1}\" VALUE {'pk': 'p1', 'sk': 's3', 'v': 3}"
+      }
+     ]
+    }
+   },
+   {
+    "op": "ExecuteTransaction",
+    "params": {
+     "TransactStatements": [
+      {
+       "Statement": "SELECT * FROM \"${t1}\" WHERE pk = 'p1'"
+      }
+     ]
+    }
+   },
+   {
+    "op": "ExecuteTransaction",
+    "params": {
+     "TransactStatements": [
+      {
+       "Statement": "UPDATE \"${t1}\" SET v = 99 WHERE pk = 'p1' AND sk = 's1' RETURNING ALL NEW *"
+      }
+     ]
+    }
+   }
+  ],
+  "service": "dynamodb"
+ },
+ {
+  "name": "partiql_tx_rollback_on_failure",
+  "resources": {
+   "t1": "table",
+   "t2": "table"
+  },
+  "steps": [
+   {
+    "op": "CreateTable",
+    "params": {
+     "TableName": "${t1}",
+     "BillingMode": "PAY_PER_REQUEST",
+     "AttributeDefinitions": [
+      {
+       "AttributeName": "pk",
+       "AttributeType": "S"
+      }
+     ],
+     "KeySchema": [
+      {
+       "AttributeName": "pk",
+       "KeyType": "HASH"
+      }
+     ]
+    }
+   },
+   {
+    "op": "CreateTable",
+    "params": {
+     "TableName": "${t2}",
+     "BillingMode": "PAY_PER_REQUEST",
+     "AttributeDefinitions": [
+      {
+       "AttributeName": "pk",
+       "AttributeType": "S"
+      }
+     ],
+     "KeySchema": [
+      {
+       "AttributeName": "pk",
+       "KeyType": "HASH"
+      }
+     ]
+    }
+   },
+   {
+    "op": "PutItem",
+    "params": {
+     "TableName": "${t1}",
+     "Item": {
+      "pk": {
+       "S": "k1"
+      },
+      "v": {
+       "N": "10"
+      }
+     }
+    }
+   },
+   {
+    "op": "PutItem",
+    "params": {
+     "TableName": "${t2}",
+     "Item": {
+      "pk": {
+       "S": "k2"
+      },
+      "v": {
+       "N": "20"
+      }
+     }
+    }
+   },
+   {
+    "op": "ExecuteTransaction",
+    "params": {
+     "TransactStatements": [
+      {
+       "Statement": "UPDATE \"${t1}\" SET v = 99 WHERE pk = 'k1'"
+      },
+      {
+       "Statement": "INSERT INTO \"${t2}\" VALUE {'pk': 'k3', 'v': 30}"
+      },
+      {
+       "Statement": "INSERT INTO \"${t2}\" VALUE {'pk': 'k2', 'v': 999}"
+      }
+     ]
+    }
+   },
+   {
+    "op": "ExecuteTransaction",
+    "params": {
+     "TransactStatements": [
+      {
+       "Statement": "INSERT INTO \"${t2}\" VALUE {'pk': 'k4', 'v': 40}"
+      },
+      {
+       "Statement": "UPDATE \"${t1}\" SET v = 50 WHERE pk = 'k1' AND v = 999",
+       "ReturnValuesOnConditionCheckFailure": "ALL_OLD"
+      }
+     ]
+    }
+   },
+   {
+    "op": "GetItem",
+    "params": {
+     "TableName": "${t1}",
+     "Key": {
+      "pk": {
+       "S": "k1"
+      }
+     }
+    }
+   },
+   {
+    "op": "GetItem",
+    "params": {
+     "TableName": "${t2}",
+     "Key": {
+      "pk": {
+       "S": "k3"
+      }
+     }
+    }
+   },
+   {
+    "op": "GetItem",
+    "params": {
+     "TableName": "${t2}",
+     "Key": {
+      "pk": {
+       "S": "k4"
+      }
+     }
+    }
+   }
+  ],
+  "service": "dynamodb"
+ },
+ {
+  "name": "partiql_tx_client_request_token",
+  "resources": {
+   "t1": "table"
+  },
+  "steps": [
+   {
+    "op": "CreateTable",
+    "params": {
+     "TableName": "${t1}",
+     "BillingMode": "PAY_PER_REQUEST",
+     "AttributeDefinitions": [
+      {
+       "AttributeName": "pk",
+       "AttributeType": "S"
+      }
+     ],
+     "KeySchema": [
+      {
+       "AttributeName": "pk",
+       "KeyType": "HASH"
+      }
+     ]
+    }
+   },
+   {
+    "op": "PutItem",
+    "params": {
+     "TableName": "${t1}",
+     "Item": {
+      "pk": {
+       "S": "k1"
+      },
+      "cnt": {
+       "N": "1"
+      }
+     }
+    }
+   },
+   {
+    "op": "ExecuteTransaction",
+    "params": {
+     "ClientRequestToken": "tok-idempotent-0001",
+     "TransactStatements": [
+      {
+       "Statement": "UPDATE \"${t1}\" SET cnt = cnt + 1 WHERE pk = 'k1'"
+      }
+     ]
+    }
+   },
+   {
+    "op": "ExecuteTransaction",
+    "params": {
+     "ClientRequestToken": "tok-idempotent-0001",
+     "TransactStatements": [
+      {
+       "Statement": "UPDATE \"${t1}\" SET cnt = cnt + 1 WHERE pk = 'k1'"
+      }
+     ]
+    }
+   },
+   {
+    "op": "GetItem",
+    "params": {
+     "TableName": "${t1}",
+     "Key": {
+      "pk": {
+       "S": "k1"
+      }
+     }
+    }
+   },
+   {
+    "op": "ExecuteTransaction",
+    "params": {
+     "ClientRequestToken": "tok-idempotent-0001",
+     "TransactStatements": [
+      {
+       "Statement": "UPDATE \"${t1}\" SET cnt = cnt + 5 WHERE pk = 'k1'"
+      }
+     ]
+    }
+   },
+   {
+    "op": "ExecuteTransaction",
+    "params": {
+     "ClientRequestToken": "tok-read-only-0002",
+     "TransactStatements": [
+      {
+       "Statement": "SELECT * FROM \"${t1}\" WHERE pk = 'k1'"
+      }
+     ]
+    }
+   },
+   {
+    "op": "ExecuteTransaction",
+    "params": {
+     "ClientRequestToken": "this-token-is-definitely-longer-than-36-chars",
+     "TransactStatements": [
+      {
+       "Statement": "UPDATE \"${t1}\" SET cnt = cnt + 1 WHERE pk = 'k1'"
+      }
+     ]
+    }
+   }
+  ],
+  "service": "dynamodb"
+ },
+ {
+  "name": "legacy_expected_exists_value_and_conditional_operator",
+  "resources": {
+   "t1": "table"
+  },
+  "steps": [
+   {
+    "op": "CreateTable",
+    "params": {
+     "TableName": "${t1}",
+     "BillingMode": "PAY_PER_REQUEST",
+     "AttributeDefinitions": [
+      {
+       "AttributeName": "pk",
+       "AttributeType": "S"
+      }
+     ],
+     "KeySchema": [
+      {
+       "AttributeName": "pk",
+       "KeyType": "HASH"
+      }
+     ]
+    }
+   },
+   {
+    "op": "PutItem",
+    "params": {
+     "TableName": "${t1}",
+     "Item": {
+      "pk": {
+       "S": "k1"
+      },
+      "a": {
+       "S": "x"
+      },
+      "b": {
+       "N": "10"
+      }
+     }
+    }
+   },
+   {
+    "op": "PutItem",
+    "params": {
+     "TableName": "${t1}",
+     "Item": {
+      "pk": {
+       "S": "k1"
+      },
+      "a": {
+       "S": "y"
+      }
+     },
+     "Expected": {
+      "pk": {
+       "Exists": false
+      }
+     }
+    }
+   },
+   {
+    "op": "PutItem",
+    "params": {
+     "TableName": "${t1}",
+     "Item": {
+      "pk": {
+       "S": "k1"
+      },
+      "a": {
+       "S": "x2"
+      },
+      "b": {
+       "N": "10"
+      }
+     },
+     "Expected": {
+      "a": {
+       "Value": {
+        "S": "x"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "UpdateItem",
+    "params": {
+     "TableName": "${t1}",
+     "Key": {
+      "pk": {
+       "S": "k1"
+      }
+     },
+     "AttributeUpdates": {
+      "b": {
+       "Action": "PUT",
+       "Value": {
+        "N": "20"
+       }
+      }
+     },
+     "Expected": {
+      "a": {
+       "Exists": true,
+       "Value": {
+        "S": "x2"
+       }
+      },
+      "b": {
+       "Exists": true,
+       "Value": {
+        "N": "999"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "UpdateItem",
+    "params": {
+     "TableName": "${t1}",
+     "Key": {
+      "pk": {
+       "S": "k1"
+      }
+     },
+     "AttributeUpdates": {
+      "b": {
+       "Action": "PUT",
+       "Value": {
+        "N": "20"
+       }
+      }
+     },
+     "ConditionalOperator": "OR",
+     "Expected": {
+      "a": {
+       "Exists": true,
+       "Value": {
+        "S": "x2"
+       }
+      },
+      "b": {
+       "Exists": true,
+       "Value": {
+        "N": "999"
+       }
+      }
+     },
+     "ReturnValues": "ALL_NEW"
+    }
+   },
+   {
+    "op": "PutItem",
+    "params": {
+     "TableName": "${t1}",
+     "Item": {
+      "pk": {
+       "S": "k2"
+      }
+     },
+     "Expected": {
+      "a": {
+       "Exists": false,
+       "Value": {
+        "S": "x"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "PutItem",
+    "params": {
+     "TableName": "${t1}",
+     "Item": {
+      "pk": {
+       "S": "k2"
+      }
+     },
+     "Expected": {
+      "a": {
+       "Value": {
+        "S": "x2"
+       },
+       "ComparisonOperator": "EQ",
+       "AttributeValueList": [
+        {
+         "S": "x2"
+        }
+       ]
+      }
+     }
+    }
+   }
+  ],
+  "service": "dynamodb"
+ },
+ {
+  "name": "legacy_expected_all_comparison_operators",
+  "resources": {
+   "t1": "table"
+  },
+  "steps": [
+   {
+    "op": "CreateTable",
+    "params": {
+     "TableName": "${t1}",
+     "BillingMode": "PAY_PER_REQUEST",
+     "AttributeDefinitions": [
+      {
+       "AttributeName": "pk",
+       "AttributeType": "S"
+      }
+     ],
+     "KeySchema": [
+      {
+       "AttributeName": "pk",
+       "KeyType": "HASH"
+      }
+     ]
+    }
+   },
+   {
+    "op": "PutItem",
+    "params": {
+     "TableName": "${t1}",
+     "Item": {
+      "pk": {
+       "S": "k1"
+      },
+      "s": {
+       "S": "hello_world"
+      },
+      "n": {
+       "N": "10"
+      },
+      "ss": {
+       "SS": [
+        "a",
+        "b"
+       ]
+      },
+      "nul": {
+       "NULL": true
+      }
+     }
+    }
+   },
+   {
+    "op": "UpdateItem",
+    "params": {
+     "TableName": "${t1}",
+     "Key": {
+      "pk": {
+       "S": "k1"
+      }
+     },
+     "AttributeUpdates": {
+      "step": {
+       "Action": "PUT",
+       "Value": {
+        "N": "1"
+       }
+      }
+     },
+     "Expected": {
+      "n": {
+       "ComparisonOperator": "EQ",
+       "AttributeValueList": [
+        {
+         "N": "10"
+        }
+       ]
+      },
+      "missing": {
+       "ComparisonOperator": "NE",
+       "AttributeValueList": [
+        {
+         "S": "anything"
+        }
+       ]
+      }
+     }
+    }
+   },
+   {
+    "op": "UpdateItem",
+    "params": {
+     "TableName": "${t1}",
+     "Key": {
+      "pk": {
+       "S": "k1"
+      }
+     },
+     "AttributeUpdates": {
+      "step": {
+       "Action": "PUT",
+       "Value": {
+        "N": "2"
+       }
+      }
+     },
+     "Expected": {
+      "n": {
+       "ComparisonOperator": "LE",
+       "AttributeValueList": [
+        {
+         "N": "10"
+        }
+       ]
+      },
+      "step": {
+       "ComparisonOperator": "LT",
+       "AttributeValueList": [
+        {
+         "N": "2"
+        }
+       ]
+      }
+     }
+    }
+   },
+   {
+    "op": "UpdateItem",
+    "params": {
+     "TableName": "${t1}",
+     "Key": {
+      "pk": {
+       "S": "k1"
+      }
+     },
+     "AttributeUpdates": {
+      "step": {
+       "Action": "PUT",
+       "Value": {
+        "N": "3"
+       }
+      }
+     },
+     "Expected": {
+      "n": {
+       "ComparisonOperator": "GE",
+       "AttributeValueList": [
+        {
+         "N": "10"
+        }
+       ]
+      },
+      "step": {
+       "ComparisonOperator": "GT",
+       "AttributeValueList": [
+        {
+         "N": "1"
+        }
+       ]
+      }
+     }
+    }
+   },
+   {
+    "op": "UpdateItem",
+    "params": {
+     "TableName": "${t1}",
+     "Key": {
+      "pk": {
+       "S": "k1"
+      }
+     },
+     "AttributeUpdates": {
+      "step": {
+       "Action": "PUT",
+       "Value": {
+        "N": "4"
+       }
+      }
+     },
+     "Expected": {
+      "nul": {
+       "ComparisonOperator": "NOT_NULL"
+      },
+      "missing": {
+       "ComparisonOperator": "NULL"
+      }
+     }
+    }
+   },
+   {
+    "op": "UpdateItem",
+    "params": {
+     "TableName": "${t1}",
+     "Key": {
+      "pk": {
+       "S": "k1"
+      }
+     },
+     "AttributeUpdates": {
+      "step": {
+       "Action": "PUT",
+       "Value": {
+        "N": "5"
+       }
+      }
+     },
+     "Expected": {
+      "nul": {
+       "ComparisonOperator": "NULL"
+      }
+     }
+    }
+   },
+   {
+    "op": "UpdateItem",
+    "params": {
+     "TableName": "${t1}",
+     "Key": {
+      "pk": {
+       "S": "k1"
+      }
+     },
+     "AttributeUpdates": {
+      "step": {
+       "Action": "PUT",
+       "Value": {
+        "N": "6"
+       }
+      }
+     },
+     "Expected": {
+      "ss": {
+       "ComparisonOperator": "CONTAINS",
+       "AttributeValueList": [
+        {
+         "S": "a"
+        }
+       ]
+      },
+      "missing": {
+       "ComparisonOperator": "NOT_CONTAINS",
+       "AttributeValueList": [
+        {
+         "S": "z"
+        }
+       ]
+      }
+     }
+    }
+   },
+   {
+    "op": "UpdateItem",
+    "params": {
+     "TableName": "${t1}",
+     "Key": {
+      "pk": {
+       "S": "k1"
+      }
+     },
+     "AttributeUpdates": {
+      "step": {
+       "Action": "PUT",
+       "Value": {
+        "N": "7"
+       }
+      }
+     },
+     "Expected": {
+      "s": {
+       "ComparisonOperator": "BEGINS_WITH",
+       "AttributeValueList": [
+        {
+         "S": "hello"
+        }
+       ]
+      },
+      "n": {
+       "ComparisonOperator": "BETWEEN",
+       "AttributeValueList": [
+        {
+         "N": "5"
+        },
+        {
+         "N": "15"
+        }
+       ]
+      },
+      "step": {
+       "ComparisonOperator": "IN",
+       "AttributeValueList": [
+        {
+         "N": "4"
+        },
+        {
+         "N": "6"
+        }
+       ]
+      }
+     }
+    }
+   },
+   {
+    "op": "GetItem",
+    "params": {
+     "TableName": "${t1}",
+     "Key": {
+      "pk": {
+       "S": "k1"
+      }
+     }
+    }
+   }
+  ],
+  "service": "dynamodb"
+ },
+ {
+  "name": "legacy_attribute_updates_put_add_delete",
+  "resources": {
+   "t1": "table"
+  },
+  "steps": [
+   {
+    "op": "CreateTable",
+    "params": {
+     "TableName": "${t1}",
+     "BillingMode": "PAY_PER_REQUEST",
+     "AttributeDefinitions": [
+      {
+       "AttributeName": "pk",
+       "AttributeType": "S"
+      }
+     ],
+     "KeySchema": [
+      {
+       "AttributeName": "pk",
+       "KeyType": "HASH"
+      }
+     ]
+    }
+   },
+   {
+    "op": "PutItem",
+    "params": {
+     "TableName": "${t1}",
+     "Item": {
+      "pk": {
+       "S": "k1"
+      },
+      "n": {
+       "N": "10"
+      },
+      "ss": {
+       "SS": [
+        "a",
+        "b"
+       ]
+      },
+      "ns": {
+       "NS": [
+        "1",
+        "2"
+       ]
+      },
+      "s": {
+       "S": "orig"
+      }
+     }
+    }
+   },
+   {
+    "op": "UpdateItem",
+    "params": {
+     "TableName": "${t1}",
+     "Key": {
+      "pk": {
+       "S": "k1"
+      }
+     },
+     "AttributeUpdates": {
+      "s": {
+       "Value": {
+        "S": "default_put"
+       }
+      },
+      "added": {
+       "Action": "PUT",
+       "Value": {
+        "S": "newval"
+       }
+      },
+      "n": {
+       "Action": "ADD",
+       "Value": {
+        "N": "-3"
+       }
+      },
+      "new_num": {
+       "Action": "ADD",
+       "Value": {
+        "N": "5"
+       }
+      },
+      "ss": {
+       "Action": "ADD",
+       "Value": {
+        "SS": [
+         "b",
+         "c"
+        ]
+       }
+      },
+      "new_ss": {
+       "Action": "ADD",
+       "Value": {
+        "SS": [
+         "x"
+        ]
+       }
+      }
+     },
+     "ReturnValues": "ALL_NEW"
+    }
+   },
+   {
+    "op": "UpdateItem",
+    "params": {
+     "TableName": "${t1}",
+     "Key": {
+      "pk": {
+       "S": "k1"
+      }
+     },
+     "AttributeUpdates": {
+      "s": {
+       "Action": "DELETE"
+      },
+      "ss": {
+       "Action": "DELETE",
+       "Value": {
+        "SS": [
+         "a",
+         "b",
+         "c"
+        ]
+       }
+      },
+      "missing_set": {
+       "Action": "DELETE",
+       "Value": {
+        "NS": [
+         "99"
+        ]
+       }
+      }
+     },
+     "ReturnValues": "ALL_NEW"
+    }
+   },
+   {
+    "op": "UpdateItem",
+    "params": {
+     "TableName": "${t1}",
+     "Key": {
+      "pk": {
+       "S": "k1"
+      }
+     },
+     "AttributeUpdates": {
+      "added": {
+       "Action": "DELETE",
+       "Value": {
+        "S": "newval"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "UpdateItem",
+    "params": {
+     "TableName": "${t1}",
+     "Key": {
+      "pk": {
+       "S": "k1"
+      }
+     },
+     "AttributeUpdates": {
+      "added": {
+       "Action": "ADD",
+       "Value": {
+        "S": "more"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "UpdateItem",
+    "params": {
+     "TableName": "${t1}",
+     "Key": {
+      "pk": {
+       "S": "k2"
+      }
+     },
+     "AttributeUpdates": {
+      "cnt": {
+       "Action": "ADD",
+       "Value": {
+        "N": "7"
+       }
+      },
+      "tags": {
+       "Action": "ADD",
+       "Value": {
+        "SS": [
+         "init"
+        ]
+       }
+      }
+     },
+     "ReturnValues": "ALL_NEW"
+    }
+   }
+  ],
+  "service": "dynamodb"
+ },
+ {
+  "name": "legacy_key_conditions_all_operators",
+  "resources": {
+   "t1": "table",
+   "t2": "table"
+  },
+  "steps": [
+   {
+    "op": "CreateTable",
+    "params": {
+     "TableName": "${t1}",
+     "BillingMode": "PAY_PER_REQUEST",
+     "AttributeDefinitions": [
+      {
+       "AttributeName": "pk",
+       "AttributeType": "S"
+      },
+      {
+       "AttributeName": "sk",
+       "AttributeType": "S"
+      }
+     ],
+     "KeySchema": [
+      {
+       "AttributeName": "pk",
+       "KeyType": "HASH"
+      },
+      {
+       "AttributeName": "sk",
+       "KeyType": "RANGE"
+      }
+     ]
+    }
+   },
+   {
+    "op": "CreateTable",
+    "params": {
+     "TableName": "${t2}",
+     "BillingMode": "PAY_PER_REQUEST",
+     "AttributeDefinitions": [
+      {
+       "AttributeName": "pk",
+       "AttributeType": "S"
+      },
+      {
+       "AttributeName": "sk",
+       "AttributeType": "N"
+      }
+     ],
+     "KeySchema": [
+      {
+       "AttributeName": "pk",
+       "KeyType": "HASH"
+      },
+      {
+       "AttributeName": "sk",
+       "KeyType": "RANGE"
+      }
+     ]
+    }
+   },
+   {
+    "op": "BatchWriteItem",
+    "params": {
+     "RequestItems": {
+      "${t1}": [
+       {
+        "PutRequest": {
+         "Item": {
+          "pk": {
+           "S": "p1"
+          },
+          "sk": {
+           "S": "a1"
+          }
+         }
+        }
+       },
+       {
+        "PutRequest": {
+         "Item": {
+          "pk": {
+           "S": "p1"
+          },
+          "sk": {
+           "S": "a2"
+          }
+         }
+        }
+       },
+       {
+        "PutRequest": {
+         "Item": {
+          "pk": {
+           "S": "p1"
+          },
+          "sk": {
+           "S": "b1"
+          }
+         }
+        }
+       },
+       {
+        "PutRequest": {
+         "Item": {
+          "pk": {
+           "S": "p1"
+          },
+          "sk": {
+           "S": "c1"
+          }
+         }
+        }
+       }
+      ],
+      "${t2}": [
+       {
+        "PutRequest": {
+         "Item": {
+          "pk": {
+           "S": "p1"
+          },
+          "sk": {
+           "N": "1"
+          }
+         }
+        }
+       },
+       {
+        "PutRequest": {
+         "Item": {
+          "pk": {
+           "S": "p1"
+          },
+          "sk": {
+           "N": "5"
+          }
+         }
+        }
+       },
+       {
+        "PutRequest": {
+         "Item": {
+          "pk": {
+           "S": "p1"
+          },
+          "sk": {
+           "N": "10"
+          }
+         }
+        }
+       }
+      ]
+     }
+    }
+   },
+   {
+    "op": "Query",
+    "params": {
+     "TableName": "${t1}",
+     "KeyConditions": {
+      "pk": {
+       "ComparisonOperator": "EQ",
+       "AttributeValueList": [
+        {
+         "S": "p1"
+        }
+       ]
+      },
+      "sk": {
+       "ComparisonOperator": "EQ",
+       "AttributeValueList": [
+        {
+         "S": "a2"
+        }
+       ]
+      }
+     }
+    }
+   },
+   {
+    "op": "Query",
+    "params": {
+     "TableName": "${t1}",
+     "KeyConditions": {
+      "pk": {
+       "ComparisonOperator": "EQ",
+       "AttributeValueList": [
+        {
+         "S": "p1"
+        }
+       ]
+      },
+      "sk": {
+       "ComparisonOperator": "LE",
+       "AttributeValueList": [
+        {
+         "S": "a2"
+        }
+       ]
+      }
+     }
+    }
+   },
+   {
+    "op": "Query",
+    "params": {
+     "TableName": "${t1}",
+     "KeyConditions": {
+      "pk": {
+       "ComparisonOperator": "EQ",
+       "AttributeValueList": [
+        {
+         "S": "p1"
+        }
+       ]
+      },
+      "sk": {
+       "ComparisonOperator": "LT",
+       "AttributeValueList": [
+        {
+         "S": "a2"
+        }
+       ]
+      }
+     }
+    }
+   },
+   {
+    "op": "Query",
+    "params": {
+     "TableName": "${t1}",
+     "KeyConditions": {
+      "pk": {
+       "ComparisonOperator": "EQ",
+       "AttributeValueList": [
+        {
+         "S": "p1"
+        }
+       ]
+      },
+      "sk": {
+       "ComparisonOperator": "GE",
+       "AttributeValueList": [
+        {
+         "S": "b1"
+        }
+       ]
+      }
+     }
+    }
+   },
+   {
+    "op": "Query",
+    "params": {
+     "TableName": "${t1}",
+     "KeyConditions": {
+      "pk": {
+       "ComparisonOperator": "EQ",
+       "AttributeValueList": [
+        {
+         "S": "p1"
+        }
+       ]
+      },
+      "sk": {
+       "ComparisonOperator": "GT",
+       "AttributeValueList": [
+        {
+         "S": "b1"
+        }
+       ]
+      }
+     }
+    }
+   },
+   {
+    "op": "Query",
+    "params": {
+     "TableName": "${t1}",
+     "KeyConditions": {
+      "pk": {
+       "ComparisonOperator": "EQ",
+       "AttributeValueList": [
+        {
+         "S": "p1"
+        }
+       ]
+      },
+      "sk": {
+       "ComparisonOperator": "BETWEEN",
+       "AttributeValueList": [
+        {
+         "S": "a2"
+        },
+        {
+         "S": "b1"
+        }
+       ]
+      }
+     }
+    }
+   },
+   {
+    "op": "Query",
+    "params": {
+     "TableName": "${t1}",
+     "KeyConditions": {
+      "pk": {
+       "ComparisonOperator": "EQ",
+       "AttributeValueList": [
+        {
+         "S": "p1"
+        }
+       ]
+      },
+      "sk": {
+       "ComparisonOperator": "BEGINS_WITH",
+       "AttributeValueList": [
+        {
+         "S": "a"
+        }
+       ]
+      }
+     }
+    }
+   },
+   {
+    "op": "Query",
+    "params": {
+     "TableName": "${t2}",
+     "KeyConditions": {
+      "pk": {
+       "ComparisonOperator": "EQ",
+       "AttributeValueList": [
+        {
+         "S": "p1"
+        }
+       ]
+      },
+      "sk": {
+       "ComparisonOperator": "BEGINS_WITH",
+       "AttributeValueList": [
+        {
+         "N": "1"
+        }
+       ]
+      }
+     }
+    }
+   },
+   {
+    "op": "Query",
+    "params": {
+     "TableName": "${t1}",
+     "KeyConditions": {
+      "pk": {
+       "ComparisonOperator": "GT",
+       "AttributeValueList": [
+        {
+         "S": "a"
+        }
+       ]
+      }
+     }
+    }
+   },
+   {
+    "op": "Query",
+    "params": {
+     "TableName": "${t1}",
+     "KeyConditions": {
+      "pk": {
+       "ComparisonOperator": "EQ",
+       "AttributeValueList": [
+        {
+         "S": "p1"
+        }
+       ]
+      },
+      "sk": {
+       "ComparisonOperator": "CONTAINS",
+       "AttributeValueList": [
+        {
+         "S": "a"
+        }
+       ]
+      }
+     }
+    }
+   },
+   {
+    "op": "Query",
+    "params": {
+     "TableName": "${t1}",
+     "ConditionalOperator": "OR",
+     "KeyConditions": {
+      "pk": {
+       "ComparisonOperator": "EQ",
+       "AttributeValueList": [
+        {
+         "S": "p1"
+        }
+       ]
+      },
+      "sk": {
+       "ComparisonOperator": "EQ",
+       "AttributeValueList": [
+        {
+         "S": "a1"
+        }
+       ]
+      }
+     }
+    }
+   }
+  ],
+  "service": "dynamodb"
+ },
+ {
+  "name": "legacy_query_filter_all_operators",
+  "resources": {
+   "t1": "table"
+  },
+  "steps": [
+   {
+    "op": "CreateTable",
+    "params": {
+     "TableName": "${t1}",
+     "BillingMode": "PAY_PER_REQUEST",
+     "AttributeDefinitions": [
+      {
+       "AttributeName": "pk",
+       "AttributeType": "S"
+      },
+      {
+       "AttributeName": "sk",
+       "AttributeType": "S"
+      }
+     ],
+     "KeySchema": [
+      {
+       "AttributeName": "pk",
+       "KeyType": "HASH"
+      },
+      {
+       "AttributeName": "sk",
+       "KeyType": "RANGE"
+      }
+     ]
+    }
+   },
+   {
+    "op": "BatchWriteItem",
+    "params": {
+     "RequestItems": {
+      "${t1}": [
+       {
+        "PutRequest": {
+         "Item": {
+          "pk": {
+           "S": "p1"
+          },
+          "sk": {
+           "S": "1"
+          },
+          "n": {
+           "N": "5"
+          },
+          "s": {
+           "S": "alpha"
+          },
+          "ss": {
+           "SS": [
+            "x",
+            "y"
+           ]
+          },
+          "lst": {
+           "L": [
+            {
+             "S": "k"
+            }
+           ]
+          }
+         }
+        }
+       },
+       {
+        "PutRequest": {
+         "Item": {
+          "pk": {
+           "S": "p1"
+          },
+          "sk": {
+           "S": "2"
+          },
+          "n": {
+           "N": "10"
+          },
+          "s": {
+           "S": "alps"
+          },
+          "ss": {
+           "SS": [
+            "y",
+            "z"
+           ]
+          },
+          "opt": {
+           "NULL": true
+          }
+         }
+        }
+       },
+       {
+        "PutRequest": {
+         "Item": {
+          "pk": {
+           "S": "p1"
+          },
+          "sk": {
+           "S": "3"
+          },
+          "n": {
+           "N": "20"
+          },
+          "s": {
+           "S": "beta"
+          },
+          "opt": {
+           "S": "present"
+          }
+         }
+        }
+       },
+       {
+        "PutRequest": {
+         "Item": {
+          "pk": {
+           "S": "p1"
+          },
+          "sk": {
+           "S": "4"
+          },
+          "s": {
+           "S": "gamma"
+          }
+         }
+        }
+       }
+      ]
+     }
+    }
+   },
+   {
+    "op": "Query",
+    "params": {
+     "TableName": "${t1}",
+     "KeyConditions": {
+      "pk": {
+       "ComparisonOperator": "EQ",
+       "AttributeValueList": [
+        {
+         "S": "p1"
+        }
+       ]
+      }
+     },
+     "QueryFilter": {
+      "n": {
+       "ComparisonOperator": "NE",
+       "AttributeValueList": [
+        {
+         "N": "10"
+        }
+       ]
+      }
+     }
+    }
+   },
+   {
+    "op": "Query",
+    "params": {
+     "TableName": "${t1}",
+     "KeyConditions": {
+      "pk": {
+       "ComparisonOperator": "EQ",
+       "AttributeValueList": [
+        {
+         "S": "p1"
+        }
+       ]
+      }
+     },
+     "QueryFilter": {
+      "n": {
+       "ComparisonOperator": "BETWEEN",
+       "AttributeValueList": [
+        {
+         "N": "5"
+        },
+        {
+         "N": "15"
+        }
+       ]
+      }
+     }
+    }
+   },
+   {
+    "op": "Query",
+    "params": {
+     "TableName": "${t1}",
+     "KeyConditions": {
+      "pk": {
+       "ComparisonOperator": "EQ",
+       "AttributeValueList": [
+        {
+         "S": "p1"
+        }
+       ]
+      }
+     },
+     "QueryFilter": {
+      "s": {
+       "ComparisonOperator": "IN",
+       "AttributeValueList": [
+        {
+         "S": "alpha"
+        },
+        {
+         "S": "gamma"
+        },
+        {
+         "N": "5"
+        }
+       ]
+      }
+     }
+    }
+   },
+   {
+    "op": "Query",
+    "params": {
+     "TableName": "${t1}",
+     "KeyConditions": {
+      "pk": {
+       "ComparisonOperator": "EQ",
+       "AttributeValueList": [
+        {
+         "S": "p1"
+        }
+       ]
+      }
+     },
+     "QueryFilter": {
+      "ss": {
+       "ComparisonOperator": "CONTAINS",
+       "AttributeValueList": [
+        {
+         "S": "x"
+        }
+       ]
+      }
+     }
+    }
+   },
+   {
+    "op": "Query",
+    "params": {
+     "TableName": "${t1}",
+     "KeyConditions": {
+      "pk": {
+       "ComparisonOperator": "EQ",
+       "AttributeValueList": [
+        {
+         "S": "p1"
+        }
+       ]
+      }
+     },
+     "QueryFilter": {
+      "ss": {
+       "ComparisonOperator": "NOT_CONTAINS",
+       "AttributeValueList": [
+        {
+         "S": "x"
+        }
+       ]
+      }
+     }
+    }
+   },
+   {
+    "op": "Query",
+    "params": {
+     "TableName": "${t1}",
+     "KeyConditions": {
+      "pk": {
+       "ComparisonOperator": "EQ",
+       "AttributeValueList": [
+        {
+         "S": "p1"
+        }
+       ]
+      }
+     },
+     "QueryFilter": {
+      "lst": {
+       "ComparisonOperator": "CONTAINS",
+       "AttributeValueList": [
+        {
+         "S": "k"
+        }
+       ]
+      }
+     }
+    }
+   },
+   {
+    "op": "Query",
+    "params": {
+     "TableName": "${t1}",
+     "KeyConditions": {
+      "pk": {
+       "ComparisonOperator": "EQ",
+       "AttributeValueList": [
+        {
+         "S": "p1"
+        }
+       ]
+      }
+     },
+     "QueryFilter": {
+      "opt": {
+       "ComparisonOperator": "NOT_NULL"
+      }
+     }
+    }
+   },
+   {
+    "op": "Query",
+    "params": {
+     "TableName": "${t1}",
+     "KeyConditions": {
+      "pk": {
+       "ComparisonOperator": "EQ",
+       "AttributeValueList": [
+        {
+         "S": "p1"
+        }
+       ]
+      }
+     },
+     "QueryFilter": {
+      "opt": {
+       "ComparisonOperator": "NULL"
+      }
+     }
+    }
+   },
+   {
+    "op": "Query",
+    "params": {
+     "TableName": "${t1}",
+     "KeyConditions": {
+      "pk": {
+       "ComparisonOperator": "EQ",
+       "AttributeValueList": [
+        {
+         "S": "p1"
+        }
+       ]
+      }
+     },
+     "ConditionalOperator": "OR",
+     "QueryFilter": {
+      "s": {
+       "ComparisonOperator": "BEGINS_WITH",
+       "AttributeValueList": [
+        {
+         "S": "alp"
+        }
+       ]
+      },
+      "n": {
+       "ComparisonOperator": "GT",
+       "AttributeValueList": [
+        {
+         "N": "15"
+        }
+       ]
+      }
+     }
+    }
+   },
+   {
+    "op": "Query",
+    "params": {
+     "TableName": "${t1}",
+     "KeyConditions": {
+      "pk": {
+       "ComparisonOperator": "EQ",
+       "AttributeValueList": [
+        {
+         "S": "p1"
+        }
+       ]
+      }
+     },
+     "QueryFilter": {
+      "sk": {
+       "ComparisonOperator": "EQ",
+       "AttributeValueList": [
+        {
+         "S": "1"
+        }
+       ]
+      }
+     }
+    }
+   }
+  ],
+  "service": "dynamodb"
+ },
+ {
+  "name": "legacy_scan_filter_all_operators",
+  "resources": {
+   "t1": "table"
+  },
+  "steps": [
+   {
+    "op": "CreateTable",
+    "params": {
+     "TableName": "${t1}",
+     "BillingMode": "PAY_PER_REQUEST",
+     "AttributeDefinitions": [
+      {
+       "AttributeName": "pk",
+       "AttributeType": "S"
+      },
+      {
+       "AttributeName": "sk",
+       "AttributeType": "S"
+      }
+     ],
+     "KeySchema": [
+      {
+       "AttributeName": "pk",
+       "KeyType": "HASH"
+      },
+      {
+       "AttributeName": "sk",
+       "KeyType": "RANGE"
+      }
+     ]
+    }
+   },
+   {
+    "op": "BatchWriteItem",
+    "params": {
+     "RequestItems": {
+      "${t1}": [
+       {
+        "PutRequest": {
+         "Item": {
+          "pk": {
+           "S": "only"
+          },
+          "sk": {
+           "S": "a1"
+          },
+          "n": {
+           "N": "10"
+          },
+          "txt": {
+           "S": "foo_bar"
+          },
+          "tags": {
+           "SS": [
+            "t1",
+            "t2"
+           ]
+          }
+         }
+        }
+       },
+       {
+        "PutRequest": {
+         "Item": {
+          "pk": {
+           "S": "only"
+          },
+          "sk": {
+           "S": "a2"
+          },
+          "n": {
+           "N": "20"
+          },
+          "txt": {
+           "S": "bar_baz"
+          },
+          "tags": {
+           "SS": [
+            "t2",
+            "t3"
+           ]
+          },
+          "nul": {
+           "NULL": true
+          }
+         }
+        }
+       },
+       {
+        "PutRequest": {
+         "Item": {
+          "pk": {
+           "S": "only"
+          },
+          "sk": {
+           "S": "b1"
+          },
+          "n": {
+           "N": "30"
+          },
+          "txt": {
+           "S": "qux"
+          },
+          "lst": {
+           "L": [
+            {
+             "N": "10"
+            },
+            {
+             "S": "z"
+            }
+           ]
+          }
+         }
+        }
+       },
+       {
+        "PutRequest": {
+         "Item": {
+          "pk": {
+           "S": "only"
+          },
+          "sk": {
+           "S": "b2"
+          },
+          "txt": {
+           "S": "foo"
+          }
+         }
+        }
+       }
+      ]
+     }
+    }
+   },
+   {
+    "op": "Scan",
+    "params": {
+     "TableName": "${t1}",
+     "ScanFilter": {
+      "txt": {
+       "ComparisonOperator": "CONTAINS",
+       "AttributeValueList": [
+        {
+         "S": "bar"
+        }
+       ]
+      }
+     }
+    }
+   },
+   {
+    "op": "Scan",
+    "params": {
+     "TableName": "${t1}",
+     "ScanFilter": {
+      "tags": {
+       "ComparisonOperator": "NOT_CONTAINS",
+       "AttributeValueList": [
+        {
+         "S": "t1"
+        }
+       ]
+      }
+     }
+    }
+   },
+   {
+    "op": "Scan",
+    "params": {
+     "TableName": "${t1}",
+     "ScanFilter": {
+      "nul": {
+       "ComparisonOperator": "NOT_NULL"
+      }
+     }
+    }
+   },
+   {
+    "op": "Scan",
+    "params": {
+     "TableName": "${t1}",
+     "ScanFilter": {
+      "nul": {
+       "ComparisonOperator": "NULL"
+      }
+     }
+    }
+   },
+   {
+    "op": "Scan",
+    "params": {
+     "TableName": "${t1}",
+     "ScanFilter": {
+      "n": {
+       "ComparisonOperator": "BETWEEN",
+       "AttributeValueList": [
+        {
+         "N": "10"
+        },
+        {
+         "N": "25"
+        }
+       ]
+      }
+     }
+    }
+   },
+   {
+    "op": "Scan",
+    "params": {
+     "TableName": "${t1}",
+     "ScanFilter": {
+      "n": {
+       "ComparisonOperator": "BETWEEN",
+       "AttributeValueList": [
+        {
+         "N": "30"
+        },
+        {
+         "N": "10"
+        }
+       ]
+      }
+     }
+    }
+   },
+   {
+    "op": "Scan",
+    "params": {
+     "TableName": "${t1}",
+     "ScanFilter": {
+      "n": {
+       "ComparisonOperator": "IN",
+       "AttributeValueList": [
+        {
+         "N": "10"
+        },
+        {
+         "N": "30"
+        }
+       ]
+      }
+     }
+    }
+   },
+   {
+    "op": "Scan",
+    "params": {
+     "TableName": "${t1}",
+     "ScanFilter": {
+      "n": {
+       "ComparisonOperator": "NE",
+       "AttributeValueList": [
+        {
+         "N": "20"
+        }
+       ]
+      }
+     }
+    }
+   },
+   {
+    "op": "Scan",
+    "params": {
+     "TableName": "${t1}",
+     "ConditionalOperator": "OR",
+     "ScanFilter": {
+      "n": {
+       "ComparisonOperator": "GE",
+       "AttributeValueList": [
+        {
+         "N": "30"
+        }
+       ]
+      }
+     }
+    }
+   },
+   {
+    "op": "Scan",
+    "params": {
+     "TableName": "${t1}",
+     "ConditionalOperator": "OR",
+     "ScanFilter": {
+      "sk": {
+       "ComparisonOperator": "BEGINS_WITH",
+       "AttributeValueList": [
+        {
+         "S": "b"
+        }
+       ]
+      },
+      "n": {
+       "ComparisonOperator": "LT",
+       "AttributeValueList": [
+        {
+         "N": "15"
+        }
+       ]
+      }
+     }
+    }
+   }
+  ],
+  "service": "dynamodb"
+ },
+ {
+  "name": "legacy_attributes_to_get_and_select",
+  "resources": {
+   "t1": "table"
+  },
+  "steps": [
+   {
+    "op": "CreateTable",
+    "params": {
+     "TableName": "${t1}",
+     "BillingMode": "PAY_PER_REQUEST",
+     "AttributeDefinitions": [
+      {
+       "AttributeName": "pk",
+       "AttributeType": "S"
+      },
+      {
+       "AttributeName": "sk",
+       "AttributeType": "S"
+      },
+      {
+       "AttributeName": "v",
+       "AttributeType": "N"
+      }
+     ],
+     "KeySchema": [
+      {
+       "AttributeName": "pk",
+       "KeyType": "HASH"
+      },
+      {
+       "AttributeName": "sk",
+       "KeyType": "RANGE"
+      }
+     ],
+     "LocalSecondaryIndexes": [
+      {
+       "IndexName": "lsi_v",
+       "KeySchema": [
+        {
+         "AttributeName": "pk",
+         "KeyType": "HASH"
+        },
+        {
+         "AttributeName": "v",
+         "KeyType": "RANGE"
+        }
+       ],
+       "Projection": {
+        "ProjectionType": "KEYS_ONLY"
+       }
+      }
+     ]
+    }
+   },
+   {
+    "op": "PutItem",
+    "params": {
+     "TableName": "${t1}",
+     "Item": {
+      "pk": {
+       "S": "only"
+      },
+      "sk": {
+       "S": "s1"
+      },
+      "v": {
+       "N": "10"
+      },
+      "a": {
+       "S": "val_a"
+      },
+      "b": {
+       "S": "val_b"
+      },
+      "m": {
+       "M": {
+        "nested": {
+         "S": "inside"
+        }
+       }
+      },
+      "m.nested": {
+       "S": "literal_dot"
+      }
+     }
+    }
+   },
+   {
+    "op": "GetItem",
+    "params": {
+     "TableName": "${t1}",
+     "Key": {
+      "pk": {
+       "S": "only"
+      },
+      "sk": {
+       "S": "s1"
+      }
+     },
+     "AttributesToGet": [
+      "a",
+      "m.nested",
+      "missing_attr"
+     ]
+    }
+   },
+   {
+    "op": "BatchGetItem",
+    "params": {
+     "RequestItems": {
+      "${t1}": {
+       "Keys": [
+        {
+         "pk": {
+          "S": "only"
+         },
+         "sk": {
+          "S": "s1"
+         }
+        }
+       ],
+       "AttributesToGet": [
+        "pk",
+        "b"
+       ]
+      }
+     }
+    }
+   },
+   {
+    "op": "Query",
+    "params": {
+     "TableName": "${t1}",
+     "KeyConditions": {
+      "pk": {
+       "ComparisonOperator": "EQ",
+       "AttributeValueList": [
+        {
+         "S": "only"
+        }
+       ]
+      }
+     },
+     "AttributesToGet": [
+      "a",
+      "b"
+     ]
+    }
+   },
+   {
+    "op": "Query",
+    "params": {
+     "TableName": "${t1}",
+     "IndexName": "lsi_v",
+     "KeyConditions": {
+      "pk": {
+       "ComparisonOperator": "EQ",
+       "AttributeValueList": [
+        {
+         "S": "only"
+        }
+       ]
+      }
+     },
+     "AttributesToGet": [
+      "a"
+     ]
+    }
+   },
+   {
+    "op": "Query",
+    "params": {
+     "TableName": "${t1}",
+     "KeyConditions": {
+      "pk": {
+       "ComparisonOperator": "EQ",
+       "AttributeValueList": [
+        {
+         "S": "only"
+        }
+       ]
+      }
+     },
+     "Select": "ALL_ATTRIBUTES",
+     "AttributesToGet": [
+      "a"
+     ]
+    }
+   },
+   {
+    "op": "Query",
+    "params": {
+     "TableName": "${t1}",
+     "KeyConditions": {
+      "pk": {
+       "ComparisonOperator": "EQ",
+       "AttributeValueList": [
+        {
+         "S": "only"
+        }
+       ]
+      }
+     },
+     "AttributesToGet": []
+    }
+   },
+   {
+    "op": "Query",
+    "params": {
+     "TableName": "${t1}",
+     "KeyConditions": {
+      "pk": {
+       "ComparisonOperator": "EQ",
+       "AttributeValueList": [
+        {
+         "S": "only"
+        }
+       ]
+      }
+     },
+     "AttributesToGet": [
+      "a",
+      "a"
+     ]
+    }
+   },
+   {
+    "op": "Scan",
+    "params": {
+     "TableName": "${t1}",
+     "AttributesToGet": [
+      "pk",
+      "a"
+     ]
+    }
+   }
+  ],
+  "service": "dynamodb"
+ },
+ {
+  "name": "legacy_mixing_with_expressions_rejected",
+  "resources": {
+   "t1": "table"
+  },
+  "steps": [
+   {
+    "op": "CreateTable",
+    "params": {
+     "TableName": "${t1}",
+     "BillingMode": "PAY_PER_REQUEST",
+     "AttributeDefinitions": [
+      {
+       "AttributeName": "pk",
+       "AttributeType": "S"
+      },
+      {
+       "AttributeName": "sk",
+       "AttributeType": "S"
+      }
+     ],
+     "KeySchema": [
+      {
+       "AttributeName": "pk",
+       "KeyType": "HASH"
+      },
+      {
+       "AttributeName": "sk",
+       "KeyType": "RANGE"
+      }
+     ]
+    }
+   },
+   {
+    "op": "PutItem",
+    "params": {
+     "TableName": "${t1}",
+     "Item": {
+      "pk": {
+       "S": "p1"
+      },
+      "sk": {
+       "S": "s1"
+      },
+      "a": {
+       "S": "v1"
+      },
+      "n": {
+       "N": "1"
+      }
+     }
+    }
+   },
+   {
+    "op": "GetItem",
+    "params": {
+     "TableName": "${t1}",
+     "Key": {
+      "pk": {
+       "S": "p1"
+      },
+      "sk": {
+       "S": "s1"
+      }
+     },
+     "AttributesToGet": [
+      "a"
+     ],
+     "ProjectionExpression": "a"
+    }
+   },
+   {
+    "op": "PutItem",
+    "params": {
+     "TableName": "${t1}",
+     "Item": {
+      "pk": {
+       "S": "p1"
+      },
+      "sk": {
+       "S": "s2"
+      }
+     },
+     "Expected": {
+      "pk": {
+       "Exists": false
+      }
+     },
+     "ConditionExpression": "attribute_not_exists(pk)"
+    }
+   },
+   {
+    "op": "UpdateItem",
+    "params": {
+     "TableName": "${t1}",
+     "Key": {
+      "pk": {
+       "S": "p1"
+      },
+      "sk": {
+       "S": "s1"
+      }
+     },
+     "AttributeUpdates": {
+      "n": {
+       "Action": "PUT",
+       "Value": {
+        "N": "2"
+       }
+      }
+     },
+     "UpdateExpression": "SET n = :v",
+     "ExpressionAttributeValues": {
+      ":v": {
+       "N": "2"
+      }
+     }
+    }
+   },
+   {
+    "op": "UpdateItem",
+    "params": {
+     "TableName": "${t1}",
+     "Key": {
+      "pk": {
+       "S": "p1"
+      },
+      "sk": {
+       "S": "s1"
+      }
+     },
+     "AttributeUpdates": {
+      "n": {
+       "Action": "PUT",
+       "Value": {
+        "N": "2"
+       }
+      }
+     },
+     "ConditionExpression": "a = :a",
+     "ExpressionAttributeValues": {
+      ":a": {
+       "S": "v1"
+      }
+     }
+    }
+   },
+   {
+    "op": "UpdateItem",
+    "params": {
+     "TableName": "${t1}",
+     "Key": {
+      "pk": {
+       "S": "p1"
+      },
+      "sk": {
+       "S": "s1"
+      }
+     },
+     "Expected": {
+      "a": {
+       "Value": {
+        "S": "v1"
+       }
+      }
+     },
+     "UpdateExpression": "SET n = :v",
+     "ExpressionAttributeValues": {
+      ":v": {
+       "N": "2"
+      }
+     }
+    }
+   },
+   {
+    "op": "DeleteItem",
+    "params": {
+     "TableName": "${t1}",
+     "Key": {
+      "pk": {
+       "S": "p1"
+      },
+      "sk": {
+       "S": "s1"
+      }
+     },
+     "Expected": {
+      "a": {
+       "Value": {
+        "S": "v1"
+       }
+      }
+     },
+     "ConditionExpression": "attribute_exists(pk)"
+    }
+   },
+   {
+    "op": "Query",
+    "params": {
+     "TableName": "${t1}",
+     "KeyConditions": {
+      "pk": {
+       "ComparisonOperator": "EQ",
+       "AttributeValueList": [
+        {
+         "S": "p1"
+        }
+       ]
+      }
+     },
+     "KeyConditionExpression": "pk = :p",
+     "ExpressionAttributeValues": {
+      ":p": {
+       "S": "p1"
+      }
+     }
+    }
+   },
+   {
+    "op": "Query",
+    "params": {
+     "TableName": "${t1}",
+     "KeyConditions": {
+      "pk": {
+       "ComparisonOperator": "EQ",
+       "AttributeValueList": [
+        {
+         "S": "p1"
+        }
+       ]
+      }
+     },
+     "FilterExpression": "a = :a",
+     "ExpressionAttributeValues": {
+      ":a": {
+       "S": "v1"
+      }
+     }
+    }
+   },
+   {
+    "op": "Query",
+    "params": {
+     "TableName": "${t1}",
+     "KeyConditionExpression": "pk = :p",
+     "ExpressionAttributeValues": {
+      ":p": {
+       "S": "p1"
+      }
+     },
+     "QueryFilter": {
+      "a": {
+       "ComparisonOperator": "EQ",
+       "AttributeValueList": [
+        {
+         "S": "v1"
+        }
+       ]
+      }
+     }
+    }
+   },
+   {
+    "op": "Scan",
+    "params": {
+     "TableName": "${t1}",
+     "ScanFilter": {
+      "a": {
+       "ComparisonOperator": "EQ",
+       "AttributeValueList": [
+        {
+         "S": "v1"
+        }
+       ]
+      }
+     },
+     "FilterExpression": "a = :a",
+     "ExpressionAttributeValues": {
+      ":a": {
+       "S": "v1"
+      }
+     }
+    }
+   },
+   {
+    "op": "Scan",
+    "params": {
+     "TableName": "${t1}",
+     "AttributesToGet": [
+      "a"
+     ],
+     "FilterExpression": "a = :a",
+     "ExpressionAttributeValues": {
+      ":a": {
+       "S": "v1"
+      }
+     }
+    }
+   }
+  ],
+  "service": "dynamodb"
+ },
+ {
+  "name": "provisioned_create_table_validation",
+  "resources": {
+   "t1": "table",
+   "t2": "table"
+  },
+  "steps": [
+   {
+    "op": "CreateTable",
+    "params": {
+     "TableName": "${t1}",
+     "BillingMode": "PROVISIONED",
+     "ProvisionedThroughput": {
+      "ReadCapacityUnits": 2,
+      "WriteCapacityUnits": 3
+     },
+     "AttributeDefinitions": [
+      {
+       "AttributeName": "pk",
+       "AttributeType": "S"
+      }
+     ],
+     "KeySchema": [
+      {
+       "AttributeName": "pk",
+       "KeyType": "HASH"
+      }
+     ]
+    }
+   },
+   {
+    "op": "DescribeTable",
+    "params": {
+     "TableName": "${t1}"
+    }
+   },
+   {
+    "op": "CreateTable",
+    "params": {
+     "TableName": "${t2}",
+     "BillingMode": "PROVISIONED",
+     "AttributeDefinitions": [
+      {
+       "AttributeName": "pk",
+       "AttributeType": "S"
+      }
+     ],
+     "KeySchema": [
+      {
+       "AttributeName": "pk",
+       "KeyType": "HASH"
+      }
+     ]
+    }
+   },
+   {
+    "op": "CreateTable",
+    "params": {
+     "TableName": "${t2}",
+     "AttributeDefinitions": [
+      {
+       "AttributeName": "pk",
+       "AttributeType": "S"
+      }
+     ],
+     "KeySchema": [
+      {
+       "AttributeName": "pk",
+       "KeyType": "HASH"
+      }
+     ]
+    }
+   },
+   {
+    "op": "CreateTable",
+    "params": {
+     "TableName": "${t2}",
+     "BillingMode": "PAY_PER_REQUEST",
+     "ProvisionedThroughput": {
+      "ReadCapacityUnits": 1,
+      "WriteCapacityUnits": 1
+     },
+     "AttributeDefinitions": [
+      {
+       "AttributeName": "pk",
+       "AttributeType": "S"
+      }
+     ],
+     "KeySchema": [
+      {
+       "AttributeName": "pk",
+       "KeyType": "HASH"
+      }
+     ]
+    }
+   },
+   {
+    "op": "CreateTable",
+    "params": {
+     "TableName": "${t2}",
+     "BillingMode": "PROVISIONED",
+     "ProvisionedThroughput": {
+      "ReadCapacityUnits": 0,
+      "WriteCapacityUnits": 1
+     },
+     "AttributeDefinitions": [
+      {
+       "AttributeName": "pk",
+       "AttributeType": "S"
+      }
+     ],
+     "KeySchema": [
+      {
+       "AttributeName": "pk",
+       "KeyType": "HASH"
+      }
+     ]
+    }
+   },
+   {
+    "op": "CreateTable",
+    "params": {
+     "TableName": "${t2}",
+     "BillingMode": "PROVISIONED",
+     "ProvisionedThroughput": {
+      "ReadCapacityUnits": 1,
+      "WriteCapacityUnits": 1
+     },
+     "AttributeDefinitions": [
+      {
+       "AttributeName": "pk",
+       "AttributeType": "S"
+      },
+      {
+       "AttributeName": "gk",
+       "AttributeType": "S"
+      }
+     ],
+     "KeySchema": [
+      {
+       "AttributeName": "pk",
+       "KeyType": "HASH"
+      }
+     ],
+     "GlobalSecondaryIndexes": [
+      {
+       "IndexName": "gsi_missing_tp",
+       "KeySchema": [
+        {
+         "AttributeName": "gk",
+         "KeyType": "HASH"
+        }
+       ],
+       "Projection": {
+        "ProjectionType": "ALL"
+       }
+      }
+     ]
+    }
+   },
+   {
+    "op": "CreateTable",
+    "params": {
+     "TableName": "${t2}",
+     "BillingMode": "PAY_PER_REQUEST",
+     "AttributeDefinitions": [
+      {
+       "AttributeName": "pk",
+       "AttributeType": "S"
+      },
+      {
+       "AttributeName": "gk",
+       "AttributeType": "S"
+      }
+     ],
+     "KeySchema": [
+      {
+       "AttributeName": "pk",
+       "KeyType": "HASH"
+      }
+     ],
+     "GlobalSecondaryIndexes": [
+      {
+       "IndexName": "gsi_bad_tp",
+       "KeySchema": [
+        {
+         "AttributeName": "gk",
+         "KeyType": "HASH"
+        }
+       ],
+       "Projection": {
+        "ProjectionType": "ALL"
+       },
+       "ProvisionedThroughput": {
+        "ReadCapacityUnits": 1,
+        "WriteCapacityUnits": 1
+       }
+      }
+     ]
+    }
+   },
+   {
+    "op": "CreateTable",
+    "params": {
+     "TableName": "${t1}",
+     "BillingMode": "PROVISIONED",
+     "ProvisionedThroughput": {
+      "ReadCapacityUnits": 1,
+      "WriteCapacityUnits": 1
+     },
+     "AttributeDefinitions": [
+      {
+       "AttributeName": "pk",
+       "AttributeType": "S"
+      }
+     ],
+     "KeySchema": [
+      {
+       "AttributeName": "pk",
+       "KeyType": "HASH"
+      }
+     ]
+    }
+   }
+  ],
+  "service": "dynamodb"
+ },
+ {
+  "name": "provisioned_describe_table_fields_and_updates",
+  "resources": {
+   "t1": "table"
+  },
+  "steps": [
+   {
+    "op": "CreateTable",
+    "params": {
+     "TableName": "${t1}",
+     "ProvisionedThroughput": {
+      "ReadCapacityUnits": 2,
+      "WriteCapacityUnits": 3
+     },
+     "AttributeDefinitions": [
+      {
+       "AttributeName": "pk",
+       "AttributeType": "S"
+      },
+      {
+       "AttributeName": "gk",
+       "AttributeType": "S"
+      }
+     ],
+     "KeySchema": [
+      {
+       "AttributeName": "pk",
+       "KeyType": "HASH"
+      }
+     ],
+     "GlobalSecondaryIndexes": [
+      {
+       "IndexName": "gsi_one",
+       "KeySchema": [
+        {
+         "AttributeName": "gk",
+         "KeyType": "HASH"
+        }
+       ],
+       "Projection": {
+        "ProjectionType": "ALL"
+       },
+       "ProvisionedThroughput": {
+        "ReadCapacityUnits": 1,
+        "WriteCapacityUnits": 2
+       }
+      }
+     ]
+    }
+   },
+   {
+    "op": "DescribeTable",
+    "params": {
+     "TableName": "${t1}"
+    }
+   },
+   {
+    "op": "UpdateTable",
+    "params": {
+     "TableName": "${t1}",
+     "ProvisionedThroughput": {
+      "ReadCapacityUnits": 4,
+      "WriteCapacityUnits": 3
+     }
+    }
+   },
+   {
+    "op": "DescribeTable",
+    "params": {
+     "TableName": "${t1}"
+    }
+   },
+   {
+    "op": "UpdateTable",
+    "params": {
+     "TableName": "${t1}",
+     "ProvisionedThroughput": {
+      "ReadCapacityUnits": 2,
+      "WriteCapacityUnits": 2
+     }
+    }
+   },
+   {
+    "op": "DescribeTable",
+    "params": {
+     "TableName": "${t1}"
+    }
+   }
+  ],
+  "service": "dynamodb"
+ },
+ {
+  "name": "provisioned_update_table_same_values_and_invalid",
+  "resources": {
+   "t1": "table"
+  },
+  "steps": [
+   {
+    "op": "CreateTable",
+    "params": {
+     "TableName": "${t1}",
+     "BillingMode": "PROVISIONED",
+     "ProvisionedThroughput": {
+      "ReadCapacityUnits": 2,
+      "WriteCapacityUnits": 2
+     },
+     "AttributeDefinitions": [
+      {
+       "AttributeName": "pk",
+       "AttributeType": "S"
+      }
+     ],
+     "KeySchema": [
+      {
+       "AttributeName": "pk",
+       "KeyType": "HASH"
+      }
+     ]
+    }
+   },
+   {
+    "op": "UpdateTable",
+    "params": {
+     "TableName": "${t1}",
+     "ProvisionedThroughput": {
+      "ReadCapacityUnits": 2,
+      "WriteCapacityUnits": 2
+     }
+    }
+   },
+   {
+    "op": "UpdateTable",
+    "params": {
+     "TableName": "${t1}",
+     "BillingMode": "PROVISIONED",
+     "ProvisionedThroughput": {
+      "ReadCapacityUnits": 2,
+      "WriteCapacityUnits": 2
+     }
+    }
+   },
+   {
+    "op": "UpdateTable",
+    "params": {
+     "TableName": "${t1}",
+     "BillingMode": "PROVISIONED"
+    }
+   },
+   {
+    "op": "UpdateTable",
+    "params": {
+     "TableName": "${t1}",
+     "ProvisionedThroughput": {
+      "ReadCapacityUnits": 0,
+      "WriteCapacityUnits": 2
+     }
+    }
+   },
+   {
+    "op": "UpdateTable",
+    "params": {
+     "TableName": "${t1}"
+    }
+   },
+   {
+    "op": "DescribeTable",
+    "params": {
+     "TableName": "${t1}"
+    }
+   }
+  ],
+  "service": "dynamodb"
+ },
+ {
+  "name": "provisioned_switch_to_pay_per_request",
+  "resources": {
+   "t1": "table"
+  },
+  "steps": [
+   {
+    "op": "CreateTable",
+    "params": {
+     "TableName": "${t1}",
+     "BillingMode": "PROVISIONED",
+     "ProvisionedThroughput": {
+      "ReadCapacityUnits": 3,
+      "WriteCapacityUnits": 4
+     },
+     "AttributeDefinitions": [
+      {
+       "AttributeName": "pk",
+       "AttributeType": "S"
+      },
+      {
+       "AttributeName": "sk",
+       "AttributeType": "S"
+      }
+     ],
+     "KeySchema": [
+      {
+       "AttributeName": "pk",
+       "KeyType": "HASH"
+      },
+      {
+       "AttributeName": "sk",
+       "KeyType": "RANGE"
+      }
+     ],
+     "GlobalSecondaryIndexes": [
+      {
+       "IndexName": "gsi_sk",
+       "KeySchema": [
+        {
+         "AttributeName": "sk",
+         "KeyType": "HASH"
+        }
+       ],
+       "Projection": {
+        "ProjectionType": "KEYS_ONLY"
+       },
+       "ProvisionedThroughput": {
+        "ReadCapacityUnits": 2,
+        "WriteCapacityUnits": 2
+       }
+      }
+     ]
+    }
+   },
+   {
+    "op": "DescribeTable",
+    "params": {
+     "TableName": "${t1}"
+    }
+   },
+   {
+    "op": "UpdateTable",
+    "params": {
+     "TableName": "${t1}",
+     "BillingMode": "PAY_PER_REQUEST",
+     "ProvisionedThroughput": {
+      "ReadCapacityUnits": 3,
+      "WriteCapacityUnits": 4
+     }
+    }
+   },
+   {
+    "op": "UpdateTable",
+    "params": {
+     "TableName": "${t1}",
+     "BillingMode": "PAY_PER_REQUEST"
+    }
+   },
+   {
+    "op": "DescribeTable",
+    "params": {
+     "TableName": "${t1}"
+    }
+   },
+   {
+    "op": "UpdateTable",
+    "params": {
+     "TableName": "${t1}",
+     "BillingMode": "PAY_PER_REQUEST"
+    }
+   },
+   {
+    "op": "UpdateTable",
+    "params": {
+     "TableName": "${t1}",
+     "ProvisionedThroughput": {
+      "ReadCapacityUnits": 2,
+      "WriteCapacityUnits": 2
+     }
+    }
+   }
+  ],
+  "service": "dynamodb"
+ }
+]

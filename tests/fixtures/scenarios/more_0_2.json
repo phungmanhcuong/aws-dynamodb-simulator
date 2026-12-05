@@ -1,0 +1,872 @@
+[
+ {
+  "name": "partiql_batches_updates_and_indexes",
+  "service": "dynamodb",
+  "resources": {
+   "t1": "table"
+  },
+  "steps": [
+   {
+    "op": "CreateTable",
+    "params": {
+     "TableName": "${t1}",
+     "BillingMode": "PAY_PER_REQUEST",
+     "AttributeDefinitions": [
+      {
+       "AttributeName": "pk",
+       "AttributeType": "S"
+      },
+      {
+       "AttributeName": "sk",
+       "AttributeType": "S"
+      },
+      {
+       "AttributeName": "g",
+       "AttributeType": "S"
+      }
+     ],
+     "KeySchema": [
+      {
+       "AttributeName": "pk",
+       "KeyType": "HASH"
+      },
+      {
+       "AttributeName": "sk",
+       "KeyType": "RANGE"
+      }
+     ],
+     "GlobalSecondaryIndexes": [
+      {
+       "IndexName": "by-g",
+       "KeySchema": [
+        {
+         "AttributeName": "g",
+         "KeyType": "HASH"
+        },
+        {
+         "AttributeName": "sk",
+         "KeyType": "RANGE"
+        }
+       ],
+       "Projection": {
+        "ProjectionType": "KEYS_ONLY"
+       }
+      }
+     ]
+    }
+   },
+   {
+    "op": "BatchExecuteStatement",
+    "params": {
+     "Statements": [
+      {
+       "Statement": "INSERT INTO \"${t1}\" VALUE {'pk': 'a', 'sk': '1', 'g': 'x', 'n': 1, 'tags': <<'t1'>>, 'l': [1]}"
+      },
+      {
+       "Statement": "INSERT INTO \"${t1}\" VALUE {'pk': 'a', 'sk': '2', 'g': 'x', 'n': 2}"
+      },
+      {
+       "Statement": "INSERT INTO \"${t1}\" VALUE {'pk': ?, 'sk': ?, 'g': ?}",
+       "Parameters": [
+        {
+         "S": "b"
+        },
+        {
+         "S": "1"
+        },
+        {
+         "S": "y"
+        }
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "op": "BatchExecuteStatement",
+    "params": {
+     "Statements": [
+      {
+       "Statement": "INSERT INTO \"${t1}\" VALUE {'pk': 'a', 'sk': '1'}"
+      },
+      {
+       "Statement": "INSERT INTO \"${t1}\" VALUE {'pk': 'c', 'sk': '1'}"
+      },
+      {
+       "Statement": "UPDATE \"${t1}\" SET n = 5 WHERE pk = 'zz' AND sk = '1'"
+      },
+      {
+       "Statement": "DELETE FROM \"${t1}\" WHERE pk = 'zz' AND sk = '9'"
+      },
+      {
+       "Statement": "INSERT INTO \"${t1}\" VALUE {'pk': 'd'}"
+      }
+     ]
+    }
+   },
+   {
+    "op": "BatchExecuteStatement",
+    "params": {
+     "Statements": [
+      {
+       "Statement": "SELECT * FROM \"${t1}\" WHERE pk = 'a' AND sk = '1'"
+      },
+      {
+       "Statement": "SELECT n FROM \"${t1}\" WHERE pk = 'a' AND sk = '2'"
+      },
+      {
+       "Statement": "SELECT * FROM \"${t1}\" WHERE pk = 'nope' AND sk = '1'"
+      },
+      {
+       "Statement": "SELECT * FROM \"${t1}\" WHERE pk = 'a'"
+      }
+     ]
+    }
+   },
+   {
+    "op": "BatchExecuteStatement",
+    "params": {
+     "Statements": [
+      {
+       "Statement": "UPDATE \"${t1}\" SET n = n + 10 WHERE pk = 'a' AND sk = '1' RETURNING ALL NEW *"
+      },
+      {
+       "Statement": "DELETE FROM \"${t1}\" WHERE pk = 'c' AND sk = '1' RETURNING ALL OLD *"
+      }
+     ]
+    }
+   },
+   {
+    "op": "BatchExecuteStatement",
+    "params": {
+     "Statements": [
+      {
+       "Statement": "INSERT INTO \"${t1}\" VALUE {'pk': 'many', 'sk': '0'}"
+      },
+      {
+       "Statement": "INSERT INTO \"${t1}\" VALUE {'pk': 'many', 'sk': '1'}"
+      },
+      {
+       "Statement": "INSERT INTO \"${t1}\" VALUE {'pk': 'many', 'sk': '2'}"
+      },
+      {
+       "Statement": "INSERT INTO \"${t1}\" VALUE {'pk': 'many', 'sk': '3'}"
+      },
+      {
+       "Statement": "INSERT INTO \"${t1}\" VALUE {'pk': 'many', 'sk': '4'}"
+      },
+      {
+       "Statement": "INSERT INTO \"${t1}\" VALUE {'pk': 'many', 'sk': '5'}"
+      },
+      {
+       "Statement": "INSERT INTO \"${t1}\" VALUE {'pk': 'many', 'sk': '6'}"
+      },
+      {
+       "Statement": "INSERT INTO \"${t1}\" VALUE {'pk': 'many', 'sk': '7'}"
+      },
+      {
+       "Statement": "INSERT INTO \"${t1}\" VALUE {'pk': 'many', 'sk': '8'}"
+      },
+      {
+       "Statement": "INSERT INTO \"${t1}\" VALUE {'pk': 'many', 'sk': '9'}"
+      },
+      {
+       "Statement": "INSERT INTO \"${t1}\" VALUE {'pk': 'many', 'sk': '10'}"
+      },
+      {
+       "Statement": "INSERT INTO \"${t1}\" VALUE {'pk': 'many', 'sk': '11'}"
+      },
+      {
+       "Statement": "INSERT INTO \"${t1}\" VALUE {'pk': 'many', 'sk': '12'}"
+      },
+      {
+       "Statement": "INSERT INTO \"${t1}\" VALUE {'pk': 'many', 'sk': '13'}"
+      },
+      {
+       "Statement": "INSERT INTO \"${t1}\" VALUE {'pk': 'many', 'sk': '14'}"
+      },
+      {
+       "Statement": "INSERT INTO \"${t1}\" VALUE {'pk': 'many', 'sk': '15'}"
+      },
+      {
+       "Statement": "INSERT INTO \"${t1}\" VALUE {'pk': 'many', 'sk': '16'}"
+      },
+      {
+       "Statement": "INSERT INTO \"${t1}\" VALUE {'pk': 'many', 'sk': '17'}"
+      },
+      {
+       "Statement": "INSERT INTO \"${t1}\" VALUE {'pk': 'many', 'sk': '18'}"
+      },
+      {
+       "Statement": "INSERT INTO \"${t1}\" VALUE {'pk': 'many', 'sk': '19'}"
+      },
+      {
+       "Statement": "INSERT INTO \"${t1}\" VALUE {'pk': 'many', 'sk': '20'}"
+      },
+      {
+       "Statement": "INSERT INTO \"${t1}\" VALUE {'pk': 'many', 'sk': '21'}"
+      },
+      {
+       "Statement": "INSERT INTO \"${t1}\" VALUE {'pk': 'many', 'sk': '22'}"
+      },
+      {
+       "Statement": "INSERT INTO \"${t1}\" VALUE {'pk': 'many', 'sk': '23'}"
+      },
+      {
+       "Statement": "INSERT INTO \"${t1}\" VALUE {'pk': 'many', 'sk': '24'}"
+      },
+      {
+       "Statement": "INSERT INTO \"${t1}\" VALUE {'pk': 'many', 'sk': '25'}"
+      }
+     ]
+    }
+   },
+   {
+    "op": "ExecuteStatement",
+    "params": {
+     "Statement": "SELECT * FROM \"${t1}\".\"by-g\" WHERE g = 'x'"
+    }
+   },
+   {
+    "op": "ExecuteStatement",
+    "params": {
+     "Statement": "SELECT * FROM \"${t1}\".\"by-g\" WHERE g = 'x' AND sk > '1'"
+    }
+   },
+   {
+    "op": "ExecuteStatement",
+    "params": {
+     "Statement": "SELECT * FROM \"${t1}\".\"nosuch\" WHERE g = 'x'"
+    }
+   },
+   {
+    "op": "ExecuteStatement",
+    "params": {
+     "Statement": "SELECT * FROM \"${t1}\" WHERE pk = 'a'",
+     "Limit": 1
+    }
+   },
+   {
+    "op": "ExecuteStatement",
+    "params": {
+     "Statement": "SELECT * FROM \"${t1}\" WHERE pk = 'a'",
+     "Limit": 1,
+     "NextToken": "${9.NextToken}"
+    }
+   },
+   {
+    "op": "ExecuteStatement",
+    "params": {
+     "Statement": "SELECT * FROM \"${t1}\" WHERE pk = 'a'",
+     "Limit": 2
+    }
+   },
+   {
+    "op": "ExecuteStatement",
+    "params": {
+     "Statement": "SELECT * FROM \"${t1}\" WHERE pk = 'a'",
+     "NextToken": "garbage"
+    }
+   },
+   {
+    "op": "ExecuteStatement",
+    "params": {
+     "Statement": "SELECT * FROM \"${t1}\" WHERE pk = 'a' AND tags IS NOT MISSING"
+    }
+   },
+   {
+    "op": "ExecuteStatement",
+    "params": {
+     "Statement": "SELECT * FROM \"${t1}\" WHERE pk = 'a' AND NOT n = 2"
+    }
+   },
+   {
+    "op": "ExecuteStatement",
+    "params": {
+     "Statement": "SELECT * FROM \"${t1}\" WHERE pk = 'a' AND (n = 2 OR n = 11)"
+    }
+   },
+   {
+    "op": "ExecuteStatement",
+    "params": {
+     "Statement": "SELECT * FROM \"${t1}\" WHERE pk = 'a' AND attribute_type(n, 'N')"
+    }
+   },
+   {
+    "op": "ExecuteStatement",
+    "params": {
+     "Statement": "SELECT * FROM \"${t1}\" WHERE pk = 'a' AND size(tags) = 1"
+    }
+   },
+   {
+    "op": "ExecuteStatement",
+    "params": {
+     "Statement": "SELECT * FROM \"${t1}\" WHERE pk = 'a' AND n IN [2, 3]"
+    }
+   },
+   {
+    "op": "ExecuteStatement",
+    "params": {
+     "Statement": "SELECT pk, l[0], tags FROM \"${t1}\" WHERE pk = 'a' AND sk = '1'"
+    }
+   },
+   {
+    "op": "ExecuteStatement",
+    "params": {
+     "Statement": "UPDATE \"${t1}\" SET tags = set_add(tags, <<'t2'>>) SET l = list_append(l, [2, 3]) WHERE pk = 'a' AND sk = '1' RETURNING MODIFIED NEW *"
+    }
+   },
+   {
+    "op": "ExecuteStatement",
+    "params": {
+     "Statement": "UPDATE \"${t1}\" SET tags = set_delete(tags, <<'t1'>>) WHERE pk = 'a' AND sk = '1' RETURNING ALL NEW *"
+    }
+   },
+   {
+    "op": "ExecuteStatement",
+    "params": {
+     "Statement": "UPDATE \"${t1}\" SET missing = missing + 1 WHERE pk = 'a' AND sk = '1'"
+    }
+   },
+   {
+    "op": "ExecuteStatement",
+    "params": {
+     "Statement": "UPDATE \"${t1}\" SET n = n - ? WHERE pk = ? AND sk = ?",
+     "Parameters": [
+      {
+       "N": "1"
+      },
+      {
+       "S": "a"
+      },
+      {
+       "S": "1"
+      }
+     ]
+    }
+   },
+   {
+    "op": "ExecuteStatement",
+    "params": {
+     "Statement": "UPDATE \"${t1}\" SET pk = 'z' WHERE pk = 'a' AND sk = '1'"
+    }
+   },
+   {
+    "op": "ExecuteStatement",
+    "params": {
+     "Statement": "UPDATE \"${t1}\" SET g = 5 WHERE pk = 'a' AND sk = '1'"
+    }
+   },
+   {
+    "op": "ExecuteStatement",
+    "params": {
+     "Statement": "UPDATE \"${t1}\" REMOVE n WHERE pk = 'a' AND sk = '2' RETURNING ALL OLD *"
+    }
+   },
+   {
+    "op": "ExecuteStatement",
+    "params": {
+     "Statement": "UPDATE \"${t1}\" SET n = 1 WHERE pk = 'a' AND sk = '1' AND n = 999",
+     "ReturnValuesOnConditionCheckFailure": "ALL_OLD"
+    }
+   },
+   {
+    "op": "ExecuteStatement",
+    "params": {
+     "Statement": "DELETE FROM \"${t1}\" WHERE pk = 'nope' AND sk = '1' RETURNING ALL OLD *"
+    }
+   },
+   {
+    "op": "ExecuteStatement",
+    "params": {
+     "Statement": "DELETE FROM \"${t1}\" WHERE pk = 'a' AND sk = '2' AND attribute_exists(n)"
+    }
+   },
+   {
+    "op": "ExecuteStatement",
+    "params": {
+     "Statement": "INSERT INTO \"${t1}\" VALUE {'pk': 1, 'sk': '1'}"
+    }
+   },
+   {
+    "op": "ExecuteStatement",
+    "params": {
+     "Statement": "INSERT INTO \"${t1}\" VALUE {'pk': 'e', 'sk': '1', 'empty': <<>>}"
+    }
+   },
+   {
+    "op": "ExecuteStatement",
+    "params": {
+     "Statement": "INSERT INTO \"${t1}\" VALUE {'pk': 'e', 'sk': '1', 'g': 7}"
+    }
+   },
+   {
+    "op": "ExecuteStatement",
+    "params": {
+     "Statement": "INSERT INTO \"${t1}\" VALUE {'pk': 'e', 'sk': '1'} RETURNING ALL NEW *"
+    }
+   },
+   {
+    "op": "ExecuteStatement",
+    "params": {
+     "Statement": "SELECT * FROM \"${t1}\" WHERE pk = 'a' ORDER BY n"
+    }
+   },
+   {
+    "op": "ExecuteStatement",
+    "params": {
+     "Statement": "SELECT * FROM \"${t1}\" WHERE pk = 'a' AND sk = '1'",
+     "ReturnConsumedCapacity": "TOTAL"
+    }
+   },
+   {
+    "op": "ExecuteTransaction",
+    "params": {
+     "TransactStatements": [
+      {
+       "Statement": "UPDATE \"${t1}\" SET n = 100 WHERE pk = 'a' AND sk = '1'"
+      },
+      {
+       "Statement": "DELETE FROM \"${t1}\" WHERE pk = 'b' AND sk = '1'"
+      },
+      {
+       "Statement": "EXISTS(SELECT * FROM \"${t1}\" WHERE pk = 'a' AND sk = '2')"
+      }
+     ],
+     "ClientRequestToken": "tok-1"
+    }
+   },
+   {
+    "op": "ExecuteTransaction",
+    "params": {
+     "TransactStatements": [
+      {
+       "Statement": "UPDATE \"${t1}\" SET n = 100 WHERE pk = 'a' AND sk = '1'"
+      },
+      {
+       "Statement": "DELETE FROM \"${t1}\" WHERE pk = 'b' AND sk = '1'"
+      },
+      {
+       "Statement": "EXISTS(SELECT * FROM \"${t1}\" WHERE pk = 'a' AND sk = '2')"
+      }
+     ],
+     "ClientRequestToken": "tok-1"
+    }
+   },
+   {
+    "op": "ExecuteTransaction",
+    "params": {
+     "TransactStatements": [
+      {
+       "Statement": "UPDATE \"${t1}\" SET n = 1 WHERE pk = 'a' AND sk = '1'"
+      }
+     ],
+     "ClientRequestToken": "tok-1"
+    }
+   },
+   {
+    "op": "ExecuteTransaction",
+    "params": {
+     "TransactStatements": [
+      {
+       "Statement": "UPDATE \"${t1}\" SET n = 1 WHERE pk = 'a' AND sk = '1'"
+      },
+      {
+       "Statement": "UPDATE \"${t1}\" SET n = 2 WHERE pk = 'a' AND sk = '1'"
+      }
+     ]
+    }
+   },
+   {
+    "op": "ExecuteTransaction",
+    "params": {
+     "TransactStatements": [
+      {
+       "Statement": "SELECT * FROM \"${t1}\" WHERE pk = 'a' AND sk = '1'"
+      },
+      {
+       "Statement": "UPDATE \"${t1}\" SET n = 2 WHERE pk = 'a' AND sk = '2'"
+      }
+     ]
+    }
+   },
+   {
+    "op": "ExecuteTransaction",
+    "params": {
+     "TransactStatements": [
+      {
+       "Statement": "SELECT * FROM \"${t1}\" WHERE pk = 'a'"
+      }
+     ]
+    }
+   },
+   {
+    "op": "Query",
+    "params": {
+     "TableName": "${t1}",
+     "KeyConditionExpression": "pk = :p",
+     "ExpressionAttributeValues": {
+      ":p": {
+       "S": "a"
+      }
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "return_values_on_failure_and_transaction_reasons",
+  "service": "dynamodb",
+  "resources": {
+   "t1": "table"
+  },
+  "steps": [
+   {
+    "op": "CreateTable",
+    "params": {
+     "TableName": "${t1}",
+     "BillingMode": "PAY_PER_REQUEST",
+     "AttributeDefinitions": [
+      {
+       "AttributeName": "pk",
+       "AttributeType": "S"
+      },
+      {
+       "AttributeName": "sk",
+       "AttributeType": "S"
+      }
+     ],
+     "KeySchema": [
+      {
+       "AttributeName": "pk",
+       "KeyType": "HASH"
+      },
+      {
+       "AttributeName": "sk",
+       "KeyType": "RANGE"
+      }
+     ]
+    }
+   },
+   {
+    "op": "PutItem",
+    "params": {
+     "TableName": "${t1}",
+     "Item": {
+      "pk": {
+       "S": "a"
+      },
+      "sk": {
+       "S": "1"
+      },
+      "v": {
+       "N": "1"
+      }
+     }
+    }
+   },
+   {
+    "op": "PutItem",
+    "params": {
+     "TableName": "${t1}",
+     "Item": {
+      "pk": {
+       "S": "a"
+      },
+      "sk": {
+       "S": "1"
+      },
+      "v": {
+       "N": "2"
+      }
+     },
+     "ConditionExpression": "attribute_not_exists(pk)",
+     "ReturnValuesOnConditionCheckFailure": "ALL_OLD"
+    }
+   },
+   {
+    "op": "UpdateItem",
+    "params": {
+     "TableName": "${t1}",
+     "Key": {
+      "pk": {
+       "S": "a"
+      },
+      "sk": {
+       "S": "1"
+      }
+     },
+     "UpdateExpression": "SET v = :n",
+     "ConditionExpression": "v = :o",
+     "ExpressionAttributeValues": {
+      ":n": {
+       "N": "5"
+      },
+      ":o": {
+       "N": "9"
+      }
+     },
+     "ReturnValuesOnConditionCheckFailure": "ALL_OLD"
+    }
+   },
+   {
+    "op": "DeleteItem",
+    "params": {
+     "TableName": "${t1}",
+     "Key": {
+      "pk": {
+       "S": "a"
+      },
+      "sk": {
+       "S": "1"
+      }
+     },
+     "ConditionExpression": "v > :o",
+     "ExpressionAttributeValues": {
+      ":o": {
+       "N": "9"
+      }
+     },
+     "ReturnValuesOnConditionCheckFailure": "ALL_OLD"
+    }
+   },
+   {
+    "op": "DeleteItem",
+    "params": {
+     "TableName": "${t1}",
+     "Key": {
+      "pk": {
+       "S": "a"
+      },
+      "sk": {
+       "S": "9"
+      }
+     },
+     "ConditionExpression": "attribute_exists(pk)",
+     "ReturnValuesOnConditionCheckFailure": "ALL_OLD"
+    }
+   },
+   {
+    "op": "TransactWriteItems",
+    "params": {
+     "TransactItems": [
+      {
+       "ConditionCheck": {
+        "TableName": "${t1}",
+        "Key": {
+         "pk": {
+          "S": "a"
+         },
+         "sk": {
+          "S": "1"
+         }
+        },
+        "ConditionExpression": "v = :o",
+        "ExpressionAttributeValues": {
+         ":o": {
+          "N": "9"
+         }
+        },
+        "ReturnValuesOnConditionCheckFailure": "ALL_OLD"
+       }
+      },
+      {
+       "Put": {
+        "TableName": "${t1}",
+        "Item": {
+         "pk": {
+          "S": "b"
+         },
+         "sk": {
+          "S": "1"
+         }
+        }
+       }
+      },
+      {
+       "Update": {
+        "TableName": "${t1}",
+        "Key": {
+         "pk": {
+          "S": "a"
+         },
+         "sk": {
+          "S": "9"
+         }
+        },
+        "UpdateExpression": "SET v = :o",
+        "ConditionExpression": "attribute_exists(pk)",
+        "ExpressionAttributeValues": {
+         ":o": {
+          "N": "1"
+         }
+        },
+        "ReturnValuesOnConditionCheckFailure": "ALL_OLD"
+       }
+      },
+      {
+       "Delete": {
+        "TableName": "${t1}",
+        "Key": {
+         "pk": {
+          "S": "a"
+         },
+         "sk": {
+          "S": "1"
+         }
+        },
+        "ConditionExpression": "v = :o",
+        "ExpressionAttributeValues": {
+         ":o": {
+          "N": "9"
+         }
+        }
+       }
+      }
+     ]
+    }
+   },
+   {
+    "op": "TransactWriteItems",
+    "params": {
+     "TransactItems": [
+      {
+       "Put": {
+        "TableName": "${t1}",
+        "Item": {
+         "pk": {
+          "S": "c"
+         },
+         "sk": {
+          "S": "1"
+         }
+        }
+       }
+      }
+     ],
+     "ClientRequestToken": "t-1",
+     "ReturnConsumedCapacity": "TOTAL"
+    }
+   },
+   {
+    "op": "TransactWriteItems",
+    "params": {
+     "TransactItems": [
+      {
+       "Put": {
+        "TableName": "${t1}",
+        "Item": {
+         "pk": {
+          "S": "c"
+         },
+         "sk": {
+          "S": "1"
+         }
+        }
+       }
+      }
+     ],
+     "ClientRequestToken": "t-1",
+     "ReturnConsumedCapacity": "TOTAL"
+    }
+   },
+   {
+    "op": "TransactWriteItems",
+    "params": {
+     "TransactItems": [
+      {
+       "Put": {
+        "TableName": "${t1}",
+        "Item": {
+         "pk": {
+          "S": "c"
+         },
+         "sk": {
+          "S": "2"
+         }
+        }
+       }
+      }
+     ],
+     "ClientRequestToken": "t-1"
+    }
+   },
+   {
+    "op": "PutItem",
+    "params": {
+     "TableName": "${t1}",
+     "Item": {
+      "pk": {
+       "S": "lsi"
+      },
+      "sk": {
+       "S": "1"
+      }
+     },
+     "ReturnItemCollectionMetrics": "SIZE"
+    }
+   },
+   {
+    "op": "Query",
+    "params": {
+     "TableName": "${t1}",
+     "KeyConditionExpression": "pk = :p",
+     "ExpressionAttributeValues": {
+      ":p": {
+       "S": "c"
+      }
+     },
+     "Select": "COUNT"
+    }
+   },
+   {
+    "op": "GetItem",
+    "params": {
+     "TableName": "${0.TableDescription.TableArn}",
+     "Key": {
+      "pk": {
+       "S": "a"
+      },
+      "sk": {
+       "S": "1"
+      }
+     }
+    }
+   },
+   {
+    "op": "PutItem",
+    "params": {
+     "TableName": "${0.TableDescription.TableArn}",
+     "Item": {
+      "pk": {
+       "S": "arn"
+      },
+      "sk": {
+       "S": "1"
+      }
+     },
+     "ReturnConsumedCapacity": "TOTAL"
+    }
+   },
+   {
+    "op": "Query",
+    "params": {
+     "TableName": "${0.TableDescription.TableArn}",
+     "KeyConditionExpression": "pk = :p",
+     "ExpressionAttributeValues": {
+      ":p": {
+       "S": "arn"
+      }
+     },
+     "ReturnConsumedCapacity": "TOTAL"
+    }
+   },
+   {
+    "op": "DescribeTable",
+    "params": {
+     "TableName": "${0.TableDescription.TableArn}"
+    }
+   }
+  ]
+ }
+]
