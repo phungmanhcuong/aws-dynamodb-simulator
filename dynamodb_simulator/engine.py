@@ -65,6 +65,7 @@ class Table:
     indexes: dict = field(default_factory=dict)
     items: dict = field(default_factory=dict)       # key tuple -> item
     ttl: Optional[str] = None
+    ttl_changed: bool = False
 
     @property
     def hash_name(self) -> str:
@@ -84,6 +85,7 @@ class Table:
 class Engine:
     def __init__(self, clock=None):
         self.tables: dict = {}
+        self.tokens: dict = {}        # ClientRequestToken -> the request it was used with
         self.clock = clock or (lambda: datetime.datetime.now(datetime.timezone.utc))
 
     def call(self, operation: str, params: dict, request: dict) -> dict:
@@ -140,12 +142,51 @@ class Engine:
 
     def op_CreateTable(self, p):
         name = p["TableName"]
-        if name in self.tables:
-            raise DynamoError("ResourceInUseException", f"Table already exists: {name}")
         if p.get("BillingMode") != "PAY_PER_REQUEST":
             raise NotSimulated("CreateTable with provisioned capacity (only BillingMode=PAY_PER_REQUEST)")
-        attrs = {a["AttributeName"]: a["AttributeType"] for a in p["AttributeDefinitions"]}
         schema = [(k["AttributeName"], k["KeyType"]) for k in p["KeySchema"]]
+        if len(schema) > 2:
+            shown = ", ".join(f"KeySchemaElement(attributeName={n}, keyType={k})" for n, k in schema)
+            raise invalid(f"{PREFIX}Value '[{shown}]' at 'keySchema' failed to satisfy constraint: Member must have "
+                          "length less than or equal to 2")
+        if schema[0][1] != "HASH":
+            raise invalid("Invalid KeySchema: The first KeySchemaElement is not a HASH key type")
+        if len(schema) > 1 and schema[1][1] != "RANGE":
+            raise invalid("Invalid KeySchema: The second KeySchemaElement is not a RANGE key type")
+        attrs = {}
+        for a in p["AttributeDefinitions"]:
+            if a["AttributeName"] in attrs:
+                raise invalid(f"Attribute Name is duplicated: {a['AttributeName']}")
+            attrs[a["AttributeName"]] = a["AttributeType"]
+        if any(n not in attrs for n, _ in schema):
+            raise invalid("Invalid KeySchema: Some index key attribute have no definition")
+        bad = "One or more parameter values were invalid: "
+        seen_names = set()
+        for is_global, key in ((False, "LocalSecondaryIndexes"), (True, "GlobalSecondaryIndexes")):
+            for ix in p.get(key) or []:
+                iname = ix["IndexName"]
+                ischema = [(k["AttributeName"], k["KeyType"]) for k in ix["KeySchema"]]
+                if not is_global:
+                    if len(schema) < 2:
+                        raise invalid(bad + "Table KeySchema does not have a range key, which is required when "
+                                            "specifying a LocalSecondaryIndex")
+                    if len(ischema) < 2:
+                        raise invalid(bad + f"Index KeySchema does not have a range key for index: {iname}")
+                    if ischema[0][0] != schema[0][0]:
+                        raise invalid(bad + "Index KeySchema does not have the same leading hash key as table KeySchema "
+                                            f"for index: {iname}. index hash key: {ischema[0][0]}, table hash key: "
+                                            f"{schema[0][0]}")
+                kind = (ix.get("Projection") or {}).get("ProjectionType", "ALL")
+                extra = (ix.get("Projection") or {}).get("NonKeyAttributes")
+                if kind == "INCLUDE" and not extra:
+                    raise invalid(bad + "ProjectionType is INCLUDE, but NonKeyAttributes is not specified")
+                if kind != "INCLUDE" and extra is not None:
+                    raise invalid(bad + f"ProjectionType is {kind}, but NonKeyAttributes is specified")
+                if iname in seen_names:
+                    raise invalid(bad + f"Duplicate index name: {iname}")
+                seen_names.add(iname)
+        if name in self.tables:
+            raise DynamoError("ResourceInUseException", f"Table already exists: {name}")
         t = Table(name, self.region, attrs, schema, self.clock(), str(uuid.uuid4()))
         used = {n for n, _ in schema}
         for is_global, key in ((True, "GlobalSecondaryIndexes"), (False, "LocalSecondaryIndexes")):
@@ -178,27 +219,30 @@ class Engine:
         if start:
             names = [n for n in names if n > start]
         limit = p.get("Limit", 100)
+        if limit > 100:
+            raise invalid(f"{PREFIX}Value '{limit}' at 'limit' failed to satisfy constraint: Member must have value less "
+                          "than or equal to 100")
         result = {"TableNames": names[:limit]}
         if len(names) > limit:
             result["LastEvaluatedTableName"] = names[limit - 1]
         return result
 
     def op_DescribeTimeToLive(self, p):
-        t = self._table(p["TableName"])
+        t = self._table(p["TableName"], describe=True)
         d = {"TimeToLiveStatus": "ENABLED", "AttributeName": t.ttl} if t.ttl else {"TimeToLiveStatus": "DISABLED"}
         return {"TimeToLiveDescription": d}
 
     def op_UpdateTimeToLive(self, p):
-        t = self._table(p["TableName"])
+        t = self._table(p["TableName"], describe=True)
         spec = p["TimeToLiveSpecification"]
-        if spec["Enabled"]:
-            if t.ttl:
-                raise invalid("TimeToLive is already enabled")
-            t.ttl = spec["AttributeName"]
-        else:
-            if not t.ttl:
-                raise invalid("TimeToLive is already disabled")
-            t.ttl = None
+        if spec["Enabled"] and t.ttl:
+            raise invalid("TimeToLive is already enabled")
+        if not spec["Enabled"] and not t.ttl:
+            raise invalid("TimeToLive is already disabled")
+        if t.ttl_changed:           # real DynamoDB allows one change, then refuses for up to an hour
+            raise invalid("Time to live has been modified multiple times within a fixed interval")
+        t.ttl = spec["AttributeName"] if spec["Enabled"] else None
+        t.ttl_changed = True
         return {"TimeToLiveSpecification": {"Enabled": spec["Enabled"], "AttributeName": spec["AttributeName"]}}
 
     # ------------------------------------------------------------------------------------------- expressions
@@ -253,7 +297,7 @@ class Engine:
             cleaned[n] = v
         return cleaned
 
-    def _check_item(self, t: Table, item: dict) -> dict:
+    def _check_item(self, t: Table, item: dict, updating: bool = False) -> dict:
         try:
             cleaned = {k: clean(v) for k, v in item.items()}
         except ValidationError as e:
@@ -273,6 +317,14 @@ class Engine:
                 if n in cleaned and type_of(cleaned[n]) != t.attrs[n]:
                     raise invalid(f"One or more parameter values were invalid: Type mismatch for Index Key {n} "
                                   f"Expected: {t.attrs[n]} Actual: {type_of(cleaned[n])} IndexName: {ix.name}")
+                if n in cleaned and n not in t.key_names() and t.attrs[n] in ("S", "B") and len(cleaned[n][t.attrs[n]]) == 0:
+                    if updating:
+                        raise invalid("One or more parameter values are not valid. The update expression attempted to "
+                                      "update a secondary index key to a value that is not supported. The AttributeValue "
+                                      "for a key attribute cannot contain an empty string value.")
+                    raise invalid("One or more parameter values are not valid. A value specified for a secondary index "
+                                  "key is not supported. The AttributeValue for a key attribute cannot contain an empty "
+                                  f"string value. IndexName: {ix.name}, IndexKey: {n}")
         if item_bytes(cleaned) > 400 * 1024:
             raise invalid("Item size has exceeded the maximum allowed size")
         return cleaned
@@ -507,7 +559,7 @@ class Engine:
             extra = {"Item": self._show(old)} if p.get("ReturnValuesOnConditionCheckFailure") == "ALL_OLD" and old else {}
             raise DynamoError("ConditionalCheckFailedException", "The conditional request failed", **extra)
         new, touched = self._apply_update(t, old if old is not None else dict(key), actions)
-        new = self._check_item(t, new)
+        new = self._check_item(t, new, updating=True)
         t.items[k] = new
         rv = p.get("ReturnValues") or "NONE"
         result = {}
@@ -534,7 +586,7 @@ class Engine:
 
     def _shape(self, t: Table, ix: Optional[Index], item: dict, select: str, paths) -> dict:
         """An item as an index returns it (its projected attributes), then the request's projection."""
-        if ix is not None and select != "ALL_ATTRIBUTES":
+        if ix is not None and select != "ALL_ATTRIBUTES" and (ix.is_global or paths is None):
             kind = ix.projection.get("ProjectionType", "ALL")
             if kind != "ALL":
                 keep = set(t.key_names()) | {n for n, _ in ix.schema}
@@ -557,7 +609,7 @@ class Engine:
         names = t.key_names() + ([n for n, _ in ix.schema] if ix is not None else [])
         return {n: out(item[n]) for n in dict.fromkeys(names)}
 
-    def _page(self, t, ix, rows, p, ctx, select, paths, filter_tree, scan: bool) -> dict:
+    def _page(self, t, ix, rows, p, ctx, select, paths, filter_tree, scan: bool, hash_value=None) -> dict:
         limit = p.get("Limit")
         start = p.get("ExclusiveStartKey")
         if start is not None:
@@ -567,6 +619,8 @@ class Engine:
             start = {n: clean(v) for n, v in start.items()}
             if any(type_of(start[n]) != t.attrs[n] for n in names):
                 raise invalid("The provided starting key is invalid")
+            if hash_value is not None and compare(start[(ix.schema if ix is not None else t.schema)[0][0]], hash_value) != 0:
+                raise invalid("The provided starting key is outside query boundaries based on provided conditions")
             ids = [self._last_key(t, ix, r) for r in rows]
             shown = {n: out(v) for n, v in start.items()}
             if shown in ids:
@@ -593,7 +647,10 @@ class Engine:
         if select != "COUNT":
             result["Items"] = [self._shape(t, ix, r, select, paths) for r in items]
         result.update(Count=len(items), ScannedCount=scanned)
-        if last is not None and scanned < len(rows):      # real: no key when the page ends exactly at the last item
+        # A page that ends exactly at the last item: real DynamoDB returned no key for a plain query on a table or a
+        # global index, and a key when a filter was given or the index was local (4 recorded cases; a fitted rule).
+        peeks = filter_tree is None and (ix is None or ix.is_global)
+        if last is not None and (scanned < len(rows) or (limit is not None and scanned >= limit and not peeks)):
             result["LastEvaluatedKey"] = self._last_key(t, ix, last)
         units = max(0.5, -(-size // 4096) * (1.0 if p.get("ConsistentRead") else 0.5))
         result.update(self._capacity(p, t.name, units))
@@ -601,16 +658,21 @@ class Engine:
 
     def _select(self, t, ix, p, op: str) -> tuple:
         if p.get("AttributesToGet") and p.get("ProjectionExpression"):
+            used = [k for k in ("ProjectionExpression", "FilterExpression", "KeyConditionExpression") if p.get(k)]
             raise invalid("Can not use both expression and non-expression parameters in the same request: Non-expression "
-                          "parameters: {AttributesToGet} Expression parameters: {ProjectionExpression}")
+                          "parameters: {AttributesToGet} Expression parameters: {" + ", ".join(used) + "}")
         select = p.get("Select")
+        if select == "ALL_PROJECTED_ATTRIBUTES" and ix is None:
+            raise invalid(PREFIX + "ALL_PROJECTED_ATTRIBUTES can be used only when Querying using an IndexName")
         projecting = bool(p.get("ProjectionExpression") or p.get("AttributesToGet"))
         if select == "SPECIFIC_ATTRIBUTES" and not projecting:
             raise invalid(PREFIX + "Must specify the AttributesToGet or ProjectionExpression when choosing to get "
                                    "SPECIFIC_ATTRIBUTES")
         if projecting and select not in (None, "SPECIFIC_ATTRIBUTES"):
-            raise invalid("Cannot specify the AttributesToGet when choosing to get " + select if p.get("AttributesToGet")
-                          else "Cannot specify the ProjectionExpression when choosing to get " + select)
+            what = "only the Count" if select == "COUNT" else select
+            raise invalid(PREFIX + ("Cannot specify the AttributesToGet when choosing to get " + what
+                                    if p.get("AttributesToGet")
+                                    else "Cannot specify the ProjectionExpression when choosing to get " + what))
         if ix is not None and ix.is_global:
             if select == "ALL_ATTRIBUTES" and ix.projection.get("ProjectionType") != "ALL":
                 raise invalid("One or more parameter values were invalid: Select type ALL_ATTRIBUTES is not supported "
@@ -647,6 +709,14 @@ class Engine:
                 parts.append(node)
 
         flatten(tree)
+        bad_op = "Invalid KeyConditionExpression: Invalid operator used in KeyConditionExpression"
+        for part in parts:
+            if part[0] in ("or", "not") or (part[0] == "cmp" and part[1] == "<>") or \
+                    (part[0] == "call" and part[1] != "begins_with") or part[0] == "in":
+                raise invalid(bad_op)
+        named = [n for part in parts for n in [k for k in dict(schema) if self._on(part, k)]]
+        if len(named) != len(set(named)):
+            raise invalid("Invalid KeyConditionExpression: KeyConditionExpressions must only contain one condition per key")
         hash_value, range_cond = None, None
         for part in parts:
             if part[0] == "cmp" and part[2][0] == "path" and part[2][1] == [hash_name]:
@@ -670,6 +740,34 @@ class Engine:
             raise invalid("Query key condition not supported")
         if type_of(hash_value) != t.attrs[hash_name]:
             raise invalid("One or more parameter values were invalid: Condition parameter type does not match schema type")
+        if range_cond is not None:
+            operands = [expr.resolve(x, {}) for x in (range_cond[3:4] if range_cond[0] == "cmp" else
+                                                      range_cond[2:4] if range_cond[0] == "between" else range_cond[2][1:])]
+            if range_cond[0] == "call" and type_of(operands[0]) not in ("S", "B"):
+                raise invalid("Invalid KeyConditionExpression: Incorrect operand type for operator or function; operator "
+                              f"or function: begins_with, operand type: {type_of(operands[0])}")
+            if any(type_of(v) != t.attrs[range_name] for v in operands):
+                raise invalid("One or more parameter values were invalid: Condition parameter type does not match schema "
+                              "type")
+            if range_cond[0] == "between" and compare(operands[0], operands[1]) > 0:
+                def text(v):
+                    kind = type_of(v)
+                    return "{" + kind + ":" + str(out(v)[kind]) + "}"
+                raise invalid("Invalid KeyConditionExpression: The BETWEEN operator requires upper bound to be greater "
+                              f"than or equal to lower bound; lower bound operand: AttributeValue: {text(operands[0])}, "
+                              f"upper bound operand: AttributeValue: {text(operands[1])}")
+        if ix is not None:
+            kind = ix.projection.get("ProjectionType", "ALL")
+            held = set(t.key_names()) | {n for n, _ in ix.schema} | set(ix.projection.get("NonKeyAttributes") or [])
+            if kind != "ALL":
+                lost = sorted({path[0] for path in (paths or [])} - held)
+                if lost and ix.is_global and p.get("ProjectionExpression"):
+                    raise invalid("One or more parameter values were invalid: Global secondary index "
+                                  f"{ix.name} does not project [{', '.join(lost)}]")
+                lost = sorted({path[0] for path in expr.paths_in(filter_tree)} - held) if filter_tree is not None else []
+                if lost:
+                    raise invalid(f"One or more parameter values were invalid: Secondary index {ix.name} does not "
+                                  f"project one or more filter attributes: [{', '.join(lost)}]")
         if filter_tree is not None:
             keys = [n for n, _ in schema]
             for path in expr.paths_in(filter_tree):
@@ -683,7 +781,7 @@ class Engine:
         rows.sort(key=lambda r: ((order_key(r[range_name]),) if range_name else ()) + tuple(order_key(r[n]) for n in tie))
         if p.get("ScanIndexForward") is False:
             rows.reverse()
-        return self._page(t, ix, rows, p, ctx, select, paths, filter_tree, scan=False)
+        return self._page(t, ix, rows, p, ctx, select, paths, filter_tree, scan=False, hash_value=hash_value)
 
     @staticmethod
     def _on(part, name: str) -> bool:
@@ -725,6 +823,8 @@ class Engine:
     # ------------------------------------------------------------------------------------------- batches
     def op_BatchWriteItem(self, p):
         total = sum(len(v) for v in p["RequestItems"].values())
+        if total > 25 and all(len(v) <= 25 for v in p["RequestItems"].values()):
+            raise invalid("Too many items requested for the BatchWriteItem call")
         if total > 25:
             raise invalid(PREFIX + "Value at 'requestItems' failed to satisfy constraint: Map value must satisfy "
                           "constraint: [Member must have length less than or equal to 25, Member must have length "
@@ -758,6 +858,9 @@ class Engine:
                           "than or equal to 100")
         for name, spec in p["RequestItems"].items():
             t = self._table(name)
+            if spec.get("AttributesToGet") and spec.get("ProjectionExpression"):
+                raise invalid("Can not use both expression and non-expression parameters in the same request: "
+                              "Non-expression parameters: {AttributesToGet} Expression parameters: {ProjectionExpression}")
             ctx = self._Ctx(spec, "BatchGetItem", ("ProjectionExpression",))
             paths = ctx.parse(spec["ProjectionExpression"], "ProjectionExpression", "projection") \
                 if spec.get("ProjectionExpression") else None
@@ -774,12 +877,31 @@ class Engine:
         return {"Responses": responses, "UnprocessedKeys": {}}
 
     def op_TransactWriteItems(self, p):
+        token = p.get("ClientRequestToken")
+        if token is not None:
+            if len(token) > 36:
+                raise invalid(PREFIX + "Value at 'ClientRequestToken' failed to satisfy constraint: Member must have "
+                                       "length less than or equal to 36")
+            body = repr(p["TransactItems"])
+            if token in self.tokens:        # the same request again within ten minutes changes nothing
+                if self.tokens[token] != body:
+                    raise DynamoError("IdempotentParameterMismatchException", "Specified idempotent token was used with "
+                                      "different request parameters within the idempotency window")
+                return {}
         plan, seen, reasons = [], set(), []
         for entry in p["TransactItems"]:
             (kind, a), = entry.items()
             t = self._table(a["TableName"])
             if kind == "Put":
-                item = self._check_item(t, a["Item"])
+                try:
+                    item = self._check_item(t, a["Item"])
+                except DynamoError as e:
+                    if "Index Key" not in e.message:
+                        raise
+                    item = e                # an item an index cannot take cancels the transaction, see below
+                    key = ("invalid", len(plan))
+                    plan.append((kind, a, t, key, item))
+                    continue
                 key = t.key_of(item)
             else:
                 item = None
@@ -792,6 +914,9 @@ class Engine:
         for kind, a, t, key, item in plan:
             ctx = self._Ctx(a, "Transact", ("ConditionExpression", "UpdateExpression"))
             old = t.items.get(key)
+            if isinstance(item, DynamoError):
+                reasons.append("ValidationError")
+                continue
             try:
                 if kind == "Update":
                     actions = ctx.parse(a["UpdateExpression"], "UpdateExpression", "update")
@@ -799,14 +924,18 @@ class Engine:
                 ctx.finish()
                 if kind == "Update":
                     base = old if old is not None else {n: clean(v) for n, v in a["Key"].items()}
-                    item = self._check_item(t, self._apply_update(t, base, actions)[0])
+                    try:
+                        item = self._check_item(t, self._apply_update(t, base, actions)[0], updating=True)
+                    except (DynamoError, ValidationError):
+                        reasons.append("ValidationError")       # the update does not fit the stored item
+                        continue
                 reasons.append("None")
                 staged.append((kind, t, key, item))
             except DynamoError as e:
                 if e.code != "ConditionalCheckFailedException":
                     raise
                 reasons.append("ConditionalCheckFailed")
-        if "ConditionalCheckFailed" in reasons:
+        if any(r != "None" for r in reasons):
             raise DynamoError("TransactionCanceledException", "Transaction cancelled, please refer cancellation reasons "
                               f"for specific reasons [{', '.join(reasons)}]",
                               CancellationReasons=[{"Code": r} for r in reasons])
@@ -815,13 +944,18 @@ class Engine:
                 t.items[key] = item
             elif kind == "Delete":
                 t.items.pop(key, None)
+        if token is not None:
+            self.tokens[token] = body
         return {}
 
     def op_TransactGetItems(self, p):
-        rows = []
+        rows, seen = [], set()
         for entry in p["TransactItems"]:
             a = entry["Get"]
             t = self._table(a["TableName"])
+            if (t.name, repr(a["Key"])) in seen:
+                raise invalid("Transaction request cannot include multiple operations on one item")
+            seen.add((t.name, repr(a["Key"])))
             ctx = self._Ctx(a, "TransactGetItems", ("ProjectionExpression",))
             paths = ctx.parse(a["ProjectionExpression"], "ProjectionExpression", "projection") \
                 if a.get("ProjectionExpression") else None

@@ -1,0 +1,8328 @@
+[
+ {
+  "name": "query_sort_key_operators_string",
+  "service": "dynamodb",
+  "steps": [
+   {
+    "op": "CreateTable",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "TableDescription": {
+      "AttributeDefinitions": [
+       {
+        "AttributeName": "pk",
+        "AttributeType": "S"
+       },
+       {
+        "AttributeName": "sk",
+        "AttributeType": "S"
+       }
+      ],
+      "TableName": "${t1}",
+      "KeySchema": [
+       {
+        "AttributeName": "pk",
+        "KeyType": "HASH"
+       },
+       {
+        "AttributeName": "sk",
+        "KeyType": "RANGE"
+       }
+      ],
+      "TableStatus": "CREATING",
+      "CreationDateTime": "<date>",
+      "ProvisionedThroughput": {
+       "NumberOfDecreasesToday": 0,
+       "ReadCapacityUnits": 0,
+       "WriteCapacityUnits": 0
+      },
+      "TableSizeBytes": 0,
+      "ItemCount": 0,
+      "TableArn": "arn:aws:dynamodb:ap-southeast-1:<account>:table/${t1}",
+      "TableId": "<TableId#1>",
+      "BillingModeSummary": {
+       "BillingMode": "PAY_PER_REQUEST"
+      },
+      "DeletionProtectionEnabled": false
+     }
+    }
+   },
+   {
+    "op": "PutItem",
+    "ok": true,
+    "status": 200,
+    "response": {}
+   },
+   {
+    "op": "PutItem",
+    "ok": true,
+    "status": 200,
+    "response": {}
+   },
+   {
+    "op": "PutItem",
+    "ok": true,
+    "status": 200,
+    "response": {}
+   },
+   {
+    "op": "PutItem",
+    "ok": true,
+    "status": 200,
+    "response": {}
+   },
+   {
+    "op": "PutItem",
+    "ok": true,
+    "status": 200,
+    "response": {}
+   },
+   {
+    "op": "PutItem",
+    "ok": true,
+    "status": 200,
+    "response": {}
+   },
+   {
+    "op": "Query",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Items": [
+      {
+       "pk": {
+        "S": "p"
+       },
+       "sk": {
+        "S": "aa"
+       }
+      }
+     ],
+     "Count": 1,
+     "ScannedCount": 1
+    }
+   },
+   {
+    "op": "Query",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Items": [
+      {
+       "pk": {
+        "S": "p"
+       },
+       "sk": {
+        "S": "a"
+       }
+      },
+      {
+       "pk": {
+        "S": "p"
+       },
+       "sk": {
+        "S": "aa"
+       }
+      }
+     ],
+     "Count": 2,
+     "ScannedCount": 2
+    }
+   },
+   {
+    "op": "Query",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Items": [
+      {
+       "pk": {
+        "S": "p"
+       },
+       "sk": {
+        "S": "a"
+       }
+      },
+      {
+       "pk": {
+        "S": "p"
+       },
+       "sk": {
+        "S": "aa"
+       }
+      },
+      {
+       "pk": {
+        "S": "p"
+       },
+       "sk": {
+        "S": "ab"
+       }
+      }
+     ],
+     "Count": 3,
+     "ScannedCount": 3
+    }
+   },
+   {
+    "op": "Query",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Items": [
+      {
+       "pk": {
+        "S": "p"
+       },
+       "sk": {
+        "S": "b"
+       }
+      },
+      {
+       "pk": {
+        "S": "p"
+       },
+       "sk": {
+        "S": "c"
+       }
+      }
+     ],
+     "Count": 2,
+     "ScannedCount": 2
+    }
+   },
+   {
+    "op": "Query",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Items": [
+      {
+       "pk": {
+        "S": "p"
+       },
+       "sk": {
+        "S": "ab"
+       }
+      },
+      {
+       "pk": {
+        "S": "p"
+       },
+       "sk": {
+        "S": "b"
+       }
+      },
+      {
+       "pk": {
+        "S": "p"
+       },
+       "sk": {
+        "S": "c"
+       }
+      }
+     ],
+     "Count": 3,
+     "ScannedCount": 3
+    }
+   },
+   {
+    "op": "Query",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Items": [
+      {
+       "pk": {
+        "S": "p"
+       },
+       "sk": {
+        "S": "aa"
+       }
+      },
+      {
+       "pk": {
+        "S": "p"
+       },
+       "sk": {
+        "S": "ab"
+       }
+      },
+      {
+       "pk": {
+        "S": "p"
+       },
+       "sk": {
+        "S": "b"
+       }
+      }
+     ],
+     "Count": 3,
+     "ScannedCount": 3
+    }
+   },
+   {
+    "op": "Query",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Items": [
+      {
+       "pk": {
+        "S": "p"
+       },
+       "sk": {
+        "S": "ab"
+       }
+      }
+     ],
+     "Count": 1,
+     "ScannedCount": 1
+    }
+   },
+   {
+    "op": "Query",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Items": [
+      {
+       "pk": {
+        "S": "p"
+       },
+       "sk": {
+        "S": "a"
+       }
+      },
+      {
+       "pk": {
+        "S": "p"
+       },
+       "sk": {
+        "S": "aa"
+       }
+      },
+      {
+       "pk": {
+        "S": "p"
+       },
+       "sk": {
+        "S": "ab"
+       }
+      }
+     ],
+     "Count": 3,
+     "ScannedCount": 3
+    }
+   },
+   {
+    "op": "Query",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Items": [
+      {
+       "pk": {
+        "S": "p"
+       },
+       "sk": {
+        "S": "b"
+       }
+      },
+      {
+       "pk": {
+        "S": "p"
+       },
+       "sk": {
+        "S": "ab"
+       }
+      },
+      {
+       "pk": {
+        "S": "p"
+       },
+       "sk": {
+        "S": "aa"
+       }
+      }
+     ],
+     "Count": 3,
+     "ScannedCount": 3
+    }
+   },
+   {
+    "op": "Query",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Items": [
+      {
+       "pk": {
+        "S": "p"
+       },
+       "sk": {
+        "S": "ab"
+       }
+      },
+      {
+       "pk": {
+        "S": "p"
+       },
+       "sk": {
+        "S": "aa"
+       }
+      },
+      {
+       "pk": {
+        "S": "p"
+       },
+       "sk": {
+        "S": "a"
+       }
+      }
+     ],
+     "Count": 3,
+     "ScannedCount": 3
+    }
+   }
+  ]
+ },
+ {
+  "name": "query_sort_order_numbers",
+  "service": "dynamodb",
+  "steps": [
+   {
+    "op": "CreateTable",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "TableDescription": {
+      "AttributeDefinitions": [
+       {
+        "AttributeName": "pk",
+        "AttributeType": "S"
+       },
+       {
+        "AttributeName": "sk",
+        "AttributeType": "N"
+       }
+      ],
+      "TableName": "${t1}",
+      "KeySchema": [
+       {
+        "AttributeName": "pk",
+        "KeyType": "HASH"
+       },
+       {
+        "AttributeName": "sk",
+        "KeyType": "RANGE"
+       }
+      ],
+      "TableStatus": "CREATING",
+      "CreationDateTime": "<date>",
+      "ProvisionedThroughput": {
+       "NumberOfDecreasesToday": 0,
+       "ReadCapacityUnits": 0,
+       "WriteCapacityUnits": 0
+      },
+      "TableSizeBytes": 0,
+      "ItemCount": 0,
+      "TableArn": "arn:aws:dynamodb:ap-southeast-1:<account>:table/${t1}",
+      "TableId": "<TableId#1>",
+      "BillingModeSummary": {
+       "BillingMode": "PAY_PER_REQUEST"
+      },
+      "DeletionProtectionEnabled": false
+     }
+    }
+   },
+   {
+    "op": "PutItem",
+    "ok": true,
+    "status": 200,
+    "response": {}
+   },
+   {
+    "op": "PutItem",
+    "ok": true,
+    "status": 200,
+    "response": {}
+   },
+   {
+    "op": "PutItem",
+    "ok": true,
+    "status": 200,
+    "response": {}
+   },
+   {
+    "op": "PutItem",
+    "ok": true,
+    "status": 200,
+    "response": {}
+   },
+   {
+    "op": "PutItem",
+    "ok": true,
+    "status": 200,
+    "response": {}
+   },
+   {
+    "op": "PutItem",
+    "ok": true,
+    "status": 200,
+    "response": {}
+   },
+   {
+    "op": "PutItem",
+    "ok": true,
+    "status": 200,
+    "response": {}
+   },
+   {
+    "op": "PutItem",
+    "ok": true,
+    "status": 200,
+    "response": {}
+   },
+   {
+    "op": "Query",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Items": [
+      {
+       "pk": {
+        "S": "p"
+       },
+       "sk": {
+        "N": "-10"
+       }
+      },
+      {
+       "pk": {
+        "S": "p"
+       },
+       "sk": {
+        "N": "-1"
+       }
+      },
+      {
+       "pk": {
+        "S": "p"
+       },
+       "sk": {
+        "N": "-0.5"
+       }
+      },
+      {
+       "pk": {
+        "S": "p"
+       },
+       "sk": {
+        "N": "0"
+       }
+      },
+      {
+       "pk": {
+        "S": "p"
+       },
+       "sk": {
+        "N": "0.5"
+       }
+      },
+      {
+       "pk": {
+        "S": "p"
+       },
+       "sk": {
+        "N": "2"
+       }
+      },
+      {
+       "pk": {
+        "S": "p"
+       },
+       "sk": {
+        "N": "10"
+       }
+      },
+      {
+       "pk": {
+        "S": "p"
+       },
+       "sk": {
+        "N": "100"
+       }
+      }
+     ],
+     "Count": 8,
+     "ScannedCount": 8
+    }
+   },
+   {
+    "op": "Query",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Items": [
+      {
+       "pk": {
+        "S": "p"
+       },
+       "sk": {
+        "N": "100"
+       }
+      },
+      {
+       "pk": {
+        "S": "p"
+       },
+       "sk": {
+        "N": "10"
+       }
+      },
+      {
+       "pk": {
+        "S": "p"
+       },
+       "sk": {
+        "N": "2"
+       }
+      },
+      {
+       "pk": {
+        "S": "p"
+       },
+       "sk": {
+        "N": "0.5"
+       }
+      },
+      {
+       "pk": {
+        "S": "p"
+       },
+       "sk": {
+        "N": "0"
+       }
+      },
+      {
+       "pk": {
+        "S": "p"
+       },
+       "sk": {
+        "N": "-0.5"
+       }
+      },
+      {
+       "pk": {
+        "S": "p"
+       },
+       "sk": {
+        "N": "-1"
+       }
+      },
+      {
+       "pk": {
+        "S": "p"
+       },
+       "sk": {
+        "N": "-10"
+       }
+      }
+     ],
+     "Count": 8,
+     "ScannedCount": 8
+    }
+   },
+   {
+    "op": "Query",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Items": [
+      {
+       "pk": {
+        "S": "p"
+       },
+       "sk": {
+        "N": "-1"
+       }
+      },
+      {
+       "pk": {
+        "S": "p"
+       },
+       "sk": {
+        "N": "-0.5"
+       }
+      },
+      {
+       "pk": {
+        "S": "p"
+       },
+       "sk": {
+        "N": "0"
+       }
+      },
+      {
+       "pk": {
+        "S": "p"
+       },
+       "sk": {
+        "N": "0.5"
+       }
+      },
+      {
+       "pk": {
+        "S": "p"
+       },
+       "sk": {
+        "N": "2"
+       }
+      }
+     ],
+     "Count": 5,
+     "ScannedCount": 5
+    }
+   },
+   {
+    "op": "Query",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Items": [
+      {
+       "pk": {
+        "S": "p"
+       },
+       "sk": {
+        "N": "2"
+       }
+      },
+      {
+       "pk": {
+        "S": "p"
+       },
+       "sk": {
+        "N": "10"
+       }
+      },
+      {
+       "pk": {
+        "S": "p"
+       },
+       "sk": {
+        "N": "100"
+       }
+      }
+     ],
+     "Count": 3,
+     "ScannedCount": 3
+    }
+   },
+   {
+    "op": "Query",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ValidationException",
+     "Message": "Invalid KeyConditionExpression: Incorrect operand type for operator or function; operator or function: begins_with, operand type: N"
+    }
+   }
+  ]
+ },
+ {
+  "name": "query_sort_order_strings_utf8_bytes",
+  "service": "dynamodb",
+  "steps": [
+   {
+    "op": "CreateTable",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "TableDescription": {
+      "AttributeDefinitions": [
+       {
+        "AttributeName": "pk",
+        "AttributeType": "S"
+       },
+       {
+        "AttributeName": "sk",
+        "AttributeType": "S"
+       }
+      ],
+      "TableName": "${t1}",
+      "KeySchema": [
+       {
+        "AttributeName": "pk",
+        "KeyType": "HASH"
+       },
+       {
+        "AttributeName": "sk",
+        "KeyType": "RANGE"
+       }
+      ],
+      "TableStatus": "CREATING",
+      "CreationDateTime": "<date>",
+      "ProvisionedThroughput": {
+       "NumberOfDecreasesToday": 0,
+       "ReadCapacityUnits": 0,
+       "WriteCapacityUnits": 0
+      },
+      "TableSizeBytes": 0,
+      "ItemCount": 0,
+      "TableArn": "arn:aws:dynamodb:ap-southeast-1:<account>:table/${t1}",
+      "TableId": "<TableId#1>",
+      "BillingModeSummary": {
+       "BillingMode": "PAY_PER_REQUEST"
+      },
+      "DeletionProtectionEnabled": false
+     }
+    }
+   },
+   {
+    "op": "PutItem",
+    "ok": true,
+    "status": 200,
+    "response": {}
+   },
+   {
+    "op": "PutItem",
+    "ok": true,
+    "status": 200,
+    "response": {}
+   },
+   {
+    "op": "PutItem",
+    "ok": true,
+    "status": 200,
+    "response": {}
+   },
+   {
+    "op": "PutItem",
+    "ok": true,
+    "status": 200,
+    "response": {}
+   },
+   {
+    "op": "PutItem",
+    "ok": true,
+    "status": 200,
+    "response": {}
+   },
+   {
+    "op": "PutItem",
+    "ok": true,
+    "status": 200,
+    "response": {}
+   },
+   {
+    "op": "PutItem",
+    "ok": true,
+    "status": 200,
+    "response": {}
+   },
+   {
+    "op": "PutItem",
+    "ok": true,
+    "status": 200,
+    "response": {}
+   },
+   {
+    "op": "Query",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Items": [
+      {
+       "pk": {
+        "S": "p"
+       },
+       "sk": {
+        "S": "10"
+       }
+      },
+      {
+       "pk": {
+        "S": "p"
+       },
+       "sk": {
+        "S": "2"
+       }
+      },
+      {
+       "pk": {
+        "S": "p"
+       },
+       "sk": {
+        "S": "Z"
+       }
+      },
+      {
+       "pk": {
+        "S": "p"
+       },
+       "sk": {
+        "S": "_"
+       }
+      },
+      {
+       "pk": {
+        "S": "p"
+       },
+       "sk": {
+        "S": "a"
+       }
+      },
+      {
+       "pk": {
+        "S": "p"
+       },
+       "sk": {
+        "S": "é"
+       }
+      },
+      {
+       "pk": {
+        "S": "p"
+       },
+       "sk": {
+        "S": "！"
+       }
+      },
+      {
+       "pk": {
+        "S": "p"
+       },
+       "sk": {
+        "S": "😀"
+       }
+      }
+     ],
+     "Count": 8,
+     "ScannedCount": 8
+    }
+   },
+   {
+    "op": "Query",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Items": [
+      {
+       "pk": {
+        "S": "p"
+       },
+       "sk": {
+        "S": "😀"
+       }
+      },
+      {
+       "pk": {
+        "S": "p"
+       },
+       "sk": {
+        "S": "！"
+       }
+      },
+      {
+       "pk": {
+        "S": "p"
+       },
+       "sk": {
+        "S": "é"
+       }
+      },
+      {
+       "pk": {
+        "S": "p"
+       },
+       "sk": {
+        "S": "a"
+       }
+      },
+      {
+       "pk": {
+        "S": "p"
+       },
+       "sk": {
+        "S": "_"
+       }
+      },
+      {
+       "pk": {
+        "S": "p"
+       },
+       "sk": {
+        "S": "Z"
+       }
+      },
+      {
+       "pk": {
+        "S": "p"
+       },
+       "sk": {
+        "S": "2"
+       }
+      },
+      {
+       "pk": {
+        "S": "p"
+       },
+       "sk": {
+        "S": "10"
+       }
+      }
+     ],
+     "Count": 8,
+     "ScannedCount": 8
+    }
+   },
+   {
+    "op": "Query",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Items": [
+      {
+       "pk": {
+        "S": "p"
+       },
+       "sk": {
+        "S": "é"
+       }
+      },
+      {
+       "pk": {
+        "S": "p"
+       },
+       "sk": {
+        "S": "！"
+       }
+      },
+      {
+       "pk": {
+        "S": "p"
+       },
+       "sk": {
+        "S": "😀"
+       }
+      }
+     ],
+     "Count": 3,
+     "ScannedCount": 3
+    }
+   }
+  ]
+ },
+ {
+  "name": "query_sort_key_binary",
+  "service": "dynamodb",
+  "steps": [
+   {
+    "op": "CreateTable",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "TableDescription": {
+      "AttributeDefinitions": [
+       {
+        "AttributeName": "pk",
+        "AttributeType": "S"
+       },
+       {
+        "AttributeName": "sk",
+        "AttributeType": "B"
+       }
+      ],
+      "TableName": "${t1}",
+      "KeySchema": [
+       {
+        "AttributeName": "pk",
+        "KeyType": "HASH"
+       },
+       {
+        "AttributeName": "sk",
+        "KeyType": "RANGE"
+       }
+      ],
+      "TableStatus": "CREATING",
+      "CreationDateTime": "<date>",
+      "ProvisionedThroughput": {
+       "NumberOfDecreasesToday": 0,
+       "ReadCapacityUnits": 0,
+       "WriteCapacityUnits": 0
+      },
+      "TableSizeBytes": 0,
+      "ItemCount": 0,
+      "TableArn": "arn:aws:dynamodb:ap-southeast-1:<account>:table/${t1}",
+      "TableId": "<TableId#1>",
+      "BillingModeSummary": {
+       "BillingMode": "PAY_PER_REQUEST"
+      },
+      "DeletionProtectionEnabled": false
+     }
+    }
+   },
+   {
+    "op": "PutItem",
+    "ok": true,
+    "status": 200,
+    "response": {}
+   },
+   {
+    "op": "PutItem",
+    "ok": true,
+    "status": 200,
+    "response": {}
+   },
+   {
+    "op": "PutItem",
+    "ok": true,
+    "status": 200,
+    "response": {}
+   },
+   {
+    "op": "PutItem",
+    "ok": true,
+    "status": 200,
+    "response": {}
+   },
+   {
+    "op": "PutItem",
+    "ok": true,
+    "status": 200,
+    "response": {}
+   },
+   {
+    "op": "Query",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Items": [
+      {
+       "pk": {
+        "S": "p"
+       },
+       "sk": {
+        "B": {
+         "$len": 1,
+         "$md5": "21c2e59531c8710156d34a3c30ac81d5",
+         "$text": "Z"
+        }
+       }
+      },
+      {
+       "pk": {
+        "S": "p"
+       },
+       "sk": {
+        "B": {
+         "$len": 1,
+         "$md5": "0cc175b9c0f1b6a831c399e269772661",
+         "$text": "a"
+        }
+       }
+      },
+      {
+       "pk": {
+        "S": "p"
+       },
+       "sk": {
+        "B": {
+         "$len": 2,
+         "$md5": "4124bc0a9335c27f086f24ba207a4912",
+         "$text": "aa"
+        }
+       }
+      },
+      {
+       "pk": {
+        "S": "p"
+       },
+       "sk": {
+        "B": {
+         "$len": 2,
+         "$md5": "187ef4436122d1cc2f40dc2b92f0eba0",
+         "$text": "ab"
+        }
+       }
+      },
+      {
+       "pk": {
+        "S": "p"
+       },
+       "sk": {
+        "B": {
+         "$len": 1,
+         "$md5": "92eb5ffee6ae2fec3ad71c777531578f",
+         "$text": "b"
+        }
+       }
+      }
+     ],
+     "Count": 5,
+     "ScannedCount": 5
+    }
+   },
+   {
+    "op": "Query",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Items": [
+      {
+       "pk": {
+        "S": "p"
+       },
+       "sk": {
+        "B": {
+         "$len": 1,
+         "$md5": "92eb5ffee6ae2fec3ad71c777531578f",
+         "$text": "b"
+        }
+       }
+      },
+      {
+       "pk": {
+        "S": "p"
+       },
+       "sk": {
+        "B": {
+         "$len": 2,
+         "$md5": "187ef4436122d1cc2f40dc2b92f0eba0",
+         "$text": "ab"
+        }
+       }
+      },
+      {
+       "pk": {
+        "S": "p"
+       },
+       "sk": {
+        "B": {
+         "$len": 2,
+         "$md5": "4124bc0a9335c27f086f24ba207a4912",
+         "$text": "aa"
+        }
+       }
+      },
+      {
+       "pk": {
+        "S": "p"
+       },
+       "sk": {
+        "B": {
+         "$len": 1,
+         "$md5": "0cc175b9c0f1b6a831c399e269772661",
+         "$text": "a"
+        }
+       }
+      },
+      {
+       "pk": {
+        "S": "p"
+       },
+       "sk": {
+        "B": {
+         "$len": 1,
+         "$md5": "21c2e59531c8710156d34a3c30ac81d5",
+         "$text": "Z"
+        }
+       }
+      }
+     ],
+     "Count": 5,
+     "ScannedCount": 5
+    }
+   },
+   {
+    "op": "Query",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Items": [
+      {
+       "pk": {
+        "S": "p"
+       },
+       "sk": {
+        "B": {
+         "$len": 1,
+         "$md5": "0cc175b9c0f1b6a831c399e269772661",
+         "$text": "a"
+        }
+       }
+      },
+      {
+       "pk": {
+        "S": "p"
+       },
+       "sk": {
+        "B": {
+         "$len": 2,
+         "$md5": "4124bc0a9335c27f086f24ba207a4912",
+         "$text": "aa"
+        }
+       }
+      },
+      {
+       "pk": {
+        "S": "p"
+       },
+       "sk": {
+        "B": {
+         "$len": 2,
+         "$md5": "187ef4436122d1cc2f40dc2b92f0eba0",
+         "$text": "ab"
+        }
+       }
+      }
+     ],
+     "Count": 3,
+     "ScannedCount": 3
+    }
+   },
+   {
+    "op": "Query",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Items": [
+      {
+       "pk": {
+        "S": "p"
+       },
+       "sk": {
+        "B": {
+         "$len": 1,
+         "$md5": "0cc175b9c0f1b6a831c399e269772661",
+         "$text": "a"
+        }
+       }
+      },
+      {
+       "pk": {
+        "S": "p"
+       },
+       "sk": {
+        "B": {
+         "$len": 2,
+         "$md5": "4124bc0a9335c27f086f24ba207a4912",
+         "$text": "aa"
+        }
+       }
+      },
+      {
+       "pk": {
+        "S": "p"
+       },
+       "sk": {
+        "B": {
+         "$len": 2,
+         "$md5": "187ef4436122d1cc2f40dc2b92f0eba0",
+         "$text": "ab"
+        }
+       }
+      }
+     ],
+     "Count": 3,
+     "ScannedCount": 3
+    }
+   },
+   {
+    "op": "Query",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Items": [
+      {
+       "pk": {
+        "S": "p"
+       },
+       "sk": {
+        "B": {
+         "$len": 2,
+         "$md5": "4124bc0a9335c27f086f24ba207a4912",
+         "$text": "aa"
+        }
+       }
+      },
+      {
+       "pk": {
+        "S": "p"
+       },
+       "sk": {
+        "B": {
+         "$len": 2,
+         "$md5": "187ef4436122d1cc2f40dc2b92f0eba0",
+         "$text": "ab"
+        }
+       }
+      },
+      {
+       "pk": {
+        "S": "p"
+       },
+       "sk": {
+        "B": {
+         "$len": 1,
+         "$md5": "92eb5ffee6ae2fec3ad71c777531578f",
+         "$text": "b"
+        }
+       }
+      }
+     ],
+     "Count": 3,
+     "ScannedCount": 3
+    }
+   },
+   {
+    "op": "Query",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ValidationException",
+     "Message": "One or more parameter values were invalid: Condition parameter type does not match schema type"
+    }
+   }
+  ]
+ },
+ {
+  "name": "query_key_condition_invalid_expressions",
+  "service": "dynamodb",
+  "steps": [
+   {
+    "op": "CreateTable",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "TableDescription": {
+      "AttributeDefinitions": [
+       {
+        "AttributeName": "pk",
+        "AttributeType": "S"
+       },
+       {
+        "AttributeName": "sk",
+        "AttributeType": "S"
+       }
+      ],
+      "TableName": "${t1}",
+      "KeySchema": [
+       {
+        "AttributeName": "pk",
+        "KeyType": "HASH"
+       },
+       {
+        "AttributeName": "sk",
+        "KeyType": "RANGE"
+       }
+      ],
+      "TableStatus": "CREATING",
+      "CreationDateTime": "<date>",
+      "ProvisionedThroughput": {
+       "NumberOfDecreasesToday": 0,
+       "ReadCapacityUnits": 0,
+       "WriteCapacityUnits": 0
+      },
+      "TableSizeBytes": 0,
+      "ItemCount": 0,
+      "TableArn": "arn:aws:dynamodb:ap-southeast-1:<account>:table/${t1}",
+      "TableId": "<TableId#1>",
+      "BillingModeSummary": {
+       "BillingMode": "PAY_PER_REQUEST"
+      },
+      "DeletionProtectionEnabled": false
+     }
+    }
+   },
+   {
+    "op": "PutItem",
+    "ok": true,
+    "status": 200,
+    "response": {}
+   },
+   {
+    "op": "Query",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ValidationException",
+     "Message": "Invalid KeyConditionExpression: The BETWEEN operator requires upper bound to be greater than or equal to lower bound; lower bound operand: AttributeValue: {S:z}, upper bound operand: AttributeValue: {S:a}"
+    }
+   },
+   {
+    "op": "Query",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ValidationException",
+     "Message": "Invalid KeyConditionExpression: Invalid operator used in KeyConditionExpression"
+    }
+   },
+   {
+    "op": "Query",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ValidationException",
+     "Message": "Invalid KeyConditionExpression: Invalid operator used in KeyConditionExpression"
+    }
+   },
+   {
+    "op": "Query",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ValidationException",
+     "Message": "Query key condition not supported"
+    }
+   },
+   {
+    "op": "Query",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ValidationException",
+     "Message": "Invalid KeyConditionExpression: KeyConditionExpressions must only contain one condition per key"
+    }
+   },
+   {
+    "op": "Query",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ValidationException",
+     "Message": "Invalid KeyConditionExpression: Invalid operator used in KeyConditionExpression"
+    }
+   },
+   {
+    "op": "Query",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ValidationException",
+     "Message": "Query condition missed key schema element: sk"
+    }
+   },
+   {
+    "op": "Query",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ValidationException",
+     "Message": "Query condition missed key schema element: pk"
+    }
+   },
+   {
+    "op": "Query",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ValidationException",
+     "Message": "Invalid KeyConditionExpression: Invalid operator used in KeyConditionExpression"
+    }
+   }
+  ]
+ },
+ {
+  "name": "query_filter_expression_key_rules",
+  "service": "dynamodb",
+  "steps": [
+   {
+    "op": "CreateTable",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "TableDescription": {
+      "AttributeDefinitions": [
+       {
+        "AttributeName": "key",
+        "AttributeType": "S"
+       },
+       {
+        "AttributeName": "status",
+        "AttributeType": "S"
+       }
+      ],
+      "TableName": "${t1}",
+      "KeySchema": [
+       {
+        "AttributeName": "key",
+        "KeyType": "HASH"
+       },
+       {
+        "AttributeName": "status",
+        "KeyType": "RANGE"
+       }
+      ],
+      "TableStatus": "CREATING",
+      "CreationDateTime": "<date>",
+      "ProvisionedThroughput": {
+       "NumberOfDecreasesToday": 0,
+       "ReadCapacityUnits": 0,
+       "WriteCapacityUnits": 0
+      },
+      "TableSizeBytes": 0,
+      "ItemCount": 0,
+      "TableArn": "arn:aws:dynamodb:ap-southeast-1:<account>:table/${t1}",
+      "TableId": "<TableId#1>",
+      "BillingModeSummary": {
+       "BillingMode": "PAY_PER_REQUEST"
+      },
+      "DeletionProtectionEnabled": false
+     }
+    }
+   },
+   {
+    "op": "PutItem",
+    "ok": true,
+    "status": 200,
+    "response": {}
+   },
+   {
+    "op": "PutItem",
+    "ok": true,
+    "status": 200,
+    "response": {}
+   },
+   {
+    "op": "Query",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Items": [
+      {
+       "key": {
+        "S": "p"
+       },
+       "v": {
+        "N": "1"
+       },
+       "status": {
+        "S": "open"
+       }
+      }
+     ],
+     "Count": 1,
+     "ScannedCount": 2
+    }
+   },
+   {
+    "op": "Query",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ValidationException",
+     "Message": "Filter Expression can only contain non-primary key attributes: Primary key attribute: status"
+    }
+   },
+   {
+    "op": "Query",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ValidationException",
+     "Message": "Filter Expression can only contain non-primary key attributes: Primary key attribute: key"
+    }
+   },
+   {
+    "op": "Query",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ValidationException",
+     "Message": "Invalid KeyConditionExpression: Attribute name is a reserved keyword; reserved keyword: key"
+    }
+   }
+  ]
+ },
+ {
+  "name": "query_paging_limit_exact_boundary",
+  "service": "dynamodb",
+  "steps": [
+   {
+    "op": "CreateTable",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "TableDescription": {
+      "AttributeDefinitions": [
+       {
+        "AttributeName": "pk",
+        "AttributeType": "S"
+       },
+       {
+        "AttributeName": "sk",
+        "AttributeType": "S"
+       }
+      ],
+      "TableName": "${t1}",
+      "KeySchema": [
+       {
+        "AttributeName": "pk",
+        "KeyType": "HASH"
+       },
+       {
+        "AttributeName": "sk",
+        "KeyType": "RANGE"
+       }
+      ],
+      "TableStatus": "CREATING",
+      "CreationDateTime": "<date>",
+      "ProvisionedThroughput": {
+       "NumberOfDecreasesToday": 0,
+       "ReadCapacityUnits": 0,
+       "WriteCapacityUnits": 0
+      },
+      "TableSizeBytes": 0,
+      "ItemCount": 0,
+      "TableArn": "arn:aws:dynamodb:ap-southeast-1:<account>:table/${t1}",
+      "TableId": "<TableId#1>",
+      "BillingModeSummary": {
+       "BillingMode": "PAY_PER_REQUEST"
+      },
+      "DeletionProtectionEnabled": false
+     }
+    }
+   },
+   {
+    "op": "PutItem",
+    "ok": true,
+    "status": 200,
+    "response": {}
+   },
+   {
+    "op": "PutItem",
+    "ok": true,
+    "status": 200,
+    "response": {}
+   },
+   {
+    "op": "PutItem",
+    "ok": true,
+    "status": 200,
+    "response": {}
+   },
+   {
+    "op": "PutItem",
+    "ok": true,
+    "status": 200,
+    "response": {}
+   },
+   {
+    "op": "Query",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Items": [
+      {
+       "pk": {
+        "S": "p"
+       },
+       "sk": {
+        "S": "s1"
+       }
+      },
+      {
+       "pk": {
+        "S": "p"
+       },
+       "sk": {
+        "S": "s2"
+       }
+      }
+     ],
+     "Count": 2,
+     "ScannedCount": 2,
+     "LastEvaluatedKey": {
+      "sk": {
+       "S": "s2"
+      },
+      "pk": {
+       "S": "p"
+      }
+     }
+    }
+   },
+   {
+    "op": "Query",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Items": [
+      {
+       "pk": {
+        "S": "p"
+       },
+       "sk": {
+        "S": "s3"
+       }
+      },
+      {
+       "pk": {
+        "S": "p"
+       },
+       "sk": {
+        "S": "s4"
+       }
+      }
+     ],
+     "Count": 2,
+     "ScannedCount": 2
+    }
+   },
+   {
+    "op": "Query",
+    "ok": false,
+    "status": null,
+    "error": {
+     "Code": "<unresolved-reference>",
+     "Message": "'LastEvaluatedKey'"
+    }
+   },
+   {
+    "op": "Query",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Items": [
+      {
+       "pk": {
+        "S": "p"
+       },
+       "sk": {
+        "S": "s1"
+       }
+      },
+      {
+       "pk": {
+        "S": "p"
+       },
+       "sk": {
+        "S": "s2"
+       }
+      },
+      {
+       "pk": {
+        "S": "p"
+       },
+       "sk": {
+        "S": "s3"
+       }
+      },
+      {
+       "pk": {
+        "S": "p"
+       },
+       "sk": {
+        "S": "s4"
+       }
+      }
+     ],
+     "Count": 4,
+     "ScannedCount": 4
+    }
+   },
+   {
+    "op": "Query",
+    "ok": false,
+    "status": null,
+    "error": {
+     "Code": "<unresolved-reference>",
+     "Message": "'LastEvaluatedKey'"
+    }
+   },
+   {
+    "op": "Query",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Items": [
+      {
+       "pk": {
+        "S": "p"
+       },
+       "sk": {
+        "S": "s1"
+       }
+      },
+      {
+       "pk": {
+        "S": "p"
+       },
+       "sk": {
+        "S": "s2"
+       }
+      },
+      {
+       "pk": {
+        "S": "p"
+       },
+       "sk": {
+        "S": "s3"
+       }
+      },
+      {
+       "pk": {
+        "S": "p"
+       },
+       "sk": {
+        "S": "s4"
+       }
+      }
+     ],
+     "Count": 4,
+     "ScannedCount": 4
+    }
+   }
+  ]
+ },
+ {
+  "name": "query_paging_limit_with_filter_expression",
+  "service": "dynamodb",
+  "steps": [
+   {
+    "op": "CreateTable",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "TableDescription": {
+      "AttributeDefinitions": [
+       {
+        "AttributeName": "pk",
+        "AttributeType": "S"
+       },
+       {
+        "AttributeName": "sk",
+        "AttributeType": "S"
+       }
+      ],
+      "TableName": "${t1}",
+      "KeySchema": [
+       {
+        "AttributeName": "pk",
+        "KeyType": "HASH"
+       },
+       {
+        "AttributeName": "sk",
+        "KeyType": "RANGE"
+       }
+      ],
+      "TableStatus": "CREATING",
+      "CreationDateTime": "<date>",
+      "ProvisionedThroughput": {
+       "NumberOfDecreasesToday": 0,
+       "ReadCapacityUnits": 0,
+       "WriteCapacityUnits": 0
+      },
+      "TableSizeBytes": 0,
+      "ItemCount": 0,
+      "TableArn": "arn:aws:dynamodb:ap-southeast-1:<account>:table/${t1}",
+      "TableId": "<TableId#1>",
+      "BillingModeSummary": {
+       "BillingMode": "PAY_PER_REQUEST"
+      },
+      "DeletionProtectionEnabled": false
+     }
+    }
+   },
+   {
+    "op": "PutItem",
+    "ok": true,
+    "status": 200,
+    "response": {}
+   },
+   {
+    "op": "PutItem",
+    "ok": true,
+    "status": 200,
+    "response": {}
+   },
+   {
+    "op": "PutItem",
+    "ok": true,
+    "status": 200,
+    "response": {}
+   },
+   {
+    "op": "PutItem",
+    "ok": true,
+    "status": 200,
+    "response": {}
+   },
+   {
+    "op": "PutItem",
+    "ok": true,
+    "status": 200,
+    "response": {}
+   },
+   {
+    "op": "PutItem",
+    "ok": true,
+    "status": 200,
+    "response": {}
+   },
+   {
+    "op": "Query",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Items": [],
+     "Count": 0,
+     "ScannedCount": 3,
+     "LastEvaluatedKey": {
+      "sk": {
+       "S": "s3"
+      },
+      "pk": {
+       "S": "p"
+      }
+     }
+    }
+   },
+   {
+    "op": "Query",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Items": [
+      {
+       "pk": {
+        "S": "p"
+       },
+       "ok": {
+        "BOOL": true
+       },
+       "sk": {
+        "S": "s4"
+       }
+      },
+      {
+       "pk": {
+        "S": "p"
+       },
+       "ok": {
+        "BOOL": true
+       },
+       "sk": {
+        "S": "s6"
+       }
+      }
+     ],
+     "Count": 2,
+     "ScannedCount": 3,
+     "LastEvaluatedKey": {
+      "pk": {
+       "S": "p"
+      },
+      "sk": {
+       "S": "s6"
+      }
+     }
+    }
+   },
+   {
+    "op": "Query",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Items": [],
+     "Count": 0,
+     "ScannedCount": 0
+    }
+   }
+  ]
+ },
+ {
+  "name": "query_paging_nonexistent_start_key",
+  "service": "dynamodb",
+  "steps": [
+   {
+    "op": "CreateTable",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "TableDescription": {
+      "AttributeDefinitions": [
+       {
+        "AttributeName": "pk",
+        "AttributeType": "S"
+       },
+       {
+        "AttributeName": "sk",
+        "AttributeType": "S"
+       }
+      ],
+      "TableName": "${t1}",
+      "KeySchema": [
+       {
+        "AttributeName": "pk",
+        "KeyType": "HASH"
+       },
+       {
+        "AttributeName": "sk",
+        "KeyType": "RANGE"
+       }
+      ],
+      "TableStatus": "CREATING",
+      "CreationDateTime": "<date>",
+      "ProvisionedThroughput": {
+       "NumberOfDecreasesToday": 0,
+       "ReadCapacityUnits": 0,
+       "WriteCapacityUnits": 0
+      },
+      "TableSizeBytes": 0,
+      "ItemCount": 0,
+      "TableArn": "arn:aws:dynamodb:ap-southeast-1:<account>:table/${t1}",
+      "TableId": "<TableId#1>",
+      "BillingModeSummary": {
+       "BillingMode": "PAY_PER_REQUEST"
+      },
+      "DeletionProtectionEnabled": false
+     }
+    }
+   },
+   {
+    "op": "PutItem",
+    "ok": true,
+    "status": 200,
+    "response": {}
+   },
+   {
+    "op": "PutItem",
+    "ok": true,
+    "status": 200,
+    "response": {}
+   },
+   {
+    "op": "PutItem",
+    "ok": true,
+    "status": 200,
+    "response": {}
+   },
+   {
+    "op": "Query",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Items": [
+      {
+       "pk": {
+        "S": "p"
+       },
+       "sk": {
+        "S": "d"
+       }
+      },
+      {
+       "pk": {
+        "S": "p"
+       },
+       "sk": {
+        "S": "f"
+       }
+      }
+     ],
+     "Count": 2,
+     "ScannedCount": 2
+    }
+   },
+   {
+    "op": "Query",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Items": [
+      {
+       "pk": {
+        "S": "p"
+       },
+       "sk": {
+        "S": "b"
+       }
+      },
+      {
+       "pk": {
+        "S": "p"
+       },
+       "sk": {
+        "S": "d"
+       }
+      },
+      {
+       "pk": {
+        "S": "p"
+       },
+       "sk": {
+        "S": "f"
+       }
+      }
+     ],
+     "Count": 3,
+     "ScannedCount": 3
+    }
+   },
+   {
+    "op": "Query",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Items": [],
+     "Count": 0,
+     "ScannedCount": 0
+    }
+   },
+   {
+    "op": "Query",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ValidationException",
+     "Message": "The provided starting key is outside query boundaries based on provided conditions"
+    }
+   },
+   {
+    "op": "Query",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ValidationException",
+     "Message": "The provided starting key is invalid"
+    }
+   },
+   {
+    "op": "Query",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ValidationException",
+     "Message": "The provided starting key is invalid"
+    }
+   }
+  ]
+ },
+ {
+  "name": "query_paging_backwards_scan_index_forward_false",
+  "service": "dynamodb",
+  "steps": [
+   {
+    "op": "CreateTable",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "TableDescription": {
+      "AttributeDefinitions": [
+       {
+        "AttributeName": "pk",
+        "AttributeType": "S"
+       },
+       {
+        "AttributeName": "sk",
+        "AttributeType": "S"
+       }
+      ],
+      "TableName": "${t1}",
+      "KeySchema": [
+       {
+        "AttributeName": "pk",
+        "KeyType": "HASH"
+       },
+       {
+        "AttributeName": "sk",
+        "KeyType": "RANGE"
+       }
+      ],
+      "TableStatus": "CREATING",
+      "CreationDateTime": "<date>",
+      "ProvisionedThroughput": {
+       "NumberOfDecreasesToday": 0,
+       "ReadCapacityUnits": 0,
+       "WriteCapacityUnits": 0
+      },
+      "TableSizeBytes": 0,
+      "ItemCount": 0,
+      "TableArn": "arn:aws:dynamodb:ap-southeast-1:<account>:table/${t1}",
+      "TableId": "<TableId#1>",
+      "BillingModeSummary": {
+       "BillingMode": "PAY_PER_REQUEST"
+      },
+      "DeletionProtectionEnabled": false
+     }
+    }
+   },
+   {
+    "op": "PutItem",
+    "ok": true,
+    "status": 200,
+    "response": {}
+   },
+   {
+    "op": "PutItem",
+    "ok": true,
+    "status": 200,
+    "response": {}
+   },
+   {
+    "op": "PutItem",
+    "ok": true,
+    "status": 200,
+    "response": {}
+   },
+   {
+    "op": "PutItem",
+    "ok": true,
+    "status": 200,
+    "response": {}
+   },
+   {
+    "op": "PutItem",
+    "ok": true,
+    "status": 200,
+    "response": {}
+   },
+   {
+    "op": "Query",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Items": [
+      {
+       "pk": {
+        "S": "p"
+       },
+       "sk": {
+        "S": "e"
+       }
+      },
+      {
+       "pk": {
+        "S": "p"
+       },
+       "sk": {
+        "S": "d"
+       }
+      }
+     ],
+     "Count": 2,
+     "ScannedCount": 2,
+     "LastEvaluatedKey": {
+      "pk": {
+       "S": "p"
+      },
+      "sk": {
+       "S": "d"
+      }
+     }
+    }
+   },
+   {
+    "op": "Query",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Items": [
+      {
+       "pk": {
+        "S": "p"
+       },
+       "sk": {
+        "S": "c"
+       }
+      },
+      {
+       "pk": {
+        "S": "p"
+       },
+       "sk": {
+        "S": "b"
+       }
+      }
+     ],
+     "Count": 2,
+     "ScannedCount": 2,
+     "LastEvaluatedKey": {
+      "sk": {
+       "S": "b"
+      },
+      "pk": {
+       "S": "p"
+      }
+     }
+    }
+   },
+   {
+    "op": "Query",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Items": [
+      {
+       "pk": {
+        "S": "p"
+       },
+       "sk": {
+        "S": "a"
+       }
+      }
+     ],
+     "Count": 1,
+     "ScannedCount": 1
+    }
+   },
+   {
+    "op": "Query",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Items": [
+      {
+       "pk": {
+        "S": "p"
+       },
+       "sk": {
+        "S": "d"
+       }
+      },
+      {
+       "pk": {
+        "S": "p"
+       },
+       "sk": {
+        "S": "c"
+       }
+      },
+      {
+       "pk": {
+        "S": "p"
+       },
+       "sk": {
+        "S": "b"
+       }
+      },
+      {
+       "pk": {
+        "S": "p"
+       },
+       "sk": {
+        "S": "a"
+       }
+      }
+     ],
+     "Count": 4,
+     "ScannedCount": 4
+    }
+   },
+   {
+    "op": "Query",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Items": [
+      {
+       "pk": {
+        "S": "p"
+       },
+       "sk": {
+        "S": "c"
+       }
+      },
+      {
+       "pk": {
+        "S": "p"
+       },
+       "sk": {
+        "S": "b"
+       }
+      }
+     ],
+     "Count": 2,
+     "ScannedCount": 2
+    }
+   }
+  ]
+ },
+ {
+  "name": "query_paging_limit_validation_and_empty_partition",
+  "service": "dynamodb",
+  "steps": [
+   {
+    "op": "CreateTable",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "TableDescription": {
+      "AttributeDefinitions": [
+       {
+        "AttributeName": "pk",
+        "AttributeType": "S"
+       },
+       {
+        "AttributeName": "sk",
+        "AttributeType": "S"
+       }
+      ],
+      "TableName": "${t1}",
+      "KeySchema": [
+       {
+        "AttributeName": "pk",
+        "KeyType": "HASH"
+       },
+       {
+        "AttributeName": "sk",
+        "KeyType": "RANGE"
+       }
+      ],
+      "TableStatus": "CREATING",
+      "CreationDateTime": "<date>",
+      "ProvisionedThroughput": {
+       "NumberOfDecreasesToday": 0,
+       "ReadCapacityUnits": 0,
+       "WriteCapacityUnits": 0
+      },
+      "TableSizeBytes": 0,
+      "ItemCount": 0,
+      "TableArn": "arn:aws:dynamodb:ap-southeast-1:<account>:table/${t1}",
+      "TableId": "<TableId#1>",
+      "BillingModeSummary": {
+       "BillingMode": "PAY_PER_REQUEST"
+      },
+      "DeletionProtectionEnabled": false
+     }
+    }
+   },
+   {
+    "op": "PutItem",
+    "ok": true,
+    "status": 200,
+    "response": {}
+   },
+   {
+    "op": "PutItem",
+    "ok": true,
+    "status": 200,
+    "response": {}
+   },
+   {
+    "op": "PutItem",
+    "ok": true,
+    "status": 200,
+    "response": {}
+   },
+   {
+    "op": "Query",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Items": [],
+     "Count": 0,
+     "ScannedCount": 0
+    }
+   },
+   {
+    "op": "Query",
+    "ok": false,
+    "status": null,
+    "error": {
+     "Code": "ParamValidationError",
+     "Message": "Parameter validation failed:\nInvalid value for parameter Limit, value: 0, valid min value: 1"
+    }
+   },
+   {
+    "op": "Query",
+    "ok": false,
+    "status": null,
+    "error": {
+     "Code": "ParamValidationError",
+     "Message": "Parameter validation failed:\nInvalid value for parameter Limit, value: -2, valid min value: 1"
+    }
+   },
+   {
+    "op": "Query",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Count": 2,
+     "ScannedCount": 3
+    }
+   },
+   {
+    "op": "Query",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Count": 1,
+     "ScannedCount": 2,
+     "LastEvaluatedKey": {
+      "sk": {
+       "S": "2"
+      },
+      "pk": {
+       "S": "p"
+      }
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "query_select_and_projection_combinations",
+  "service": "dynamodb",
+  "steps": [
+   {
+    "op": "CreateTable",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "TableDescription": {
+      "AttributeDefinitions": [
+       {
+        "AttributeName": "pk",
+        "AttributeType": "S"
+       },
+       {
+        "AttributeName": "sk",
+        "AttributeType": "S"
+       }
+      ],
+      "TableName": "${t1}",
+      "KeySchema": [
+       {
+        "AttributeName": "pk",
+        "KeyType": "HASH"
+       },
+       {
+        "AttributeName": "sk",
+        "KeyType": "RANGE"
+       }
+      ],
+      "TableStatus": "CREATING",
+      "CreationDateTime": "<date>",
+      "ProvisionedThroughput": {
+       "NumberOfDecreasesToday": 0,
+       "ReadCapacityUnits": 0,
+       "WriteCapacityUnits": 0
+      },
+      "TableSizeBytes": 0,
+      "ItemCount": 0,
+      "TableArn": "arn:aws:dynamodb:ap-southeast-1:<account>:table/${t1}",
+      "TableId": "<TableId#1>",
+      "BillingModeSummary": {
+       "BillingMode": "PAY_PER_REQUEST"
+      },
+      "DeletionProtectionEnabled": false
+     }
+    }
+   },
+   {
+    "op": "PutItem",
+    "ok": true,
+    "status": 200,
+    "response": {}
+   },
+   {
+    "op": "Query",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Count": 1,
+     "ScannedCount": 1
+    }
+   },
+   {
+    "op": "Query",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Items": [
+      {
+       "a": {
+        "S": "va"
+       },
+       "b": {
+        "S": "vb"
+       },
+       "pk": {
+        "S": "p"
+       },
+       "sk": {
+        "S": "1"
+       }
+      }
+     ],
+     "Count": 1,
+     "ScannedCount": 1
+    }
+   },
+   {
+    "op": "Query",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Items": [
+      {
+       "a": {
+        "S": "va"
+       }
+      }
+     ],
+     "Count": 1,
+     "ScannedCount": 1
+    }
+   },
+   {
+    "op": "Query",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ValidationException",
+     "Message": "1 validation error detected: Must specify the AttributesToGet or ProjectionExpression when choosing to get SPECIFIC_ATTRIBUTES"
+    }
+   },
+   {
+    "op": "Query",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ValidationException",
+     "Message": "1 validation error detected: Cannot specify the ProjectionExpression when choosing to get ALL_ATTRIBUTES"
+    }
+   },
+   {
+    "op": "Query",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ValidationException",
+     "Message": "1 validation error detected: Cannot specify the ProjectionExpression when choosing to get only the Count"
+    }
+   },
+   {
+    "op": "Query",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ValidationException",
+     "Message": "1 validation error detected: ALL_PROJECTED_ATTRIBUTES can be used only when Querying using an IndexName"
+    }
+   },
+   {
+    "op": "Query",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ValidationException",
+     "Message": "Can not use both expression and non-expression parameters in the same request: Non-expression parameters: {AttributesToGet} Expression parameters: {ProjectionExpression, KeyConditionExpression}"
+    }
+   }
+  ]
+ },
+ {
+  "name": "query_projection_nested_reserved_and_missing",
+  "service": "dynamodb",
+  "steps": [
+   {
+    "op": "CreateTable",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "TableDescription": {
+      "AttributeDefinitions": [
+       {
+        "AttributeName": "pk",
+        "AttributeType": "S"
+       },
+       {
+        "AttributeName": "sk",
+        "AttributeType": "S"
+       }
+      ],
+      "TableName": "${t1}",
+      "KeySchema": [
+       {
+        "AttributeName": "pk",
+        "KeyType": "HASH"
+       },
+       {
+        "AttributeName": "sk",
+        "KeyType": "RANGE"
+       }
+      ],
+      "TableStatus": "CREATING",
+      "CreationDateTime": "<date>",
+      "ProvisionedThroughput": {
+       "NumberOfDecreasesToday": 0,
+       "ReadCapacityUnits": 0,
+       "WriteCapacityUnits": 0
+      },
+      "TableSizeBytes": 0,
+      "ItemCount": 0,
+      "TableArn": "arn:aws:dynamodb:ap-southeast-1:<account>:table/${t1}",
+      "TableId": "<TableId#1>",
+      "BillingModeSummary": {
+       "BillingMode": "PAY_PER_REQUEST"
+      },
+      "DeletionProtectionEnabled": false
+     }
+    }
+   },
+   {
+    "op": "PutItem",
+    "ok": true,
+    "status": 200,
+    "response": {}
+   },
+   {
+    "op": "PutItem",
+    "ok": true,
+    "status": 200,
+    "response": {}
+   },
+   {
+    "op": "Query",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ValidationException",
+     "Message": "Invalid ProjectionExpression: Attribute name is a reserved keyword; reserved keyword: sub"
+    }
+   },
+   {
+    "op": "Query",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Items": [
+      {},
+      {}
+     ],
+     "Count": 2,
+     "ScannedCount": 2
+    }
+   },
+   {
+    "op": "Query",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ValidationException",
+     "Message": "Invalid ProjectionExpression: Attribute name is a reserved keyword; reserved keyword: sub"
+    }
+   },
+   {
+    "op": "Scan",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ValidationException",
+     "Message": "Invalid FilterExpression: Attribute name is a reserved keyword; reserved keyword: sub"
+    }
+   }
+  ]
+ },
+ {
+  "name": "query_select_on_gsi_and_lsi_projections",
+  "service": "dynamodb",
+  "steps": [
+   {
+    "op": "CreateTable",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "TableDescription": {
+      "AttributeDefinitions": [
+       {
+        "AttributeName": "gpk",
+        "AttributeType": "S"
+       },
+       {
+        "AttributeName": "lsk",
+        "AttributeType": "S"
+       },
+       {
+        "AttributeName": "pk",
+        "AttributeType": "S"
+       },
+       {
+        "AttributeName": "sk",
+        "AttributeType": "S"
+       }
+      ],
+      "TableName": "${t1}",
+      "KeySchema": [
+       {
+        "AttributeName": "pk",
+        "KeyType": "HASH"
+       },
+       {
+        "AttributeName": "sk",
+        "KeyType": "RANGE"
+       }
+      ],
+      "TableStatus": "CREATING",
+      "CreationDateTime": "<date>",
+      "ProvisionedThroughput": {
+       "NumberOfDecreasesToday": 0,
+       "ReadCapacityUnits": 0,
+       "WriteCapacityUnits": 0
+      },
+      "TableSizeBytes": 0,
+      "ItemCount": 0,
+      "TableArn": "arn:aws:dynamodb:ap-southeast-1:<account>:table/${t1}",
+      "TableId": "<TableId#1>",
+      "BillingModeSummary": {
+       "BillingMode": "PAY_PER_REQUEST"
+      },
+      "LocalSecondaryIndexes": [
+       {
+        "IndexName": "lsi_keys",
+        "KeySchema": [
+         {
+          "AttributeName": "pk",
+          "KeyType": "HASH"
+         },
+         {
+          "AttributeName": "lsk",
+          "KeyType": "RANGE"
+         }
+        ],
+        "Projection": {
+         "ProjectionType": "KEYS_ONLY"
+        },
+        "IndexSizeBytes": 0,
+        "ItemCount": 0,
+        "IndexArn": "arn:aws:dynamodb:ap-southeast-1:<account>:table/${t1}/index/lsi_keys"
+       }
+      ],
+      "GlobalSecondaryIndexes": [
+       {
+        "IndexName": "gsi_all",
+        "KeySchema": [
+         {
+          "AttributeName": "gpk",
+          "KeyType": "HASH"
+         }
+        ],
+        "Projection": {
+         "ProjectionType": "ALL"
+        },
+        "IndexStatus": "CREATING",
+        "ProvisionedThroughput": {
+         "NumberOfDecreasesToday": 0,
+         "ReadCapacityUnits": 0,
+         "WriteCapacityUnits": 0
+        },
+        "IndexSizeBytes": 0,
+        "ItemCount": 0,
+        "IndexArn": "arn:aws:dynamodb:ap-southeast-1:<account>:table/${t1}/index/gsi_all"
+       },
+       {
+        "IndexName": "gsi_inc",
+        "KeySchema": [
+         {
+          "AttributeName": "gpk",
+          "KeyType": "HASH"
+         }
+        ],
+        "Projection": {
+         "ProjectionType": "INCLUDE",
+         "NonKeyAttributes": [
+          "extra"
+         ]
+        },
+        "IndexStatus": "CREATING",
+        "ProvisionedThroughput": {
+         "NumberOfDecreasesToday": 0,
+         "ReadCapacityUnits": 0,
+         "WriteCapacityUnits": 0
+        },
+        "IndexSizeBytes": 0,
+        "ItemCount": 0,
+        "IndexArn": "arn:aws:dynamodb:ap-southeast-1:<account>:table/${t1}/index/gsi_inc"
+       },
+       {
+        "IndexName": "gsi_keys",
+        "KeySchema": [
+         {
+          "AttributeName": "gpk",
+          "KeyType": "HASH"
+         }
+        ],
+        "Projection": {
+         "ProjectionType": "KEYS_ONLY"
+        },
+        "IndexStatus": "CREATING",
+        "ProvisionedThroughput": {
+         "NumberOfDecreasesToday": 0,
+         "ReadCapacityUnits": 0,
+         "WriteCapacityUnits": 0
+        },
+        "IndexSizeBytes": 0,
+        "ItemCount": 0,
+        "IndexArn": "arn:aws:dynamodb:ap-southeast-1:<account>:table/${t1}/index/gsi_keys"
+       }
+      ],
+      "DeletionProtectionEnabled": false
+     }
+    }
+   },
+   {
+    "op": "PutItem",
+    "ok": true,
+    "status": 200,
+    "response": {}
+   },
+   {
+    "op": "Query",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Items": [
+      {
+       "pk": {
+        "S": "p"
+       },
+       "sk": {
+        "S": "s1"
+       },
+       "gpk": {
+        "S": "g1"
+       }
+      }
+     ],
+     "Count": 1,
+     "ScannedCount": 1
+    }
+   },
+   {
+    "op": "Query",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Items": [
+      {
+       "sk": {
+        "S": "s1"
+       },
+       "gpk": {
+        "S": "g1"
+       },
+       "pk": {
+        "S": "p"
+       }
+      }
+     ],
+     "Count": 1,
+     "ScannedCount": 1
+    }
+   },
+   {
+    "op": "Query",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ValidationException",
+     "Message": "One or more parameter values were invalid: Select type ALL_ATTRIBUTES is not supported for global secondary index gsi_keys because its projection type is not ALL"
+    }
+   },
+   {
+    "op": "Query",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ValidationException",
+     "Message": "One or more parameter values were invalid: Select type ALL_ATTRIBUTES is not supported for global secondary index gsi_inc because its projection type is not ALL"
+    }
+   },
+   {
+    "op": "Query",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Items": [
+      {
+       "extra": {
+        "S": "ex"
+       },
+       "sk": {
+        "S": "s1"
+       },
+       "pk": {
+        "S": "p"
+       },
+       "secret": {
+        "S": "sec"
+       },
+       "gpk": {
+        "S": "g1"
+       },
+       "lsk": {
+        "S": "l1"
+       }
+      }
+     ],
+     "Count": 1,
+     "ScannedCount": 1
+    }
+   },
+   {
+    "op": "Query",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Items": [
+      {
+       "sk": {
+        "S": "s1"
+       },
+       "pk": {
+        "S": "p"
+       },
+       "lsk": {
+        "S": "l1"
+       }
+      }
+     ],
+     "Count": 1,
+     "ScannedCount": 1
+    }
+   },
+   {
+    "op": "Query",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Items": [
+      {
+       "sk": {
+        "S": "s1"
+       },
+       "pk": {
+        "S": "p"
+       },
+       "lsk": {
+        "S": "l1"
+       }
+      }
+     ],
+     "Count": 1,
+     "ScannedCount": 1
+    }
+   },
+   {
+    "op": "Query",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Items": [
+      {
+       "secret": {
+        "S": "sec"
+       },
+       "lsk": {
+        "S": "l1"
+       },
+       "extra": {
+        "S": "ex"
+       },
+       "gpk": {
+        "S": "g1"
+       },
+       "pk": {
+        "S": "p"
+       },
+       "sk": {
+        "S": "s1"
+       }
+      }
+     ],
+     "Count": 1,
+     "ScannedCount": 1
+    }
+   }
+  ]
+ },
+ {
+  "name": "gsi_projections_keys_only_include_all",
+  "service": "dynamodb",
+  "steps": [
+   {
+    "op": "CreateTable",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "TableDescription": {
+      "AttributeDefinitions": [
+       {
+        "AttributeName": "gpk",
+        "AttributeType": "S"
+       },
+       {
+        "AttributeName": "gsk",
+        "AttributeType": "S"
+       },
+       {
+        "AttributeName": "pk",
+        "AttributeType": "S"
+       },
+       {
+        "AttributeName": "sk",
+        "AttributeType": "S"
+       }
+      ],
+      "TableName": "${t1}",
+      "KeySchema": [
+       {
+        "AttributeName": "pk",
+        "KeyType": "HASH"
+       },
+       {
+        "AttributeName": "sk",
+        "KeyType": "RANGE"
+       }
+      ],
+      "TableStatus": "CREATING",
+      "CreationDateTime": "<date>",
+      "ProvisionedThroughput": {
+       "NumberOfDecreasesToday": 0,
+       "ReadCapacityUnits": 0,
+       "WriteCapacityUnits": 0
+      },
+      "TableSizeBytes": 0,
+      "ItemCount": 0,
+      "TableArn": "arn:aws:dynamodb:ap-southeast-1:<account>:table/${t1}",
+      "TableId": "<TableId#1>",
+      "BillingModeSummary": {
+       "BillingMode": "PAY_PER_REQUEST"
+      },
+      "GlobalSecondaryIndexes": [
+       {
+        "IndexName": "gsi_keys",
+        "KeySchema": [
+         {
+          "AttributeName": "gpk",
+          "KeyType": "HASH"
+         },
+         {
+          "AttributeName": "gsk",
+          "KeyType": "RANGE"
+         }
+        ],
+        "Projection": {
+         "ProjectionType": "KEYS_ONLY"
+        },
+        "IndexStatus": "CREATING",
+        "ProvisionedThroughput": {
+         "NumberOfDecreasesToday": 0,
+         "ReadCapacityUnits": 0,
+         "WriteCapacityUnits": 0
+        },
+        "IndexSizeBytes": 0,
+        "ItemCount": 0,
+        "IndexArn": "arn:aws:dynamodb:ap-southeast-1:<account>:table/${t1}/index/gsi_keys"
+       },
+       {
+        "IndexName": "gsi_all",
+        "KeySchema": [
+         {
+          "AttributeName": "gpk",
+          "KeyType": "HASH"
+         },
+         {
+          "AttributeName": "gsk",
+          "KeyType": "RANGE"
+         }
+        ],
+        "Projection": {
+         "ProjectionType": "ALL"
+        },
+        "IndexStatus": "CREATING",
+        "ProvisionedThroughput": {
+         "NumberOfDecreasesToday": 0,
+         "ReadCapacityUnits": 0,
+         "WriteCapacityUnits": 0
+        },
+        "IndexSizeBytes": 0,
+        "ItemCount": 0,
+        "IndexArn": "arn:aws:dynamodb:ap-southeast-1:<account>:table/${t1}/index/gsi_all"
+       },
+       {
+        "IndexName": "gsi_inc",
+        "KeySchema": [
+         {
+          "AttributeName": "gpk",
+          "KeyType": "HASH"
+         },
+         {
+          "AttributeName": "gsk",
+          "KeyType": "RANGE"
+         }
+        ],
+        "Projection": {
+         "ProjectionType": "INCLUDE",
+         "NonKeyAttributes": [
+          "extra"
+         ]
+        },
+        "IndexStatus": "CREATING",
+        "ProvisionedThroughput": {
+         "NumberOfDecreasesToday": 0,
+         "ReadCapacityUnits": 0,
+         "WriteCapacityUnits": 0
+        },
+        "IndexSizeBytes": 0,
+        "ItemCount": 0,
+        "IndexArn": "arn:aws:dynamodb:ap-southeast-1:<account>:table/${t1}/index/gsi_inc"
+       }
+      ],
+      "DeletionProtectionEnabled": false
+     }
+    }
+   },
+   {
+    "op": "PutItem",
+    "ok": true,
+    "status": 200,
+    "response": {}
+   },
+   {
+    "op": "PutItem",
+    "ok": true,
+    "status": 200,
+    "response": {}
+   },
+   {
+    "op": "Query",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Items": [
+      {
+       "pk": {
+        "S": "p1"
+       },
+       "gsk": {
+        "S": "1"
+       },
+       "gpk": {
+        "S": "g"
+       },
+       "sk": {
+        "S": "s1"
+       }
+      },
+      {
+       "pk": {
+        "S": "p1"
+       },
+       "gpk": {
+        "S": "g"
+       },
+       "sk": {
+        "S": "s2"
+       },
+       "gsk": {
+        "S": "2"
+       }
+      }
+     ],
+     "Count": 2,
+     "ScannedCount": 2
+    }
+   },
+   {
+    "op": "Query",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Items": [
+      {
+       "sk": {
+        "S": "s1"
+       },
+       "pk": {
+        "S": "p1"
+       },
+       "gpk": {
+        "S": "g"
+       },
+       "gsk": {
+        "S": "1"
+       },
+       "extra": {
+        "S": "e1"
+       }
+      },
+      {
+       "pk": {
+        "S": "p1"
+       },
+       "gpk": {
+        "S": "g"
+       },
+       "gsk": {
+        "S": "2"
+       },
+       "extra": {
+        "S": "e2"
+       },
+       "sk": {
+        "S": "s2"
+       }
+      }
+     ],
+     "Count": 2,
+     "ScannedCount": 2
+    }
+   },
+   {
+    "op": "Query",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Items": [
+      {
+       "extra": {
+        "S": "e1"
+       },
+       "sk": {
+        "S": "s1"
+       },
+       "secret": {
+        "S": "h1"
+       },
+       "pk": {
+        "S": "p1"
+       },
+       "gpk": {
+        "S": "g"
+       },
+       "gsk": {
+        "S": "1"
+       }
+      },
+      {
+       "sk": {
+        "S": "s2"
+       },
+       "gsk": {
+        "S": "2"
+       },
+       "extra": {
+        "S": "e2"
+       },
+       "secret": {
+        "S": "h2"
+       },
+       "pk": {
+        "S": "p1"
+       },
+       "gpk": {
+        "S": "g"
+       }
+      }
+     ],
+     "Count": 2,
+     "ScannedCount": 2
+    }
+   },
+   {
+    "op": "Query",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ValidationException",
+     "Message": "One or more parameter values were invalid: Global secondary index gsi_keys does not project [secret]"
+    }
+   },
+   {
+    "op": "Query",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ValidationException",
+     "Message": "One or more parameter values were invalid: Global secondary index gsi_inc does not project [secret]"
+    }
+   },
+   {
+    "op": "Query",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ValidationException",
+     "Message": "One or more parameter values were invalid: Secondary index gsi_keys does not project one or more filter attributes: [secret]"
+    }
+   },
+   {
+    "op": "Query",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Items": [
+      {
+       "extra": {
+        "S": "e2"
+       },
+       "gpk": {
+        "S": "g"
+       },
+       "sk": {
+        "S": "s2"
+       },
+       "pk": {
+        "S": "p1"
+       },
+       "gsk": {
+        "S": "2"
+       }
+      }
+     ],
+     "Count": 1,
+     "ScannedCount": 2
+    }
+   }
+  ]
+ },
+ {
+  "name": "lsi_projections_and_base_table_fetch",
+  "service": "dynamodb",
+  "steps": [
+   {
+    "op": "CreateTable",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "TableDescription": {
+      "AttributeDefinitions": [
+       {
+        "AttributeName": "lsk",
+        "AttributeType": "S"
+       },
+       {
+        "AttributeName": "pk",
+        "AttributeType": "S"
+       },
+       {
+        "AttributeName": "sk",
+        "AttributeType": "S"
+       }
+      ],
+      "TableName": "${t1}",
+      "KeySchema": [
+       {
+        "AttributeName": "pk",
+        "KeyType": "HASH"
+       },
+       {
+        "AttributeName": "sk",
+        "KeyType": "RANGE"
+       }
+      ],
+      "TableStatus": "CREATING",
+      "CreationDateTime": "<date>",
+      "ProvisionedThroughput": {
+       "NumberOfDecreasesToday": 0,
+       "ReadCapacityUnits": 0,
+       "WriteCapacityUnits": 0
+      },
+      "TableSizeBytes": 0,
+      "ItemCount": 0,
+      "TableArn": "arn:aws:dynamodb:ap-southeast-1:<account>:table/${t1}",
+      "TableId": "<TableId#1>",
+      "BillingModeSummary": {
+       "BillingMode": "PAY_PER_REQUEST"
+      },
+      "LocalSecondaryIndexes": [
+       {
+        "IndexName": "lsi_keys",
+        "KeySchema": [
+         {
+          "AttributeName": "pk",
+          "KeyType": "HASH"
+         },
+         {
+          "AttributeName": "lsk",
+          "KeyType": "RANGE"
+         }
+        ],
+        "Projection": {
+         "ProjectionType": "KEYS_ONLY"
+        },
+        "IndexSizeBytes": 0,
+        "ItemCount": 0,
+        "IndexArn": "arn:aws:dynamodb:ap-southeast-1:<account>:table/${t1}/index/lsi_keys"
+       },
+       {
+        "IndexName": "lsi_all",
+        "KeySchema": [
+         {
+          "AttributeName": "pk",
+          "KeyType": "HASH"
+         },
+         {
+          "AttributeName": "lsk",
+          "KeyType": "RANGE"
+         }
+        ],
+        "Projection": {
+         "ProjectionType": "ALL"
+        },
+        "IndexSizeBytes": 0,
+        "ItemCount": 0,
+        "IndexArn": "arn:aws:dynamodb:ap-southeast-1:<account>:table/${t1}/index/lsi_all"
+       },
+       {
+        "IndexName": "lsi_inc",
+        "KeySchema": [
+         {
+          "AttributeName": "pk",
+          "KeyType": "HASH"
+         },
+         {
+          "AttributeName": "lsk",
+          "KeyType": "RANGE"
+         }
+        ],
+        "Projection": {
+         "ProjectionType": "INCLUDE",
+         "NonKeyAttributes": [
+          "extra"
+         ]
+        },
+        "IndexSizeBytes": 0,
+        "ItemCount": 0,
+        "IndexArn": "arn:aws:dynamodb:ap-southeast-1:<account>:table/${t1}/index/lsi_inc"
+       }
+      ],
+      "DeletionProtectionEnabled": false
+     }
+    }
+   },
+   {
+    "op": "PutItem",
+    "ok": true,
+    "status": 200,
+    "response": {}
+   },
+   {
+    "op": "PutItem",
+    "ok": true,
+    "status": 200,
+    "response": {}
+   },
+   {
+    "op": "Query",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Items": [
+      {
+       "sk": {
+        "S": "s2"
+       },
+       "pk": {
+        "S": "p"
+       },
+       "lsk": {
+        "S": "10"
+       }
+      },
+      {
+       "sk": {
+        "S": "s1"
+       },
+       "pk": {
+        "S": "p"
+       },
+       "lsk": {
+        "S": "20"
+       }
+      }
+     ],
+     "Count": 2,
+     "ScannedCount": 2
+    }
+   },
+   {
+    "op": "Query",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Items": [
+      {
+       "sk": {
+        "S": "s2"
+       },
+       "extra": {
+        "S": "e2"
+       },
+       "pk": {
+        "S": "p"
+       },
+       "lsk": {
+        "S": "10"
+       }
+      },
+      {
+       "sk": {
+        "S": "s1"
+       },
+       "extra": {
+        "S": "e1"
+       },
+       "pk": {
+        "S": "p"
+       },
+       "lsk": {
+        "S": "20"
+       }
+      }
+     ],
+     "Count": 2,
+     "ScannedCount": 2
+    }
+   },
+   {
+    "op": "Query",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Items": [
+      {
+       "secret": {
+        "S": "h2"
+       },
+       "sk": {
+        "S": "s2"
+       },
+       "extra": {
+        "S": "e2"
+       },
+       "pk": {
+        "S": "p"
+       },
+       "lsk": {
+        "S": "10"
+       }
+      },
+      {
+       "secret": {
+        "S": "h1"
+       },
+       "sk": {
+        "S": "s1"
+       },
+       "extra": {
+        "S": "e1"
+       },
+       "pk": {
+        "S": "p"
+       },
+       "lsk": {
+        "S": "20"
+       }
+      }
+     ],
+     "Count": 2,
+     "ScannedCount": 2
+    }
+   },
+   {
+    "op": "Query",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Items": [
+      {
+       "secret": {
+        "S": "h2"
+       },
+       "sk": {
+        "S": "s2"
+       }
+      },
+      {
+       "secret": {
+        "S": "h1"
+       },
+       "sk": {
+        "S": "s1"
+       }
+      }
+     ],
+     "Count": 2,
+     "ScannedCount": 2
+    }
+   },
+   {
+    "op": "Query",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ValidationException",
+     "Message": "One or more parameter values were invalid: Secondary index lsi_keys does not project one or more filter attributes: [secret]"
+    }
+   },
+   {
+    "op": "Query",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Items": [
+      {
+       "secret": {
+        "S": "h2"
+       },
+       "lsk": {
+        "S": "10"
+       },
+       "extra": {
+        "S": "e2"
+       },
+       "pk": {
+        "S": "p"
+       },
+       "sk": {
+        "S": "s2"
+       }
+      },
+      {
+       "secret": {
+        "S": "h1"
+       },
+       "lsk": {
+        "S": "20"
+       },
+       "extra": {
+        "S": "e1"
+       },
+       "pk": {
+        "S": "p"
+       },
+       "sk": {
+        "S": "s1"
+       }
+      }
+     ],
+     "Count": 2,
+     "ScannedCount": 2
+    }
+   }
+  ]
+ },
+ {
+  "name": "index_sparse_missing_keys_gsi_and_lsi",
+  "service": "dynamodb",
+  "steps": [
+   {
+    "op": "CreateTable",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "TableDescription": {
+      "AttributeDefinitions": [
+       {
+        "AttributeName": "gpk",
+        "AttributeType": "S"
+       },
+       {
+        "AttributeName": "gsk",
+        "AttributeType": "S"
+       },
+       {
+        "AttributeName": "lsk",
+        "AttributeType": "S"
+       },
+       {
+        "AttributeName": "pk",
+        "AttributeType": "S"
+       },
+       {
+        "AttributeName": "sk",
+        "AttributeType": "S"
+       }
+      ],
+      "TableName": "${t1}",
+      "KeySchema": [
+       {
+        "AttributeName": "pk",
+        "KeyType": "HASH"
+       },
+       {
+        "AttributeName": "sk",
+        "KeyType": "RANGE"
+       }
+      ],
+      "TableStatus": "CREATING",
+      "CreationDateTime": "<date>",
+      "ProvisionedThroughput": {
+       "NumberOfDecreasesToday": 0,
+       "ReadCapacityUnits": 0,
+       "WriteCapacityUnits": 0
+      },
+      "TableSizeBytes": 0,
+      "ItemCount": 0,
+      "TableArn": "arn:aws:dynamodb:ap-southeast-1:<account>:table/${t1}",
+      "TableId": "<TableId#1>",
+      "BillingModeSummary": {
+       "BillingMode": "PAY_PER_REQUEST"
+      },
+      "LocalSecondaryIndexes": [
+       {
+        "IndexName": "lsi1",
+        "KeySchema": [
+         {
+          "AttributeName": "pk",
+          "KeyType": "HASH"
+         },
+         {
+          "AttributeName": "lsk",
+          "KeyType": "RANGE"
+         }
+        ],
+        "Projection": {
+         "ProjectionType": "ALL"
+        },
+        "IndexSizeBytes": 0,
+        "ItemCount": 0,
+        "IndexArn": "arn:aws:dynamodb:ap-southeast-1:<account>:table/${t1}/index/lsi1"
+       }
+      ],
+      "GlobalSecondaryIndexes": [
+       {
+        "IndexName": "gsi1",
+        "KeySchema": [
+         {
+          "AttributeName": "gpk",
+          "KeyType": "HASH"
+         },
+         {
+          "AttributeName": "gsk",
+          "KeyType": "RANGE"
+         }
+        ],
+        "Projection": {
+         "ProjectionType": "ALL"
+        },
+        "IndexStatus": "CREATING",
+        "ProvisionedThroughput": {
+         "NumberOfDecreasesToday": 0,
+         "ReadCapacityUnits": 0,
+         "WriteCapacityUnits": 0
+        },
+        "IndexSizeBytes": 0,
+        "ItemCount": 0,
+        "IndexArn": "arn:aws:dynamodb:ap-southeast-1:<account>:table/${t1}/index/gsi1"
+       }
+      ],
+      "DeletionProtectionEnabled": false
+     }
+    }
+   },
+   {
+    "op": "PutItem",
+    "ok": true,
+    "status": 200,
+    "response": {}
+   },
+   {
+    "op": "PutItem",
+    "ok": true,
+    "status": 200,
+    "response": {}
+   },
+   {
+    "op": "PutItem",
+    "ok": true,
+    "status": 200,
+    "response": {}
+   },
+   {
+    "op": "PutItem",
+    "ok": true,
+    "status": 200,
+    "response": {}
+   },
+   {
+    "op": "PutItem",
+    "ok": true,
+    "status": 200,
+    "response": {}
+   },
+   {
+    "op": "PutItem",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ValidationException",
+     "Message": "One or more parameter values were invalid: Type mismatch for Index Key gpk Expected: S Actual: NULL IndexName: gsi1"
+    }
+   },
+   {
+    "op": "PutItem",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ValidationException",
+     "Message": "One or more parameter values were invalid: Type mismatch for Index Key lsk Expected: S Actual: NULL IndexName: lsi1"
+    }
+   },
+   {
+    "op": "Query",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Items": [
+      {
+       "gsk": {
+        "S": "1"
+       },
+       "sk": {
+        "S": "both"
+       },
+       "gpk": {
+        "S": "g"
+       },
+       "lsk": {
+        "S": "1"
+       },
+       "pk": {
+        "S": "p"
+       }
+      }
+     ],
+     "Count": 1,
+     "ScannedCount": 1
+    }
+   },
+   {
+    "op": "Query",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Items": [
+      {
+       "sk": {
+        "S": "both"
+       },
+       "gpk": {
+        "S": "g"
+       },
+       "pk": {
+        "S": "p"
+       },
+       "gsk": {
+        "S": "1"
+       },
+       "lsk": {
+        "S": "1"
+       }
+      },
+      {
+       "pk": {
+        "S": "p"
+       },
+       "sk": {
+        "S": "only_lsk"
+       },
+       "lsk": {
+        "S": "2"
+       }
+      }
+     ],
+     "Count": 2,
+     "ScannedCount": 2
+    }
+   },
+   {
+    "op": "Scan",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Count": 5,
+     "ScannedCount": 5
+    }
+   },
+   {
+    "op": "Scan",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Count": 1,
+     "ScannedCount": 1
+    }
+   },
+   {
+    "op": "Scan",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Count": 2,
+     "ScannedCount": 2
+    }
+   }
+  ]
+ },
+ {
+  "name": "index_wrong_type_and_empty_string_keys",
+  "service": "dynamodb",
+  "steps": [
+   {
+    "op": "CreateTable",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "TableDescription": {
+      "AttributeDefinitions": [
+       {
+        "AttributeName": "gpk",
+        "AttributeType": "S"
+       },
+       {
+        "AttributeName": "gsk",
+        "AttributeType": "N"
+       },
+       {
+        "AttributeName": "lsk",
+        "AttributeType": "S"
+       },
+       {
+        "AttributeName": "pk",
+        "AttributeType": "S"
+       },
+       {
+        "AttributeName": "sk",
+        "AttributeType": "S"
+       }
+      ],
+      "TableName": "${t1}",
+      "KeySchema": [
+       {
+        "AttributeName": "pk",
+        "KeyType": "HASH"
+       },
+       {
+        "AttributeName": "sk",
+        "KeyType": "RANGE"
+       }
+      ],
+      "TableStatus": "CREATING",
+      "CreationDateTime": "<date>",
+      "ProvisionedThroughput": {
+       "NumberOfDecreasesToday": 0,
+       "ReadCapacityUnits": 0,
+       "WriteCapacityUnits": 0
+      },
+      "TableSizeBytes": 0,
+      "ItemCount": 0,
+      "TableArn": "arn:aws:dynamodb:ap-southeast-1:<account>:table/${t1}",
+      "TableId": "<TableId#1>",
+      "BillingModeSummary": {
+       "BillingMode": "PAY_PER_REQUEST"
+      },
+      "LocalSecondaryIndexes": [
+       {
+        "IndexName": "lsi1",
+        "KeySchema": [
+         {
+          "AttributeName": "pk",
+          "KeyType": "HASH"
+         },
+         {
+          "AttributeName": "lsk",
+          "KeyType": "RANGE"
+         }
+        ],
+        "Projection": {
+         "ProjectionType": "ALL"
+        },
+        "IndexSizeBytes": 0,
+        "ItemCount": 0,
+        "IndexArn": "arn:aws:dynamodb:ap-southeast-1:<account>:table/${t1}/index/lsi1"
+       }
+      ],
+      "GlobalSecondaryIndexes": [
+       {
+        "IndexName": "gsi1",
+        "KeySchema": [
+         {
+          "AttributeName": "gpk",
+          "KeyType": "HASH"
+         },
+         {
+          "AttributeName": "gsk",
+          "KeyType": "RANGE"
+         }
+        ],
+        "Projection": {
+         "ProjectionType": "ALL"
+        },
+        "IndexStatus": "CREATING",
+        "ProvisionedThroughput": {
+         "NumberOfDecreasesToday": 0,
+         "ReadCapacityUnits": 0,
+         "WriteCapacityUnits": 0
+        },
+        "IndexSizeBytes": 0,
+        "ItemCount": 0,
+        "IndexArn": "arn:aws:dynamodb:ap-southeast-1:<account>:table/${t1}/index/gsi1"
+       }
+      ],
+      "DeletionProtectionEnabled": false
+     }
+    }
+   },
+   {
+    "op": "PutItem",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ValidationException",
+     "Message": "One or more parameter values were invalid: Type mismatch for Index Key gpk Expected: S Actual: N IndexName: gsi1"
+    }
+   },
+   {
+    "op": "PutItem",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ValidationException",
+     "Message": "One or more parameter values were invalid: Type mismatch for Index Key gsk Expected: N Actual: S IndexName: gsi1"
+    }
+   },
+   {
+    "op": "PutItem",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ValidationException",
+     "Message": "One or more parameter values were invalid: Type mismatch for Index Key lsk Expected: S Actual: BOOL IndexName: lsi1"
+    }
+   },
+   {
+    "op": "PutItem",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ValidationException",
+     "Message": "One or more parameter values are not valid. A value specified for a secondary index key is not supported. The AttributeValue for a key attribute cannot contain an empty string value. IndexName: gsi1, IndexKey: gpk"
+    }
+   },
+   {
+    "op": "PutItem",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ValidationException",
+     "Message": "One or more parameter values are not valid. A value specified for a secondary index key is not supported. The AttributeValue for a key attribute cannot contain an empty string value. IndexName: lsi1, IndexKey: lsk"
+    }
+   },
+   {
+    "op": "PutItem",
+    "ok": true,
+    "status": 200,
+    "response": {}
+   },
+   {
+    "op": "UpdateItem",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ValidationException",
+     "Message": "One or more parameter values are not valid. The update expression attempted to update a secondary index key to a value that is not supported. The AttributeValue for a key attribute cannot contain an empty string value."
+    }
+   },
+   {
+    "op": "UpdateItem",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ValidationException",
+     "Message": "One or more parameter values were invalid: Type mismatch for Index Key gsk Expected: N Actual: S IndexName: gsi1"
+    }
+   },
+   {
+    "op": "UpdateItem",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ValidationException",
+     "Message": "One or more parameter values are not valid. The update expression attempted to update a secondary index key to a value that is not supported. The AttributeValue for a key attribute cannot contain an empty string value."
+    }
+   },
+   {
+    "op": "Scan",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Count": 1,
+     "ScannedCount": 1
+    }
+   },
+   {
+    "op": "GetItem",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Item": {
+      "lsk": {
+       "S": "l"
+      },
+      "note": {
+       "S": ""
+      },
+      "gpk": {
+       "S": "g"
+      },
+      "gsk": {
+       "N": "1"
+      },
+      "pk": {
+       "S": "p"
+      },
+      "sk": {
+       "S": "ok"
+      }
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "index_sort_order_with_ties",
+  "service": "dynamodb",
+  "steps": [
+   {
+    "op": "CreateTable",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "TableDescription": {
+      "AttributeDefinitions": [
+       {
+        "AttributeName": "gpk",
+        "AttributeType": "S"
+       },
+       {
+        "AttributeName": "gsk",
+        "AttributeType": "N"
+       },
+       {
+        "AttributeName": "lsk",
+        "AttributeType": "N"
+       },
+       {
+        "AttributeName": "pk",
+        "AttributeType": "S"
+       },
+       {
+        "AttributeName": "sk",
+        "AttributeType": "S"
+       }
+      ],
+      "TableName": "${t1}",
+      "KeySchema": [
+       {
+        "AttributeName": "pk",
+        "KeyType": "HASH"
+       },
+       {
+        "AttributeName": "sk",
+        "KeyType": "RANGE"
+       }
+      ],
+      "TableStatus": "CREATING",
+      "CreationDateTime": "<date>",
+      "ProvisionedThroughput": {
+       "NumberOfDecreasesToday": 0,
+       "ReadCapacityUnits": 0,
+       "WriteCapacityUnits": 0
+      },
+      "TableSizeBytes": 0,
+      "ItemCount": 0,
+      "TableArn": "arn:aws:dynamodb:ap-southeast-1:<account>:table/${t1}",
+      "TableId": "<TableId#1>",
+      "BillingModeSummary": {
+       "BillingMode": "PAY_PER_REQUEST"
+      },
+      "LocalSecondaryIndexes": [
+       {
+        "IndexName": "lsi1",
+        "KeySchema": [
+         {
+          "AttributeName": "pk",
+          "KeyType": "HASH"
+         },
+         {
+          "AttributeName": "lsk",
+          "KeyType": "RANGE"
+         }
+        ],
+        "Projection": {
+         "ProjectionType": "KEYS_ONLY"
+        },
+        "IndexSizeBytes": 0,
+        "ItemCount": 0,
+        "IndexArn": "arn:aws:dynamodb:ap-southeast-1:<account>:table/${t1}/index/lsi1"
+       }
+      ],
+      "GlobalSecondaryIndexes": [
+       {
+        "IndexName": "gsi1",
+        "KeySchema": [
+         {
+          "AttributeName": "gpk",
+          "KeyType": "HASH"
+         },
+         {
+          "AttributeName": "gsk",
+          "KeyType": "RANGE"
+         }
+        ],
+        "Projection": {
+         "ProjectionType": "KEYS_ONLY"
+        },
+        "IndexStatus": "CREATING",
+        "ProvisionedThroughput": {
+         "NumberOfDecreasesToday": 0,
+         "ReadCapacityUnits": 0,
+         "WriteCapacityUnits": 0
+        },
+        "IndexSizeBytes": 0,
+        "ItemCount": 0,
+        "IndexArn": "arn:aws:dynamodb:ap-southeast-1:<account>:table/${t1}/index/gsi1"
+       }
+      ],
+      "DeletionProtectionEnabled": false
+     }
+    }
+   },
+   {
+    "op": "PutItem",
+    "ok": true,
+    "status": 200,
+    "response": {}
+   },
+   {
+    "op": "PutItem",
+    "ok": true,
+    "status": 200,
+    "response": {}
+   },
+   {
+    "op": "PutItem",
+    "ok": true,
+    "status": 200,
+    "response": {}
+   },
+   {
+    "op": "PutItem",
+    "ok": true,
+    "status": 200,
+    "response": {}
+   },
+   {
+    "op": "PutItem",
+    "ok": true,
+    "status": 200,
+    "response": {}
+   },
+   {
+    "op": "Query",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Items": [
+      {
+       "sk": {
+        "S": "k4"
+       },
+       "pk": {
+        "S": "p"
+       },
+       "lsk": {
+        "N": "5"
+       }
+      },
+      {
+       "sk": {
+        "S": "k1"
+       },
+       "pk": {
+        "S": "p"
+       },
+       "lsk": {
+        "N": "10"
+       }
+      },
+      {
+       "sk": {
+        "S": "k3"
+       },
+       "pk": {
+        "S": "p"
+       },
+       "lsk": {
+        "N": "10"
+       }
+      },
+      {
+       "sk": {
+        "S": "k2"
+       },
+       "pk": {
+        "S": "p"
+       },
+       "lsk": {
+        "N": "10"
+       }
+      },
+      {
+       "sk": {
+        "S": "k0"
+       },
+       "pk": {
+        "S": "p"
+       },
+       "lsk": {
+        "N": "20"
+       }
+      }
+     ],
+     "Count": 5,
+     "ScannedCount": 5
+    }
+   },
+   {
+    "op": "Query",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Items": [
+      {
+       "sk": {
+        "S": "k0"
+       },
+       "pk": {
+        "S": "p"
+       },
+       "lsk": {
+        "N": "20"
+       }
+      },
+      {
+       "sk": {
+        "S": "k2"
+       },
+       "pk": {
+        "S": "p"
+       },
+       "lsk": {
+        "N": "10"
+       }
+      },
+      {
+       "sk": {
+        "S": "k3"
+       },
+       "pk": {
+        "S": "p"
+       },
+       "lsk": {
+        "N": "10"
+       }
+      },
+      {
+       "sk": {
+        "S": "k1"
+       },
+       "pk": {
+        "S": "p"
+       },
+       "lsk": {
+        "N": "10"
+       }
+      },
+      {
+       "sk": {
+        "S": "k4"
+       },
+       "pk": {
+        "S": "p"
+       },
+       "lsk": {
+        "N": "5"
+       }
+      }
+     ],
+     "Count": 5,
+     "ScannedCount": 5
+    }
+   },
+   {
+    "op": "Query",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Items": [
+      {
+       "sk": {
+        "S": "k1"
+       },
+       "pk": {
+        "S": "p"
+       },
+       "lsk": {
+        "N": "10"
+       }
+      },
+      {
+       "sk": {
+        "S": "k3"
+       },
+       "pk": {
+        "S": "p"
+       },
+       "lsk": {
+        "N": "10"
+       }
+      },
+      {
+       "sk": {
+        "S": "k2"
+       },
+       "pk": {
+        "S": "p"
+       },
+       "lsk": {
+        "N": "10"
+       }
+      }
+     ],
+     "Count": 3,
+     "ScannedCount": 3
+    }
+   },
+   {
+    "op": "Query",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Count": 3,
+     "ScannedCount": 3
+    }
+   },
+   {
+    "op": "Query",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Items": [
+      {
+       "gpk": {
+        "S": "g"
+       },
+       "gsk": {
+        "N": "5"
+       },
+       "sk": {
+        "S": "k4"
+       },
+       "pk": {
+        "S": "p"
+       }
+      }
+     ],
+     "Count": 1,
+     "ScannedCount": 1
+    }
+   },
+   {
+    "op": "Query",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Items": [
+      {
+       "gpk": {
+        "S": "g"
+       },
+       "gsk": {
+        "N": "20"
+       },
+       "pk": {
+        "S": "p"
+       },
+       "sk": {
+        "S": "k0"
+       }
+      }
+     ],
+     "Count": 1,
+     "ScannedCount": 1
+    }
+   }
+  ]
+ },
+ {
+  "name": "index_last_evaluated_key_shape_and_paging",
+  "service": "dynamodb",
+  "steps": [
+   {
+    "op": "CreateTable",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "TableDescription": {
+      "AttributeDefinitions": [
+       {
+        "AttributeName": "gpk",
+        "AttributeType": "S"
+       },
+       {
+        "AttributeName": "gsk",
+        "AttributeType": "S"
+       },
+       {
+        "AttributeName": "lsk",
+        "AttributeType": "S"
+       },
+       {
+        "AttributeName": "pk",
+        "AttributeType": "S"
+       },
+       {
+        "AttributeName": "sk",
+        "AttributeType": "S"
+       }
+      ],
+      "TableName": "${t1}",
+      "KeySchema": [
+       {
+        "AttributeName": "pk",
+        "KeyType": "HASH"
+       },
+       {
+        "AttributeName": "sk",
+        "KeyType": "RANGE"
+       }
+      ],
+      "TableStatus": "CREATING",
+      "CreationDateTime": "<date>",
+      "ProvisionedThroughput": {
+       "NumberOfDecreasesToday": 0,
+       "ReadCapacityUnits": 0,
+       "WriteCapacityUnits": 0
+      },
+      "TableSizeBytes": 0,
+      "ItemCount": 0,
+      "TableArn": "arn:aws:dynamodb:ap-southeast-1:<account>:table/${t1}",
+      "TableId": "<TableId#1>",
+      "BillingModeSummary": {
+       "BillingMode": "PAY_PER_REQUEST"
+      },
+      "LocalSecondaryIndexes": [
+       {
+        "IndexName": "lsi1",
+        "KeySchema": [
+         {
+          "AttributeName": "pk",
+          "KeyType": "HASH"
+         },
+         {
+          "AttributeName": "lsk",
+          "KeyType": "RANGE"
+         }
+        ],
+        "Projection": {
+         "ProjectionType": "KEYS_ONLY"
+        },
+        "IndexSizeBytes": 0,
+        "ItemCount": 0,
+        "IndexArn": "arn:aws:dynamodb:ap-southeast-1:<account>:table/${t1}/index/lsi1"
+       }
+      ],
+      "GlobalSecondaryIndexes": [
+       {
+        "IndexName": "gsi1",
+        "KeySchema": [
+         {
+          "AttributeName": "gpk",
+          "KeyType": "HASH"
+         },
+         {
+          "AttributeName": "gsk",
+          "KeyType": "RANGE"
+         }
+        ],
+        "Projection": {
+         "ProjectionType": "KEYS_ONLY"
+        },
+        "IndexStatus": "CREATING",
+        "ProvisionedThroughput": {
+         "NumberOfDecreasesToday": 0,
+         "ReadCapacityUnits": 0,
+         "WriteCapacityUnits": 0
+        },
+        "IndexSizeBytes": 0,
+        "ItemCount": 0,
+        "IndexArn": "arn:aws:dynamodb:ap-southeast-1:<account>:table/${t1}/index/gsi1"
+       }
+      ],
+      "DeletionProtectionEnabled": false
+     }
+    }
+   },
+   {
+    "op": "PutItem",
+    "ok": true,
+    "status": 200,
+    "response": {}
+   },
+   {
+    "op": "PutItem",
+    "ok": true,
+    "status": 200,
+    "response": {}
+   },
+   {
+    "op": "PutItem",
+    "ok": true,
+    "status": 200,
+    "response": {}
+   },
+   {
+    "op": "Query",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Items": [
+      {
+       "sk": {
+        "S": "s1"
+       },
+       "gsk": {
+        "S": "1"
+       },
+       "gpk": {
+        "S": "g"
+       },
+       "pk": {
+        "S": "p"
+       }
+      }
+     ],
+     "Count": 1,
+     "ScannedCount": 1,
+     "LastEvaluatedKey": {
+      "pk": {
+       "S": "p"
+      },
+      "sk": {
+       "S": "s1"
+      },
+      "gpk": {
+       "S": "g"
+      },
+      "gsk": {
+       "S": "1"
+      }
+     }
+    }
+   },
+   {
+    "op": "Query",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Items": [
+      {
+       "pk": {
+        "S": "p"
+       },
+       "gpk": {
+        "S": "g"
+       },
+       "sk": {
+        "S": "s2"
+       },
+       "gsk": {
+        "S": "2"
+       }
+      },
+      {
+       "pk": {
+        "S": "p"
+       },
+       "sk": {
+        "S": "s3"
+       },
+       "gsk": {
+        "S": "3"
+       },
+       "gpk": {
+        "S": "g"
+       }
+      }
+     ],
+     "Count": 2,
+     "ScannedCount": 2
+    }
+   },
+   {
+    "op": "Query",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ValidationException",
+     "Message": "The provided starting key is invalid"
+    }
+   },
+   {
+    "op": "Query",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Items": [
+      {
+       "sk": {
+        "S": "s1"
+       },
+       "pk": {
+        "S": "p"
+       },
+       "lsk": {
+        "S": "1"
+       }
+      }
+     ],
+     "Count": 1,
+     "ScannedCount": 1,
+     "LastEvaluatedKey": {
+      "pk": {
+       "S": "p"
+      },
+      "lsk": {
+       "S": "1"
+      },
+      "sk": {
+       "S": "s1"
+      }
+     }
+    }
+   },
+   {
+    "op": "Query",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Items": [
+      {
+       "sk": {
+        "S": "s2"
+       },
+       "pk": {
+        "S": "p"
+       },
+       "lsk": {
+        "S": "2"
+       }
+      },
+      {
+       "sk": {
+        "S": "s3"
+       },
+       "pk": {
+        "S": "p"
+       },
+       "lsk": {
+        "S": "3"
+       }
+      }
+     ],
+     "Count": 2,
+     "ScannedCount": 2,
+     "LastEvaluatedKey": {
+      "pk": {
+       "S": "p"
+      },
+      "sk": {
+       "S": "s3"
+      },
+      "lsk": {
+       "S": "3"
+      }
+     }
+    }
+   },
+   {
+    "op": "Query",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ValidationException",
+     "Message": "The provided starting key is invalid"
+    }
+   }
+  ]
+ },
+ {
+  "name": "index_consistent_read_and_filter_on_base_key",
+  "service": "dynamodb",
+  "steps": [
+   {
+    "op": "CreateTable",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "TableDescription": {
+      "AttributeDefinitions": [
+       {
+        "AttributeName": "gpk",
+        "AttributeType": "S"
+       },
+       {
+        "AttributeName": "gsk",
+        "AttributeType": "S"
+       },
+       {
+        "AttributeName": "lsk",
+        "AttributeType": "S"
+       },
+       {
+        "AttributeName": "pk",
+        "AttributeType": "S"
+       },
+       {
+        "AttributeName": "sk",
+        "AttributeType": "S"
+       }
+      ],
+      "TableName": "${t1}",
+      "KeySchema": [
+       {
+        "AttributeName": "pk",
+        "KeyType": "HASH"
+       },
+       {
+        "AttributeName": "sk",
+        "KeyType": "RANGE"
+       }
+      ],
+      "TableStatus": "CREATING",
+      "CreationDateTime": "<date>",
+      "ProvisionedThroughput": {
+       "NumberOfDecreasesToday": 0,
+       "ReadCapacityUnits": 0,
+       "WriteCapacityUnits": 0
+      },
+      "TableSizeBytes": 0,
+      "ItemCount": 0,
+      "TableArn": "arn:aws:dynamodb:ap-southeast-1:<account>:table/${t1}",
+      "TableId": "<TableId#1>",
+      "BillingModeSummary": {
+       "BillingMode": "PAY_PER_REQUEST"
+      },
+      "LocalSecondaryIndexes": [
+       {
+        "IndexName": "lsi1",
+        "KeySchema": [
+         {
+          "AttributeName": "pk",
+          "KeyType": "HASH"
+         },
+         {
+          "AttributeName": "lsk",
+          "KeyType": "RANGE"
+         }
+        ],
+        "Projection": {
+         "ProjectionType": "KEYS_ONLY"
+        },
+        "IndexSizeBytes": 0,
+        "ItemCount": 0,
+        "IndexArn": "arn:aws:dynamodb:ap-southeast-1:<account>:table/${t1}/index/lsi1"
+       }
+      ],
+      "GlobalSecondaryIndexes": [
+       {
+        "IndexName": "gsi1",
+        "KeySchema": [
+         {
+          "AttributeName": "gpk",
+          "KeyType": "HASH"
+         },
+         {
+          "AttributeName": "gsk",
+          "KeyType": "RANGE"
+         }
+        ],
+        "Projection": {
+         "ProjectionType": "KEYS_ONLY"
+        },
+        "IndexStatus": "CREATING",
+        "ProvisionedThroughput": {
+         "NumberOfDecreasesToday": 0,
+         "ReadCapacityUnits": 0,
+         "WriteCapacityUnits": 0
+        },
+        "IndexSizeBytes": 0,
+        "ItemCount": 0,
+        "IndexArn": "arn:aws:dynamodb:ap-southeast-1:<account>:table/${t1}/index/gsi1"
+       }
+      ],
+      "DeletionProtectionEnabled": false
+     }
+    }
+   },
+   {
+    "op": "PutItem",
+    "ok": true,
+    "status": 200,
+    "response": {}
+   },
+   {
+    "op": "PutItem",
+    "ok": true,
+    "status": 200,
+    "response": {}
+   },
+   {
+    "op": "Query",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Items": [
+      {
+       "sk": {
+        "S": "a1"
+       },
+       "pk": {
+        "S": "p"
+       },
+       "lsk": {
+        "S": "1"
+       }
+      },
+      {
+       "sk": {
+        "S": "b2"
+       },
+       "pk": {
+        "S": "p"
+       },
+       "lsk": {
+        "S": "2"
+       }
+      }
+     ],
+     "Count": 2,
+     "ScannedCount": 2
+    }
+   },
+   {
+    "op": "Query",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ValidationException",
+     "Message": "Consistent reads are not supported on global secondary indexes"
+    }
+   },
+   {
+    "op": "Scan",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ValidationException",
+     "Message": "Consistent reads are not supported on global secondary indexes"
+    }
+   },
+   {
+    "op": "Query",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Items": [
+      {
+       "sk": {
+        "S": "a1"
+       },
+       "pk": {
+        "S": "p"
+       },
+       "gpk": {
+        "S": "g"
+       },
+       "gsk": {
+        "S": "1"
+       }
+      }
+     ],
+     "Count": 1,
+     "ScannedCount": 2
+    }
+   },
+   {
+    "op": "Query",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ValidationException",
+     "Message": "Filter Expression can only contain non-primary key attributes: Primary key attribute: gsk"
+    }
+   },
+   {
+    "op": "Query",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Items": [
+      {
+       "sk": {
+        "S": "b2"
+       },
+       "pk": {
+        "S": "p"
+       },
+       "lsk": {
+        "S": "2"
+       }
+      }
+     ],
+     "Count": 1,
+     "ScannedCount": 2
+    }
+   },
+   {
+    "op": "Query",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ValidationException",
+     "Message": "Filter Expression can only contain non-primary key attributes: Primary key attribute: lsk"
+    }
+   }
+  ]
+ },
+ {
+  "name": "index_mutations_update_remove_delete",
+  "service": "dynamodb",
+  "steps": [
+   {
+    "op": "CreateTable",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "TableDescription": {
+      "AttributeDefinitions": [
+       {
+        "AttributeName": "gpk",
+        "AttributeType": "S"
+       },
+       {
+        "AttributeName": "gsk",
+        "AttributeType": "S"
+       },
+       {
+        "AttributeName": "lsk",
+        "AttributeType": "S"
+       },
+       {
+        "AttributeName": "pk",
+        "AttributeType": "S"
+       },
+       {
+        "AttributeName": "sk",
+        "AttributeType": "S"
+       }
+      ],
+      "TableName": "${t1}",
+      "KeySchema": [
+       {
+        "AttributeName": "pk",
+        "KeyType": "HASH"
+       },
+       {
+        "AttributeName": "sk",
+        "KeyType": "RANGE"
+       }
+      ],
+      "TableStatus": "CREATING",
+      "CreationDateTime": "<date>",
+      "ProvisionedThroughput": {
+       "NumberOfDecreasesToday": 0,
+       "ReadCapacityUnits": 0,
+       "WriteCapacityUnits": 0
+      },
+      "TableSizeBytes": 0,
+      "ItemCount": 0,
+      "TableArn": "arn:aws:dynamodb:ap-southeast-1:<account>:table/${t1}",
+      "TableId": "<TableId#1>",
+      "BillingModeSummary": {
+       "BillingMode": "PAY_PER_REQUEST"
+      },
+      "LocalSecondaryIndexes": [
+       {
+        "IndexName": "lsi1",
+        "KeySchema": [
+         {
+          "AttributeName": "pk",
+          "KeyType": "HASH"
+         },
+         {
+          "AttributeName": "lsk",
+          "KeyType": "RANGE"
+         }
+        ],
+        "Projection": {
+         "ProjectionType": "ALL"
+        },
+        "IndexSizeBytes": 0,
+        "ItemCount": 0,
+        "IndexArn": "arn:aws:dynamodb:ap-southeast-1:<account>:table/${t1}/index/lsi1"
+       }
+      ],
+      "GlobalSecondaryIndexes": [
+       {
+        "IndexName": "gsi1",
+        "KeySchema": [
+         {
+          "AttributeName": "gpk",
+          "KeyType": "HASH"
+         },
+         {
+          "AttributeName": "gsk",
+          "KeyType": "RANGE"
+         }
+        ],
+        "Projection": {
+         "ProjectionType": "INCLUDE",
+         "NonKeyAttributes": [
+          "val"
+         ]
+        },
+        "IndexStatus": "CREATING",
+        "ProvisionedThroughput": {
+         "NumberOfDecreasesToday": 0,
+         "ReadCapacityUnits": 0,
+         "WriteCapacityUnits": 0
+        },
+        "IndexSizeBytes": 0,
+        "ItemCount": 0,
+        "IndexArn": "arn:aws:dynamodb:ap-southeast-1:<account>:table/${t1}/index/gsi1"
+       }
+      ],
+      "DeletionProtectionEnabled": false
+     }
+    }
+   },
+   {
+    "op": "PutItem",
+    "ok": true,
+    "status": 200,
+    "response": {}
+   },
+   {
+    "op": "PutItem",
+    "ok": true,
+    "status": 200,
+    "response": {}
+   },
+   {
+    "op": "UpdateItem",
+    "ok": true,
+    "status": 200,
+    "response": {}
+   },
+   {
+    "op": "Query",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Items": [
+      {
+       "pk": {
+        "S": "p"
+       },
+       "sk": {
+        "S": "s2"
+       },
+       "gpk": {
+        "S": "g1"
+       },
+       "gsk": {
+        "S": "b"
+       },
+       "val": {
+        "S": "v2"
+       }
+      }
+     ],
+     "Count": 1,
+     "ScannedCount": 1
+    }
+   },
+   {
+    "op": "Query",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Items": [
+      {
+       "gpk": {
+        "S": "g2"
+       },
+       "val": {
+        "S": "v1_new"
+       },
+       "pk": {
+        "S": "p"
+       },
+       "sk": {
+        "S": "s1"
+       },
+       "gsk": {
+        "S": "z"
+       }
+      }
+     ],
+     "Count": 1,
+     "ScannedCount": 1
+    }
+   },
+   {
+    "op": "Query",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Items": [
+      {
+       "gpk": {
+        "S": "g2"
+       },
+       "gsk": {
+        "S": "z"
+       },
+       "pk": {
+        "S": "p"
+       },
+       "sk": {
+        "S": "s1"
+       },
+       "val": {
+        "S": "v1_new"
+       },
+       "lsk": {
+        "S": "0"
+       }
+      },
+      {
+       "sk": {
+        "S": "s2"
+       },
+       "val": {
+        "S": "v2"
+       },
+       "gpk": {
+        "S": "g1"
+       },
+       "gsk": {
+        "S": "b"
+       },
+       "pk": {
+        "S": "p"
+       },
+       "lsk": {
+        "S": "1"
+       }
+      }
+     ],
+     "Count": 2,
+     "ScannedCount": 2
+    }
+   },
+   {
+    "op": "UpdateItem",
+    "ok": true,
+    "status": 200,
+    "response": {}
+   },
+   {
+    "op": "Query",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Items": [],
+     "Count": 0,
+     "ScannedCount": 0
+    }
+   },
+   {
+    "op": "UpdateItem",
+    "ok": true,
+    "status": 200,
+    "response": {}
+   },
+   {
+    "op": "Query",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Items": [
+      {
+       "gpk": {
+        "S": "g2"
+       },
+       "gsk": {
+        "S": "a"
+       },
+       "val": {
+        "S": "v1_new"
+       },
+       "pk": {
+        "S": "p"
+       },
+       "sk": {
+        "S": "s1"
+       }
+      }
+     ],
+     "Count": 1,
+     "ScannedCount": 1
+    }
+   },
+   {
+    "op": "DeleteItem",
+    "ok": true,
+    "status": 200,
+    "response": {}
+   },
+   {
+    "op": "Query",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Items": [],
+     "Count": 0,
+     "ScannedCount": 0
+    }
+   },
+   {
+    "op": "Query",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Items": [
+      {
+       "sk": {
+        "S": "s2"
+       },
+       "val": {
+        "S": "v2"
+       },
+       "gpk": {
+        "S": "g1"
+       },
+       "gsk": {
+        "S": "b"
+       },
+       "pk": {
+        "S": "p"
+       },
+       "lsk": {
+        "S": "1"
+       }
+      }
+     ],
+     "Count": 1,
+     "ScannedCount": 1
+    }
+   }
+  ]
+ },
+ {
+  "name": "create_table_attribute_definitions_mismatch",
+  "service": "dynamodb",
+  "steps": [
+   {
+    "op": "CreateTable",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "TableDescription": {
+      "AttributeDefinitions": [
+       {
+        "AttributeName": "pk",
+        "AttributeType": "S"
+       }
+      ],
+      "TableName": "${t1}",
+      "KeySchema": [
+       {
+        "AttributeName": "pk",
+        "KeyType": "HASH"
+       }
+      ],
+      "TableStatus": "CREATING",
+      "CreationDateTime": "<date>",
+      "ProvisionedThroughput": {
+       "NumberOfDecreasesToday": 0,
+       "ReadCapacityUnits": 0,
+       "WriteCapacityUnits": 0
+      },
+      "TableSizeBytes": 0,
+      "ItemCount": 0,
+      "TableArn": "arn:aws:dynamodb:ap-southeast-1:<account>:table/${t1}",
+      "TableId": "<TableId#1>",
+      "BillingModeSummary": {
+       "BillingMode": "PAY_PER_REQUEST"
+      },
+      "DeletionProtectionEnabled": false
+     }
+    }
+   },
+   {
+    "op": "CreateTable",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ValidationException",
+     "Message": "One or more parameter values were invalid: Number of attributes in KeySchema does not exactly match number of attributes defined in AttributeDefinitions"
+    }
+   },
+   {
+    "op": "CreateTable",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ValidationException",
+     "Message": "Invalid KeySchema: Some index key attribute have no definition"
+    }
+   },
+   {
+    "op": "CreateTable",
+    "ok": false,
+    "status": null,
+    "error": {
+     "Code": "ParamValidationError",
+     "Message": "Parameter validation failed:\nInvalid length for parameter GlobalSecondaryIndexes[0].IndexName, value: 2, valid min length: 3"
+    }
+   },
+   {
+    "op": "CreateTable",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ValidationException",
+     "Message": "Attribute Name is duplicated: pk"
+    }
+   },
+   {
+    "op": "CreateTable",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ResourceInUseException",
+     "Message": "Table already exists: ${t1}"
+    }
+   }
+  ]
+ },
+ {
+  "name": "create_table_lsi_validation_errors",
+  "service": "dynamodb",
+  "steps": [
+   {
+    "op": "CreateTable",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "TableDescription": {
+      "AttributeDefinitions": [
+       {
+        "AttributeName": "pk",
+        "AttributeType": "S"
+       }
+      ],
+      "TableName": "${t1}",
+      "KeySchema": [
+       {
+        "AttributeName": "pk",
+        "KeyType": "HASH"
+       }
+      ],
+      "TableStatus": "CREATING",
+      "CreationDateTime": "<date>",
+      "ProvisionedThroughput": {
+       "NumberOfDecreasesToday": 0,
+       "ReadCapacityUnits": 0,
+       "WriteCapacityUnits": 0
+      },
+      "TableSizeBytes": 0,
+      "ItemCount": 0,
+      "TableArn": "arn:aws:dynamodb:ap-southeast-1:<account>:table/${t1}",
+      "TableId": "<TableId#1>",
+      "BillingModeSummary": {
+       "BillingMode": "PAY_PER_REQUEST"
+      },
+      "DeletionProtectionEnabled": false
+     }
+    }
+   },
+   {
+    "op": "CreateTable",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ValidationException",
+     "Message": "One or more parameter values were invalid: Index KeySchema does not have the same leading hash key as table KeySchema for index: lsi1. index hash key: other_pk, table hash key: pk"
+    }
+   },
+   {
+    "op": "CreateTable",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ValidationException",
+     "Message": "One or more parameter values were invalid: Table KeySchema does not have a range key, which is required when specifying a LocalSecondaryIndex"
+    }
+   },
+   {
+    "op": "CreateTable",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ValidationException",
+     "Message": "One or more parameter values were invalid: Index KeySchema does not have a range key for index: lsi1"
+    }
+   },
+   {
+    "op": "CreateTable",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "TableDescription": {
+      "AttributeDefinitions": [
+       {
+        "AttributeName": "pk",
+        "AttributeType": "S"
+       },
+       {
+        "AttributeName": "sk",
+        "AttributeType": "S"
+       }
+      ],
+      "TableName": "${t2}",
+      "KeySchema": [
+       {
+        "AttributeName": "pk",
+        "KeyType": "HASH"
+       },
+       {
+        "AttributeName": "sk",
+        "KeyType": "RANGE"
+       }
+      ],
+      "TableStatus": "CREATING",
+      "CreationDateTime": "<date>",
+      "ProvisionedThroughput": {
+       "NumberOfDecreasesToday": 0,
+       "ReadCapacityUnits": 0,
+       "WriteCapacityUnits": 0
+      },
+      "TableSizeBytes": 0,
+      "ItemCount": 0,
+      "TableArn": "arn:aws:dynamodb:ap-southeast-1:<account>:table/${t2}",
+      "TableId": "<TableId#2>",
+      "BillingModeSummary": {
+       "BillingMode": "PAY_PER_REQUEST"
+      },
+      "LocalSecondaryIndexes": [
+       {
+        "IndexName": "lsi1",
+        "KeySchema": [
+         {
+          "AttributeName": "pk",
+          "KeyType": "HASH"
+         },
+         {
+          "AttributeName": "sk",
+          "KeyType": "RANGE"
+         }
+        ],
+        "Projection": {
+         "ProjectionType": "ALL"
+        },
+        "IndexSizeBytes": 0,
+        "ItemCount": 0,
+        "IndexArn": "arn:aws:dynamodb:ap-southeast-1:<account>:table/${t2}/index/lsi1"
+       }
+      ],
+      "DeletionProtectionEnabled": false
+     }
+    }
+   },
+   {
+    "op": "CreateTable",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ValidationException",
+     "Message": "One or more parameter values were invalid: ProjectionType is KEYS_ONLY, but NonKeyAttributes is specified"
+    }
+   }
+  ]
+ },
+ {
+  "name": "create_table_duplicate_index_names_and_projections",
+  "service": "dynamodb",
+  "steps": [
+   {
+    "op": "CreateTable",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "TableDescription": {
+      "AttributeDefinitions": [
+       {
+        "AttributeName": "pk",
+        "AttributeType": "S"
+       }
+      ],
+      "TableName": "${t1}",
+      "KeySchema": [
+       {
+        "AttributeName": "pk",
+        "KeyType": "HASH"
+       }
+      ],
+      "TableStatus": "CREATING",
+      "CreationDateTime": "<date>",
+      "ProvisionedThroughput": {
+       "NumberOfDecreasesToday": 0,
+       "ReadCapacityUnits": 0,
+       "WriteCapacityUnits": 0
+      },
+      "TableSizeBytes": 0,
+      "ItemCount": 0,
+      "TableArn": "arn:aws:dynamodb:ap-southeast-1:<account>:table/${t1}",
+      "TableId": "<TableId#1>",
+      "BillingModeSummary": {
+       "BillingMode": "PAY_PER_REQUEST"
+      },
+      "DeletionProtectionEnabled": false
+     }
+    }
+   },
+   {
+    "op": "CreateTable",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ValidationException",
+     "Message": "One or more parameter values were invalid: Duplicate index name: dup"
+    }
+   },
+   {
+    "op": "CreateTable",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ValidationException",
+     "Message": "One or more parameter values were invalid: Duplicate index name: dup"
+    }
+   },
+   {
+    "op": "CreateTable",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ValidationException",
+     "Message": "One or more parameter values were invalid: Duplicate index name: same_idx"
+    }
+   },
+   {
+    "op": "CreateTable",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ValidationException",
+     "Message": "One or more parameter values were invalid: ProjectionType is INCLUDE, but NonKeyAttributes is not specified"
+    }
+   },
+   {
+    "op": "CreateTable",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ValidationException",
+     "Message": "One or more parameter values were invalid: ProjectionType is ALL, but NonKeyAttributes is specified"
+    }
+   }
+  ]
+ },
+ {
+  "name": "create_table_key_schema_invalid_elements",
+  "service": "dynamodb",
+  "steps": [
+   {
+    "op": "CreateTable",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "TableDescription": {
+      "AttributeDefinitions": [
+       {
+        "AttributeName": "pk",
+        "AttributeType": "S"
+       }
+      ],
+      "TableName": "${t1}",
+      "KeySchema": [
+       {
+        "AttributeName": "pk",
+        "KeyType": "HASH"
+       }
+      ],
+      "TableStatus": "CREATING",
+      "CreationDateTime": "<date>",
+      "ProvisionedThroughput": {
+       "NumberOfDecreasesToday": 0,
+       "ReadCapacityUnits": 0,
+       "WriteCapacityUnits": 0
+      },
+      "TableSizeBytes": 0,
+      "ItemCount": 0,
+      "TableArn": "arn:aws:dynamodb:ap-southeast-1:<account>:table/${t1}",
+      "TableId": "<TableId#1>",
+      "BillingModeSummary": {
+       "BillingMode": "PAY_PER_REQUEST"
+      },
+      "DeletionProtectionEnabled": false
+     }
+    }
+   },
+   {
+    "op": "CreateTable",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ValidationException",
+     "Message": "1 validation error detected: Value '[KeySchemaElement(attributeName=k1, keyType=HASH), KeySchemaElement(attributeName=k2, keyType=RANGE), KeySchemaElement(attributeName=k3, keyType=RANGE)]' at 'keySchema' failed to satisfy constraint: Member must have length less than or equal to 2"
+    }
+   },
+   {
+    "op": "CreateTable",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ValidationException",
+     "Message": "Invalid KeySchema: The second KeySchemaElement is not a RANGE key type"
+    }
+   },
+   {
+    "op": "CreateTable",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ValidationException",
+     "Message": "Invalid KeySchema: The first KeySchemaElement is not a HASH key type"
+    }
+   },
+   {
+    "op": "CreateTable",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ValidationException",
+     "Message": "Invalid KeySchema: The first KeySchemaElement is not a HASH key type"
+    }
+   },
+   {
+    "op": "CreateTable",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "TableDescription": {
+      "AttributeDefinitions": [
+       {
+        "AttributeName": "g1",
+        "AttributeType": "S"
+       },
+       {
+        "AttributeName": "g2",
+        "AttributeType": "S"
+       },
+       {
+        "AttributeName": "g3",
+        "AttributeType": "S"
+       },
+       {
+        "AttributeName": "pk",
+        "AttributeType": "S"
+       }
+      ],
+      "TableName": "${t2}",
+      "KeySchema": [
+       {
+        "AttributeName": "pk",
+        "KeyType": "HASH"
+       }
+      ],
+      "TableStatus": "CREATING",
+      "CreationDateTime": "<date>",
+      "ProvisionedThroughput": {
+       "NumberOfDecreasesToday": 0,
+       "ReadCapacityUnits": 0,
+       "WriteCapacityUnits": 0
+      },
+      "TableSizeBytes": 0,
+      "ItemCount": 0,
+      "TableArn": "arn:aws:dynamodb:ap-southeast-1:<account>:table/${t2}",
+      "TableId": "<TableId#2>",
+      "BillingModeSummary": {
+       "BillingMode": "PAY_PER_REQUEST"
+      },
+      "GlobalSecondaryIndexes": [
+       {
+        "IndexName": "g_too_many",
+        "KeySchema": [
+         {
+          "AttributeName": "g1",
+          "KeyType": "HASH"
+         },
+         {
+          "AttributeName": "g2",
+          "KeyType": "RANGE"
+         },
+         {
+          "AttributeName": "g3",
+          "KeyType": "RANGE"
+         }
+        ],
+        "Projection": {
+         "ProjectionType": "ALL"
+        },
+        "IndexStatus": "CREATING",
+        "ProvisionedThroughput": {
+         "NumberOfDecreasesToday": 0,
+         "ReadCapacityUnits": 0,
+         "WriteCapacityUnits": 0
+        },
+        "IndexSizeBytes": 0,
+        "ItemCount": 0,
+        "IndexArn": "arn:aws:dynamodb:ap-southeast-1:<account>:table/${t2}/index/g_too_many"
+       }
+      ],
+      "DeletionProtectionEnabled": false
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "batch_write_mixed_puts_deletes_two_tables",
+  "service": "dynamodb",
+  "steps": [
+   {
+    "op": "CreateTable",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "TableDescription": {
+      "AttributeDefinitions": [
+       {
+        "AttributeName": "pk",
+        "AttributeType": "S"
+       },
+       {
+        "AttributeName": "sk",
+        "AttributeType": "S"
+       }
+      ],
+      "TableName": "${t1}",
+      "KeySchema": [
+       {
+        "AttributeName": "pk",
+        "KeyType": "HASH"
+       },
+       {
+        "AttributeName": "sk",
+        "KeyType": "RANGE"
+       }
+      ],
+      "TableStatus": "CREATING",
+      "CreationDateTime": "<date>",
+      "ProvisionedThroughput": {
+       "NumberOfDecreasesToday": 0,
+       "ReadCapacityUnits": 0,
+       "WriteCapacityUnits": 0
+      },
+      "TableSizeBytes": 0,
+      "ItemCount": 0,
+      "TableArn": "arn:aws:dynamodb:ap-southeast-1:<account>:table/${t1}",
+      "TableId": "<TableId#1>",
+      "BillingModeSummary": {
+       "BillingMode": "PAY_PER_REQUEST"
+      },
+      "DeletionProtectionEnabled": false
+     }
+    }
+   },
+   {
+    "op": "CreateTable",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "TableDescription": {
+      "AttributeDefinitions": [
+       {
+        "AttributeName": "pk",
+        "AttributeType": "S"
+       }
+      ],
+      "TableName": "${t2}",
+      "KeySchema": [
+       {
+        "AttributeName": "pk",
+        "KeyType": "HASH"
+       }
+      ],
+      "TableStatus": "CREATING",
+      "CreationDateTime": "<date>",
+      "ProvisionedThroughput": {
+       "NumberOfDecreasesToday": 0,
+       "ReadCapacityUnits": 0,
+       "WriteCapacityUnits": 0
+      },
+      "TableSizeBytes": 0,
+      "ItemCount": 0,
+      "TableArn": "arn:aws:dynamodb:ap-southeast-1:<account>:table/${t2}",
+      "TableId": "<TableId#2>",
+      "BillingModeSummary": {
+       "BillingMode": "PAY_PER_REQUEST"
+      },
+      "DeletionProtectionEnabled": false
+     }
+    }
+   },
+   {
+    "op": "PutItem",
+    "ok": true,
+    "status": 200,
+    "response": {}
+   },
+   {
+    "op": "PutItem",
+    "ok": true,
+    "status": 200,
+    "response": {}
+   },
+   {
+    "op": "PutItem",
+    "ok": true,
+    "status": 200,
+    "response": {}
+   },
+   {
+    "op": "BatchWriteItem",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "UnprocessedItems": {}
+    }
+   },
+   {
+    "op": "Query",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Items": [
+      {
+       "pk": {
+        "S": "p"
+       },
+       "v": {
+        "N": "10"
+       },
+       "sk": {
+        "S": "new"
+       }
+      },
+      {
+       "pk": {
+        "S": "p"
+       },
+       "v": {
+        "N": "2"
+       },
+       "sk": {
+        "S": "upd"
+       }
+      }
+     ],
+     "Count": 2,
+     "ScannedCount": 2
+    }
+   },
+   {
+    "op": "GetItem",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Item": {
+      "pk": {
+       "S": "t2new"
+      },
+      "v": {
+       "S": "hi"
+      }
+     }
+    }
+   },
+   {
+    "op": "GetItem",
+    "ok": true,
+    "status": 200,
+    "response": {}
+   }
+  ]
+ },
+ {
+  "name": "batch_write_duplicates_and_invalid_item_atomicity",
+  "service": "dynamodb",
+  "steps": [
+   {
+    "op": "CreateTable",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "TableDescription": {
+      "AttributeDefinitions": [
+       {
+        "AttributeName": "gpk",
+        "AttributeType": "N"
+       },
+       {
+        "AttributeName": "pk",
+        "AttributeType": "S"
+       },
+       {
+        "AttributeName": "sk",
+        "AttributeType": "S"
+       }
+      ],
+      "TableName": "${t1}",
+      "KeySchema": [
+       {
+        "AttributeName": "pk",
+        "KeyType": "HASH"
+       },
+       {
+        "AttributeName": "sk",
+        "KeyType": "RANGE"
+       }
+      ],
+      "TableStatus": "CREATING",
+      "CreationDateTime": "<date>",
+      "ProvisionedThroughput": {
+       "NumberOfDecreasesToday": 0,
+       "ReadCapacityUnits": 0,
+       "WriteCapacityUnits": 0
+      },
+      "TableSizeBytes": 0,
+      "ItemCount": 0,
+      "TableArn": "arn:aws:dynamodb:ap-southeast-1:<account>:table/${t1}",
+      "TableId": "<TableId#1>",
+      "BillingModeSummary": {
+       "BillingMode": "PAY_PER_REQUEST"
+      },
+      "GlobalSecondaryIndexes": [
+       {
+        "IndexName": "gsi1",
+        "KeySchema": [
+         {
+          "AttributeName": "gpk",
+          "KeyType": "HASH"
+         }
+        ],
+        "Projection": {
+         "ProjectionType": "ALL"
+        },
+        "IndexStatus": "CREATING",
+        "ProvisionedThroughput": {
+         "NumberOfDecreasesToday": 0,
+         "ReadCapacityUnits": 0,
+         "WriteCapacityUnits": 0
+        },
+        "IndexSizeBytes": 0,
+        "ItemCount": 0,
+        "IndexArn": "arn:aws:dynamodb:ap-southeast-1:<account>:table/${t1}/index/gsi1"
+       }
+      ],
+      "DeletionProtectionEnabled": false
+     }
+    }
+   },
+   {
+    "op": "BatchWriteItem",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ValidationException",
+     "Message": "Provided list of item keys contains duplicates"
+    }
+   },
+   {
+    "op": "BatchWriteItem",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ValidationException",
+     "Message": "Provided list of item keys contains duplicates"
+    }
+   },
+   {
+    "op": "BatchWriteItem",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ValidationException",
+     "Message": "Provided list of item keys contains duplicates"
+    }
+   },
+   {
+    "op": "BatchWriteItem",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ValidationException",
+     "Message": "One or more parameter values were invalid: Type mismatch for Index Key gpk Expected: N Actual: S IndexName: gsi1"
+    }
+   },
+   {
+    "op": "BatchWriteItem",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ValidationException",
+     "Message": "One or more parameter values are not valid. The AttributeValue for a key attribute cannot contain an empty string value. Key: pk"
+    }
+   },
+   {
+    "op": "Scan",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Count": 0,
+     "ScannedCount": 0
+    }
+   }
+  ]
+ },
+ {
+  "name": "batch_write_25_vs_26_and_missing_table",
+  "service": "dynamodb",
+  "steps": [
+   {
+    "op": "CreateTable",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "TableDescription": {
+      "AttributeDefinitions": [
+       {
+        "AttributeName": "pk",
+        "AttributeType": "S"
+       }
+      ],
+      "TableName": "${t1}",
+      "KeySchema": [
+       {
+        "AttributeName": "pk",
+        "KeyType": "HASH"
+       }
+      ],
+      "TableStatus": "CREATING",
+      "CreationDateTime": "<date>",
+      "ProvisionedThroughput": {
+       "NumberOfDecreasesToday": 0,
+       "ReadCapacityUnits": 0,
+       "WriteCapacityUnits": 0
+      },
+      "TableSizeBytes": 0,
+      "ItemCount": 0,
+      "TableArn": "arn:aws:dynamodb:ap-southeast-1:<account>:table/${t1}",
+      "TableId": "<TableId#1>",
+      "BillingModeSummary": {
+       "BillingMode": "PAY_PER_REQUEST"
+      },
+      "DeletionProtectionEnabled": false
+     }
+    }
+   },
+   {
+    "op": "BatchWriteItem",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ResourceNotFoundException",
+     "Message": "Requested resource not found"
+    }
+   },
+   {
+    "op": "GetItem",
+    "ok": true,
+    "status": 200,
+    "response": {}
+   },
+   {
+    "op": "CreateTable",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "TableDescription": {
+      "AttributeDefinitions": [
+       {
+        "AttributeName": "pk",
+        "AttributeType": "S"
+       }
+      ],
+      "TableName": "${t2}",
+      "KeySchema": [
+       {
+        "AttributeName": "pk",
+        "KeyType": "HASH"
+       }
+      ],
+      "TableStatus": "CREATING",
+      "CreationDateTime": "<date>",
+      "ProvisionedThroughput": {
+       "NumberOfDecreasesToday": 0,
+       "ReadCapacityUnits": 0,
+       "WriteCapacityUnits": 0
+      },
+      "TableSizeBytes": 0,
+      "ItemCount": 0,
+      "TableArn": "arn:aws:dynamodb:ap-southeast-1:<account>:table/${t2}",
+      "TableId": "<TableId#2>",
+      "BillingModeSummary": {
+       "BillingMode": "PAY_PER_REQUEST"
+      },
+      "DeletionProtectionEnabled": false
+     }
+    }
+   },
+   {
+    "op": "BatchWriteItem",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ValidationException",
+     "Message": "Too many items requested for the BatchWriteItem call"
+    }
+   },
+   {
+    "op": "Scan",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Count": 0,
+     "ScannedCount": 0
+    }
+   },
+   {
+    "op": "Scan",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Count": 0,
+     "ScannedCount": 0
+    }
+   },
+   {
+    "op": "BatchWriteItem",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ResourceNotFoundException",
+     "Message": "Requested resource not found"
+    }
+   },
+   {
+    "op": "Scan",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Count": 0,
+     "ScannedCount": 0
+    }
+   },
+   {
+    "op": "Scan",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Count": 0,
+     "ScannedCount": 0
+    }
+   }
+  ]
+ },
+ {
+  "name": "batch_get_projection_missing_keys_two_tables",
+  "service": "dynamodb",
+  "steps": [
+   {
+    "op": "CreateTable",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "TableDescription": {
+      "AttributeDefinitions": [
+       {
+        "AttributeName": "pk",
+        "AttributeType": "S"
+       }
+      ],
+      "TableName": "${t1}",
+      "KeySchema": [
+       {
+        "AttributeName": "pk",
+        "KeyType": "HASH"
+       }
+      ],
+      "TableStatus": "CREATING",
+      "CreationDateTime": "<date>",
+      "ProvisionedThroughput": {
+       "NumberOfDecreasesToday": 0,
+       "ReadCapacityUnits": 0,
+       "WriteCapacityUnits": 0
+      },
+      "TableSizeBytes": 0,
+      "ItemCount": 0,
+      "TableArn": "arn:aws:dynamodb:ap-southeast-1:<account>:table/${t1}",
+      "TableId": "<TableId#1>",
+      "BillingModeSummary": {
+       "BillingMode": "PAY_PER_REQUEST"
+      },
+      "DeletionProtectionEnabled": false
+     }
+    }
+   },
+   {
+    "op": "CreateTable",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "TableDescription": {
+      "AttributeDefinitions": [
+       {
+        "AttributeName": "pk",
+        "AttributeType": "S"
+       }
+      ],
+      "TableName": "${t2}",
+      "KeySchema": [
+       {
+        "AttributeName": "pk",
+        "KeyType": "HASH"
+       }
+      ],
+      "TableStatus": "CREATING",
+      "CreationDateTime": "<date>",
+      "ProvisionedThroughput": {
+       "NumberOfDecreasesToday": 0,
+       "ReadCapacityUnits": 0,
+       "WriteCapacityUnits": 0
+      },
+      "TableSizeBytes": 0,
+      "ItemCount": 0,
+      "TableArn": "arn:aws:dynamodb:ap-southeast-1:<account>:table/${t2}",
+      "TableId": "<TableId#2>",
+      "BillingModeSummary": {
+       "BillingMode": "PAY_PER_REQUEST"
+      },
+      "DeletionProtectionEnabled": false
+     }
+    }
+   },
+   {
+    "op": "PutItem",
+    "ok": true,
+    "status": 200,
+    "response": {}
+   },
+   {
+    "op": "PutItem",
+    "ok": true,
+    "status": 200,
+    "response": {}
+   },
+   {
+    "op": "BatchGetItem",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Responses": {
+      "${t1}": [
+       {
+        "name": {
+         "S": "alpha"
+        },
+        "pk": {
+         "S": "a"
+        },
+        "status": {
+         "S": "ok"
+        }
+       }
+      ],
+      "${t2}": [
+       {
+        "meta": {
+         "M": {
+          "tag": {
+           "S": "t1"
+          }
+         }
+        }
+       }
+      ]
+     },
+     "UnprocessedKeys": {}
+    }
+   },
+   {
+    "op": "BatchGetItem",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Responses": {
+      "${t1}": []
+     },
+     "UnprocessedKeys": {}
+    }
+   }
+  ]
+ },
+ {
+  "name": "batch_get_errors_duplicates_missing_table_attrs_conflict",
+  "service": "dynamodb",
+  "steps": [
+   {
+    "op": "CreateTable",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "TableDescription": {
+      "AttributeDefinitions": [
+       {
+        "AttributeName": "pk",
+        "AttributeType": "S"
+       },
+       {
+        "AttributeName": "sk",
+        "AttributeType": "S"
+       }
+      ],
+      "TableName": "${t1}",
+      "KeySchema": [
+       {
+        "AttributeName": "pk",
+        "KeyType": "HASH"
+       },
+       {
+        "AttributeName": "sk",
+        "KeyType": "RANGE"
+       }
+      ],
+      "TableStatus": "CREATING",
+      "CreationDateTime": "<date>",
+      "ProvisionedThroughput": {
+       "NumberOfDecreasesToday": 0,
+       "ReadCapacityUnits": 0,
+       "WriteCapacityUnits": 0
+      },
+      "TableSizeBytes": 0,
+      "ItemCount": 0,
+      "TableArn": "arn:aws:dynamodb:ap-southeast-1:<account>:table/${t1}",
+      "TableId": "<TableId#1>",
+      "BillingModeSummary": {
+       "BillingMode": "PAY_PER_REQUEST"
+      },
+      "DeletionProtectionEnabled": false
+     }
+    }
+   },
+   {
+    "op": "PutItem",
+    "ok": true,
+    "status": 200,
+    "response": {}
+   },
+   {
+    "op": "BatchGetItem",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ValidationException",
+     "Message": "Provided list of item keys contains duplicates"
+    }
+   },
+   {
+    "op": "BatchGetItem",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ValidationException",
+     "Message": "The provided key element does not match the schema"
+    }
+   },
+   {
+    "op": "BatchGetItem",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ValidationException",
+     "Message": "The provided key element does not match the schema"
+    }
+   },
+   {
+    "op": "BatchGetItem",
+    "ok": false,
+    "status": null,
+    "error": {
+     "Code": "ParamValidationError",
+     "Message": "Parameter validation failed:\nInvalid length for parameter RequestItems.${t1}.Keys, value: 0, valid min length: 1"
+    }
+   },
+   {
+    "op": "BatchGetItem",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ValidationException",
+     "Message": "Can not use both expression and non-expression parameters in the same request: Non-expression parameters: {AttributesToGet} Expression parameters: {ProjectionExpression}"
+    }
+   },
+   {
+    "op": "BatchGetItem",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ResourceNotFoundException",
+     "Message": "Requested resource not found"
+    }
+   }
+  ]
+ },
+ {
+  "name": "transact_write_all_four_actions_two_tables",
+  "service": "dynamodb",
+  "steps": [
+   {
+    "op": "CreateTable",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "TableDescription": {
+      "AttributeDefinitions": [
+       {
+        "AttributeName": "pk",
+        "AttributeType": "S"
+       }
+      ],
+      "TableName": "${t1}",
+      "KeySchema": [
+       {
+        "AttributeName": "pk",
+        "KeyType": "HASH"
+       }
+      ],
+      "TableStatus": "CREATING",
+      "CreationDateTime": "<date>",
+      "ProvisionedThroughput": {
+       "NumberOfDecreasesToday": 0,
+       "ReadCapacityUnits": 0,
+       "WriteCapacityUnits": 0
+      },
+      "TableSizeBytes": 0,
+      "ItemCount": 0,
+      "TableArn": "arn:aws:dynamodb:ap-southeast-1:<account>:table/${t1}",
+      "TableId": "<TableId#1>",
+      "BillingModeSummary": {
+       "BillingMode": "PAY_PER_REQUEST"
+      },
+      "DeletionProtectionEnabled": false
+     }
+    }
+   },
+   {
+    "op": "CreateTable",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "TableDescription": {
+      "AttributeDefinitions": [
+       {
+        "AttributeName": "pk",
+        "AttributeType": "S"
+       }
+      ],
+      "TableName": "${t2}",
+      "KeySchema": [
+       {
+        "AttributeName": "pk",
+        "KeyType": "HASH"
+       }
+      ],
+      "TableStatus": "CREATING",
+      "CreationDateTime": "<date>",
+      "ProvisionedThroughput": {
+       "NumberOfDecreasesToday": 0,
+       "ReadCapacityUnits": 0,
+       "WriteCapacityUnits": 0
+      },
+      "TableSizeBytes": 0,
+      "ItemCount": 0,
+      "TableArn": "arn:aws:dynamodb:ap-southeast-1:<account>:table/${t2}",
+      "TableId": "<TableId#2>",
+      "BillingModeSummary": {
+       "BillingMode": "PAY_PER_REQUEST"
+      },
+      "DeletionProtectionEnabled": false
+     }
+    }
+   },
+   {
+    "op": "PutItem",
+    "ok": true,
+    "status": 200,
+    "response": {}
+   },
+   {
+    "op": "PutItem",
+    "ok": true,
+    "status": 200,
+    "response": {}
+   },
+   {
+    "op": "PutItem",
+    "ok": true,
+    "status": 200,
+    "response": {}
+   },
+   {
+    "op": "TransactWriteItems",
+    "ok": true,
+    "status": 200,
+    "response": {}
+   },
+   {
+    "op": "TransactGetItems",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Responses": [
+      {
+       "Item": {
+        "pk": {
+         "S": "created"
+        },
+        "v": {
+         "N": "1"
+        }
+       }
+      },
+      {
+       "Item": {
+        "pk": {
+         "S": "cnt"
+        },
+        "v": {
+         "N": "15"
+        }
+       }
+      },
+      {},
+      {
+       "Item": {
+        "st": {
+         "S": "ready"
+        },
+        "pk": {
+         "S": "guard"
+        }
+       }
+      }
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "name": "transact_write_partial_condition_failure_and_return_values",
+  "service": "dynamodb",
+  "steps": [
+   {
+    "op": "CreateTable",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "TableDescription": {
+      "AttributeDefinitions": [
+       {
+        "AttributeName": "pk",
+        "AttributeType": "S"
+       }
+      ],
+      "TableName": "${t1}",
+      "KeySchema": [
+       {
+        "AttributeName": "pk",
+        "KeyType": "HASH"
+       }
+      ],
+      "TableStatus": "CREATING",
+      "CreationDateTime": "<date>",
+      "ProvisionedThroughput": {
+       "NumberOfDecreasesToday": 0,
+       "ReadCapacityUnits": 0,
+       "WriteCapacityUnits": 0
+      },
+      "TableSizeBytes": 0,
+      "ItemCount": 0,
+      "TableArn": "arn:aws:dynamodb:ap-southeast-1:<account>:table/${t1}",
+      "TableId": "<TableId#1>",
+      "BillingModeSummary": {
+       "BillingMode": "PAY_PER_REQUEST"
+      },
+      "DeletionProtectionEnabled": false
+     }
+    }
+   },
+   {
+    "op": "PutItem",
+    "ok": true,
+    "status": 200,
+    "response": {}
+   },
+   {
+    "op": "PutItem",
+    "ok": true,
+    "status": 200,
+    "response": {}
+   },
+   {
+    "op": "PutItem",
+    "ok": true,
+    "status": 200,
+    "response": {}
+   },
+   {
+    "op": "TransactWriteItems",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "TransactionCanceledException",
+     "Message": "Transaction cancelled, please refer cancellation reasons for specific reasons [None, ConditionalCheckFailed, ConditionalCheckFailed]"
+    }
+   },
+   {
+    "op": "TransactWriteItems",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "TransactionCanceledException",
+     "Message": "Transaction cancelled, please refer cancellation reasons for specific reasons [ConditionalCheckFailed, ConditionalCheckFailed]"
+    }
+   },
+   {
+    "op": "TransactGetItems",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Responses": [
+      {
+       "Item": {
+        "v": {
+         "N": "1"
+        },
+        "pk": {
+         "S": "a"
+        }
+       }
+      },
+      {
+       "Item": {
+        "v": {
+         "N": "2"
+        },
+        "pk": {
+         "S": "b"
+        }
+       }
+      },
+      {
+       "Item": {
+        "v": {
+         "N": "3"
+        },
+        "pk": {
+         "S": "c"
+        }
+       }
+      }
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "name": "transact_write_same_item_twice_validation",
+  "service": "dynamodb",
+  "steps": [
+   {
+    "op": "CreateTable",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "TableDescription": {
+      "AttributeDefinitions": [
+       {
+        "AttributeName": "pk",
+        "AttributeType": "S"
+       }
+      ],
+      "TableName": "${t1}",
+      "KeySchema": [
+       {
+        "AttributeName": "pk",
+        "KeyType": "HASH"
+       }
+      ],
+      "TableStatus": "CREATING",
+      "CreationDateTime": "<date>",
+      "ProvisionedThroughput": {
+       "NumberOfDecreasesToday": 0,
+       "ReadCapacityUnits": 0,
+       "WriteCapacityUnits": 0
+      },
+      "TableSizeBytes": 0,
+      "ItemCount": 0,
+      "TableArn": "arn:aws:dynamodb:ap-southeast-1:<account>:table/${t1}",
+      "TableId": "<TableId#1>",
+      "BillingModeSummary": {
+       "BillingMode": "PAY_PER_REQUEST"
+      },
+      "DeletionProtectionEnabled": false
+     }
+    }
+   },
+   {
+    "op": "PutItem",
+    "ok": true,
+    "status": 200,
+    "response": {}
+   },
+   {
+    "op": "TransactWriteItems",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ValidationException",
+     "Message": "Transaction request cannot include multiple operations on one item"
+    }
+   },
+   {
+    "op": "TransactWriteItems",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ValidationException",
+     "Message": "Transaction request cannot include multiple operations on one item"
+    }
+   },
+   {
+    "op": "TransactWriteItems",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ValidationException",
+     "Message": "Transaction request cannot include multiple operations on one item"
+    }
+   },
+   {
+    "op": "TransactWriteItems",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ValidationException",
+     "Message": "Transaction request cannot include multiple operations on one item"
+    }
+   },
+   {
+    "op": "GetItem",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Item": {
+      "pk": {
+       "S": "a"
+      },
+      "v": {
+       "N": "1"
+      }
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "transact_write_item_validation_error_in_txn",
+  "service": "dynamodb",
+  "steps": [
+   {
+    "op": "CreateTable",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "TableDescription": {
+      "AttributeDefinitions": [
+       {
+        "AttributeName": "gpk",
+        "AttributeType": "N"
+       },
+       {
+        "AttributeName": "pk",
+        "AttributeType": "S"
+       }
+      ],
+      "TableName": "${t1}",
+      "KeySchema": [
+       {
+        "AttributeName": "pk",
+        "KeyType": "HASH"
+       }
+      ],
+      "TableStatus": "CREATING",
+      "CreationDateTime": "<date>",
+      "ProvisionedThroughput": {
+       "NumberOfDecreasesToday": 0,
+       "ReadCapacityUnits": 0,
+       "WriteCapacityUnits": 0
+      },
+      "TableSizeBytes": 0,
+      "ItemCount": 0,
+      "TableArn": "arn:aws:dynamodb:ap-southeast-1:<account>:table/${t1}",
+      "TableId": "<TableId#1>",
+      "BillingModeSummary": {
+       "BillingMode": "PAY_PER_REQUEST"
+      },
+      "GlobalSecondaryIndexes": [
+       {
+        "IndexName": "gsi1",
+        "KeySchema": [
+         {
+          "AttributeName": "gpk",
+          "KeyType": "HASH"
+         }
+        ],
+        "Projection": {
+         "ProjectionType": "ALL"
+        },
+        "IndexStatus": "CREATING",
+        "ProvisionedThroughput": {
+         "NumberOfDecreasesToday": 0,
+         "ReadCapacityUnits": 0,
+         "WriteCapacityUnits": 0
+        },
+        "IndexSizeBytes": 0,
+        "ItemCount": 0,
+        "IndexArn": "arn:aws:dynamodb:ap-southeast-1:<account>:table/${t1}/index/gsi1"
+       }
+      ],
+      "DeletionProtectionEnabled": false
+     }
+    }
+   },
+   {
+    "op": "PutItem",
+    "ok": true,
+    "status": 200,
+    "response": {}
+   },
+   {
+    "op": "TransactWriteItems",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "TransactionCanceledException",
+     "Message": "Transaction cancelled, please refer cancellation reasons for specific reasons [None, ValidationError]"
+    }
+   },
+   {
+    "op": "TransactWriteItems",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ValidationException",
+     "Message": "One or more parameter values are not valid. The AttributeValue for a key attribute cannot contain an empty string value. Key: pk"
+    }
+   },
+   {
+    "op": "TransactWriteItems",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "TransactionCanceledException",
+     "Message": "Transaction cancelled, please refer cancellation reasons for specific reasons [None, ValidationError]"
+    }
+   },
+   {
+    "op": "Scan",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Count": 1,
+     "ScannedCount": 1
+    }
+   },
+   {
+    "op": "GetItem",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Item": {
+      "pk": {
+       "S": "a"
+      },
+      "txt": {
+       "S": "hello"
+      }
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "transact_write_client_request_token_idempotency",
+  "service": "dynamodb",
+  "steps": [
+   {
+    "op": "CreateTable",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "TableDescription": {
+      "AttributeDefinitions": [
+       {
+        "AttributeName": "pk",
+        "AttributeType": "S"
+       }
+      ],
+      "TableName": "${t1}",
+      "KeySchema": [
+       {
+        "AttributeName": "pk",
+        "KeyType": "HASH"
+       }
+      ],
+      "TableStatus": "CREATING",
+      "CreationDateTime": "<date>",
+      "ProvisionedThroughput": {
+       "NumberOfDecreasesToday": 0,
+       "ReadCapacityUnits": 0,
+       "WriteCapacityUnits": 0
+      },
+      "TableSizeBytes": 0,
+      "ItemCount": 0,
+      "TableArn": "arn:aws:dynamodb:ap-southeast-1:<account>:table/${t1}",
+      "TableId": "<TableId#1>",
+      "BillingModeSummary": {
+       "BillingMode": "PAY_PER_REQUEST"
+      },
+      "DeletionProtectionEnabled": false
+     }
+    }
+   },
+   {
+    "op": "PutItem",
+    "ok": true,
+    "status": 200,
+    "response": {}
+   },
+   {
+    "op": "TransactWriteItems",
+    "ok": true,
+    "status": 200,
+    "response": {}
+   },
+   {
+    "op": "TransactWriteItems",
+    "ok": true,
+    "status": 200,
+    "response": {}
+   },
+   {
+    "op": "GetItem",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Item": {
+      "v": {
+       "N": "2"
+      },
+      "pk": {
+       "S": "a"
+      }
+     }
+    }
+   },
+   {
+    "op": "TransactWriteItems",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "IdempotentParameterMismatchException",
+     "Message": "Specified idempotent token was used with different request parameters within the idempotency window"
+    }
+   },
+   {
+    "op": "TransactWriteItems",
+    "ok": false,
+    "status": null,
+    "error": {
+     "Code": "ParamValidationError",
+     "Message": "Parameter validation failed:\nInvalid length for parameter ClientRequestToken, value: 0, valid min length: 1"
+    }
+   },
+   {
+    "op": "TransactWriteItems",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ValidationException",
+     "Message": "1 validation error detected: Value at 'ClientRequestToken' failed to satisfy constraint: Member must have length less than or equal to 36"
+    }
+   },
+   {
+    "op": "GetItem",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Item": {
+      "pk": {
+       "S": "a"
+      },
+      "v": {
+       "N": "2"
+      }
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "transact_get_items_order_missing_projection_and_errors",
+  "service": "dynamodb",
+  "steps": [
+   {
+    "op": "CreateTable",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "TableDescription": {
+      "AttributeDefinitions": [
+       {
+        "AttributeName": "pk",
+        "AttributeType": "S"
+       }
+      ],
+      "TableName": "${t1}",
+      "KeySchema": [
+       {
+        "AttributeName": "pk",
+        "KeyType": "HASH"
+       }
+      ],
+      "TableStatus": "CREATING",
+      "CreationDateTime": "<date>",
+      "ProvisionedThroughput": {
+       "NumberOfDecreasesToday": 0,
+       "ReadCapacityUnits": 0,
+       "WriteCapacityUnits": 0
+      },
+      "TableSizeBytes": 0,
+      "ItemCount": 0,
+      "TableArn": "arn:aws:dynamodb:ap-southeast-1:<account>:table/${t1}",
+      "TableId": "<TableId#1>",
+      "BillingModeSummary": {
+       "BillingMode": "PAY_PER_REQUEST"
+      },
+      "DeletionProtectionEnabled": false
+     }
+    }
+   },
+   {
+    "op": "TransactGetItems",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ResourceNotFoundException",
+     "Message": "Requested resource not found"
+    }
+   },
+   {
+    "op": "CreateTable",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "TableDescription": {
+      "AttributeDefinitions": [
+       {
+        "AttributeName": "pk",
+        "AttributeType": "S"
+       }
+      ],
+      "TableName": "${t2}",
+      "KeySchema": [
+       {
+        "AttributeName": "pk",
+        "KeyType": "HASH"
+       }
+      ],
+      "TableStatus": "CREATING",
+      "CreationDateTime": "<date>",
+      "ProvisionedThroughput": {
+       "NumberOfDecreasesToday": 0,
+       "ReadCapacityUnits": 0,
+       "WriteCapacityUnits": 0
+      },
+      "TableSizeBytes": 0,
+      "ItemCount": 0,
+      "TableArn": "arn:aws:dynamodb:ap-southeast-1:<account>:table/${t2}",
+      "TableId": "<TableId#2>",
+      "BillingModeSummary": {
+       "BillingMode": "PAY_PER_REQUEST"
+      },
+      "DeletionProtectionEnabled": false
+     }
+    }
+   },
+   {
+    "op": "PutItem",
+    "ok": true,
+    "status": 200,
+    "response": {}
+   },
+   {
+    "op": "PutItem",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ResourceNotFoundException",
+     "Message": "Requested resource not found"
+    }
+   },
+   {
+    "op": "TransactGetItems",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ResourceNotFoundException",
+     "Message": "Requested resource not found"
+    }
+   },
+   {
+    "op": "TransactGetItems",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ValidationException",
+     "Message": "Transaction request cannot include multiple operations on one item"
+    }
+   },
+   {
+    "op": "TransactGetItems",
+    "ok": false,
+    "status": null,
+    "error": {
+     "Code": "ParamValidationError",
+     "Message": "Parameter validation failed:\nInvalid length for parameter TransactItems, value: 0, valid min length: 1"
+    }
+   }
+  ]
+ },
+ {
+  "name": "describe_table_lifecycle_and_item_count",
+  "service": "dynamodb",
+  "steps": [
+   {
+    "op": "CreateTable",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "TableDescription": {
+      "AttributeDefinitions": [
+       {
+        "AttributeName": "gpk",
+        "AttributeType": "S"
+       },
+       {
+        "AttributeName": "lsk",
+        "AttributeType": "S"
+       },
+       {
+        "AttributeName": "pk",
+        "AttributeType": "S"
+       },
+       {
+        "AttributeName": "sk",
+        "AttributeType": "S"
+       }
+      ],
+      "TableName": "${t1}",
+      "KeySchema": [
+       {
+        "AttributeName": "pk",
+        "KeyType": "HASH"
+       },
+       {
+        "AttributeName": "sk",
+        "KeyType": "RANGE"
+       }
+      ],
+      "TableStatus": "CREATING",
+      "CreationDateTime": "<date>",
+      "ProvisionedThroughput": {
+       "NumberOfDecreasesToday": 0,
+       "ReadCapacityUnits": 0,
+       "WriteCapacityUnits": 0
+      },
+      "TableSizeBytes": 0,
+      "ItemCount": 0,
+      "TableArn": "arn:aws:dynamodb:ap-southeast-1:<account>:table/${t1}",
+      "TableId": "<TableId#1>",
+      "BillingModeSummary": {
+       "BillingMode": "PAY_PER_REQUEST"
+      },
+      "LocalSecondaryIndexes": [
+       {
+        "IndexName": "lsi1",
+        "KeySchema": [
+         {
+          "AttributeName": "pk",
+          "KeyType": "HASH"
+         },
+         {
+          "AttributeName": "lsk",
+          "KeyType": "RANGE"
+         }
+        ],
+        "Projection": {
+         "ProjectionType": "KEYS_ONLY"
+        },
+        "IndexSizeBytes": 0,
+        "ItemCount": 0,
+        "IndexArn": "arn:aws:dynamodb:ap-southeast-1:<account>:table/${t1}/index/lsi1"
+       }
+      ],
+      "GlobalSecondaryIndexes": [
+       {
+        "IndexName": "gsi1",
+        "KeySchema": [
+         {
+          "AttributeName": "gpk",
+          "KeyType": "HASH"
+         }
+        ],
+        "Projection": {
+         "ProjectionType": "INCLUDE",
+         "NonKeyAttributes": [
+          "x"
+         ]
+        },
+        "IndexStatus": "CREATING",
+        "ProvisionedThroughput": {
+         "NumberOfDecreasesToday": 0,
+         "ReadCapacityUnits": 0,
+         "WriteCapacityUnits": 0
+        },
+        "IndexSizeBytes": 0,
+        "ItemCount": 0,
+        "IndexArn": "arn:aws:dynamodb:ap-southeast-1:<account>:table/${t1}/index/gsi1"
+       }
+      ],
+      "DeletionProtectionEnabled": false
+     }
+    }
+   },
+   {
+    "op": "DescribeTable",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Table": {
+      "AttributeDefinitions": [
+       {
+        "AttributeName": "gpk",
+        "AttributeType": "S"
+       },
+       {
+        "AttributeName": "lsk",
+        "AttributeType": "S"
+       },
+       {
+        "AttributeName": "pk",
+        "AttributeType": "S"
+       },
+       {
+        "AttributeName": "sk",
+        "AttributeType": "S"
+       }
+      ],
+      "TableName": "${t1}",
+      "KeySchema": [
+       {
+        "AttributeName": "pk",
+        "KeyType": "HASH"
+       },
+       {
+        "AttributeName": "sk",
+        "KeyType": "RANGE"
+       }
+      ],
+      "TableStatus": "ACTIVE",
+      "CreationDateTime": "<date>",
+      "ProvisionedThroughput": {
+       "NumberOfDecreasesToday": 0,
+       "ReadCapacityUnits": 0,
+       "WriteCapacityUnits": 0
+      },
+      "TableSizeBytes": 0,
+      "ItemCount": 0,
+      "TableArn": "arn:aws:dynamodb:ap-southeast-1:<account>:table/${t1}",
+      "TableId": "<TableId#1>",
+      "BillingModeSummary": {
+       "BillingMode": "PAY_PER_REQUEST",
+       "LastUpdateToPayPerRequestDateTime": "<date>"
+      },
+      "LocalSecondaryIndexes": [
+       {
+        "IndexName": "lsi1",
+        "KeySchema": [
+         {
+          "AttributeName": "pk",
+          "KeyType": "HASH"
+         },
+         {
+          "AttributeName": "lsk",
+          "KeyType": "RANGE"
+         }
+        ],
+        "Projection": {
+         "ProjectionType": "KEYS_ONLY"
+        },
+        "IndexSizeBytes": 0,
+        "ItemCount": 0,
+        "IndexArn": "arn:aws:dynamodb:ap-southeast-1:<account>:table/${t1}/index/lsi1"
+       }
+      ],
+      "GlobalSecondaryIndexes": [
+       {
+        "IndexName": "gsi1",
+        "KeySchema": [
+         {
+          "AttributeName": "gpk",
+          "KeyType": "HASH"
+         }
+        ],
+        "Projection": {
+         "ProjectionType": "INCLUDE",
+         "NonKeyAttributes": [
+          "x"
+         ]
+        },
+        "IndexStatus": "ACTIVE",
+        "ProvisionedThroughput": {
+         "NumberOfDecreasesToday": 0,
+         "ReadCapacityUnits": 0,
+         "WriteCapacityUnits": 0
+        },
+        "IndexSizeBytes": 0,
+        "ItemCount": 0,
+        "IndexArn": "arn:aws:dynamodb:ap-southeast-1:<account>:table/${t1}/index/gsi1",
+        "WarmThroughput": {
+         "ReadUnitsPerSecond": 12000,
+         "WriteUnitsPerSecond": 4000,
+         "Status": "ACTIVE"
+        }
+       }
+      ],
+      "DeletionProtectionEnabled": false,
+      "WarmThroughput": {
+       "ReadUnitsPerSecond": 12000,
+       "WriteUnitsPerSecond": 4000,
+       "Status": "ACTIVE"
+      }
+     }
+    }
+   },
+   {
+    "op": "PutItem",
+    "ok": true,
+    "status": 200,
+    "response": {}
+   },
+   {
+    "op": "PutItem",
+    "ok": true,
+    "status": 200,
+    "response": {}
+   },
+   {
+    "op": "DescribeTable",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Table": {
+      "AttributeDefinitions": [
+       {
+        "AttributeName": "gpk",
+        "AttributeType": "S"
+       },
+       {
+        "AttributeName": "lsk",
+        "AttributeType": "S"
+       },
+       {
+        "AttributeName": "pk",
+        "AttributeType": "S"
+       },
+       {
+        "AttributeName": "sk",
+        "AttributeType": "S"
+       }
+      ],
+      "TableName": "${t1}",
+      "KeySchema": [
+       {
+        "AttributeName": "pk",
+        "KeyType": "HASH"
+       },
+       {
+        "AttributeName": "sk",
+        "KeyType": "RANGE"
+       }
+      ],
+      "TableStatus": "ACTIVE",
+      "CreationDateTime": "<date>",
+      "ProvisionedThroughput": {
+       "NumberOfDecreasesToday": 0,
+       "ReadCapacityUnits": 0,
+       "WriteCapacityUnits": 0
+      },
+      "TableSizeBytes": 0,
+      "ItemCount": 0,
+      "TableArn": "arn:aws:dynamodb:ap-southeast-1:<account>:table/${t1}",
+      "TableId": "<TableId#1>",
+      "BillingModeSummary": {
+       "BillingMode": "PAY_PER_REQUEST",
+       "LastUpdateToPayPerRequestDateTime": "<date>"
+      },
+      "LocalSecondaryIndexes": [
+       {
+        "IndexName": "lsi1",
+        "KeySchema": [
+         {
+          "AttributeName": "pk",
+          "KeyType": "HASH"
+         },
+         {
+          "AttributeName": "lsk",
+          "KeyType": "RANGE"
+         }
+        ],
+        "Projection": {
+         "ProjectionType": "KEYS_ONLY"
+        },
+        "IndexSizeBytes": 0,
+        "ItemCount": 0,
+        "IndexArn": "arn:aws:dynamodb:ap-southeast-1:<account>:table/${t1}/index/lsi1"
+       }
+      ],
+      "GlobalSecondaryIndexes": [
+       {
+        "IndexName": "gsi1",
+        "KeySchema": [
+         {
+          "AttributeName": "gpk",
+          "KeyType": "HASH"
+         }
+        ],
+        "Projection": {
+         "ProjectionType": "INCLUDE",
+         "NonKeyAttributes": [
+          "x"
+         ]
+        },
+        "IndexStatus": "ACTIVE",
+        "ProvisionedThroughput": {
+         "NumberOfDecreasesToday": 0,
+         "ReadCapacityUnits": 0,
+         "WriteCapacityUnits": 0
+        },
+        "IndexSizeBytes": 0,
+        "ItemCount": 0,
+        "IndexArn": "arn:aws:dynamodb:ap-southeast-1:<account>:table/${t1}/index/gsi1",
+        "WarmThroughput": {
+         "ReadUnitsPerSecond": 12000,
+         "WriteUnitsPerSecond": 4000,
+         "Status": "ACTIVE"
+        }
+       }
+      ],
+      "DeletionProtectionEnabled": false,
+      "WarmThroughput": {
+       "ReadUnitsPerSecond": 12000,
+       "WriteUnitsPerSecond": 4000,
+       "Status": "ACTIVE"
+      }
+     }
+    }
+   },
+   {
+    "op": "UpdateTimeToLive",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "TimeToLiveSpecification": {
+      "Enabled": true,
+      "AttributeName": "exp"
+     }
+    }
+   },
+   {
+    "op": "DescribeTable",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Table": {
+      "AttributeDefinitions": [
+       {
+        "AttributeName": "gpk",
+        "AttributeType": "S"
+       },
+       {
+        "AttributeName": "lsk",
+        "AttributeType": "S"
+       },
+       {
+        "AttributeName": "pk",
+        "AttributeType": "S"
+       },
+       {
+        "AttributeName": "sk",
+        "AttributeType": "S"
+       }
+      ],
+      "TableName": "${t1}",
+      "KeySchema": [
+       {
+        "AttributeName": "pk",
+        "KeyType": "HASH"
+       },
+       {
+        "AttributeName": "sk",
+        "KeyType": "RANGE"
+       }
+      ],
+      "TableStatus": "ACTIVE",
+      "CreationDateTime": "<date>",
+      "ProvisionedThroughput": {
+       "NumberOfDecreasesToday": 0,
+       "ReadCapacityUnits": 0,
+       "WriteCapacityUnits": 0
+      },
+      "TableSizeBytes": 0,
+      "ItemCount": 0,
+      "TableArn": "arn:aws:dynamodb:ap-southeast-1:<account>:table/${t1}",
+      "TableId": "<TableId#1>",
+      "BillingModeSummary": {
+       "BillingMode": "PAY_PER_REQUEST",
+       "LastUpdateToPayPerRequestDateTime": "<date>"
+      },
+      "LocalSecondaryIndexes": [
+       {
+        "IndexName": "lsi1",
+        "KeySchema": [
+         {
+          "AttributeName": "pk",
+          "KeyType": "HASH"
+         },
+         {
+          "AttributeName": "lsk",
+          "KeyType": "RANGE"
+         }
+        ],
+        "Projection": {
+         "ProjectionType": "KEYS_ONLY"
+        },
+        "IndexSizeBytes": 0,
+        "ItemCount": 0,
+        "IndexArn": "arn:aws:dynamodb:ap-southeast-1:<account>:table/${t1}/index/lsi1"
+       }
+      ],
+      "GlobalSecondaryIndexes": [
+       {
+        "IndexName": "gsi1",
+        "KeySchema": [
+         {
+          "AttributeName": "gpk",
+          "KeyType": "HASH"
+         }
+        ],
+        "Projection": {
+         "ProjectionType": "INCLUDE",
+         "NonKeyAttributes": [
+          "x"
+         ]
+        },
+        "IndexStatus": "ACTIVE",
+        "ProvisionedThroughput": {
+         "NumberOfDecreasesToday": 0,
+         "ReadCapacityUnits": 0,
+         "WriteCapacityUnits": 0
+        },
+        "IndexSizeBytes": 0,
+        "ItemCount": 0,
+        "IndexArn": "arn:aws:dynamodb:ap-southeast-1:<account>:table/${t1}/index/gsi1",
+        "WarmThroughput": {
+         "ReadUnitsPerSecond": 12000,
+         "WriteUnitsPerSecond": 4000,
+         "Status": "ACTIVE"
+        }
+       }
+      ],
+      "DeletionProtectionEnabled": false,
+      "WarmThroughput": {
+       "ReadUnitsPerSecond": 12000,
+       "WriteUnitsPerSecond": 4000,
+       "Status": "ACTIVE"
+      }
+     }
+    }
+   },
+   {
+    "op": "CreateTable",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "TableDescription": {
+      "AttributeDefinitions": [
+       {
+        "AttributeName": "pk",
+        "AttributeType": "S"
+       }
+      ],
+      "TableName": "${t2}",
+      "KeySchema": [
+       {
+        "AttributeName": "pk",
+        "KeyType": "HASH"
+       }
+      ],
+      "TableStatus": "CREATING",
+      "CreationDateTime": "<date>",
+      "ProvisionedThroughput": {
+       "NumberOfDecreasesToday": 0,
+       "ReadCapacityUnits": 0,
+       "WriteCapacityUnits": 0
+      },
+      "TableSizeBytes": 0,
+      "ItemCount": 0,
+      "TableArn": "arn:aws:dynamodb:ap-southeast-1:<account>:table/${t2}",
+      "TableId": "<TableId#2>",
+      "BillingModeSummary": {
+       "BillingMode": "PAY_PER_REQUEST"
+      },
+      "DeletionProtectionEnabled": false
+     }
+    }
+   },
+   {
+    "op": "DescribeTable",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Table": {
+      "AttributeDefinitions": [
+       {
+        "AttributeName": "pk",
+        "AttributeType": "S"
+       }
+      ],
+      "TableName": "${t2}",
+      "KeySchema": [
+       {
+        "AttributeName": "pk",
+        "KeyType": "HASH"
+       }
+      ],
+      "TableStatus": "ACTIVE",
+      "CreationDateTime": "<date>",
+      "ProvisionedThroughput": {
+       "NumberOfDecreasesToday": 0,
+       "ReadCapacityUnits": 0,
+       "WriteCapacityUnits": 0
+      },
+      "TableSizeBytes": 0,
+      "ItemCount": 0,
+      "TableArn": "arn:aws:dynamodb:ap-southeast-1:<account>:table/${t2}",
+      "TableId": "<TableId#2>",
+      "BillingModeSummary": {
+       "BillingMode": "PAY_PER_REQUEST",
+       "LastUpdateToPayPerRequestDateTime": "<date>"
+      },
+      "DeletionProtectionEnabled": false,
+      "WarmThroughput": {
+       "ReadUnitsPerSecond": 12000,
+       "WriteUnitsPerSecond": 4000,
+       "Status": "ACTIVE"
+      }
+     }
+    }
+   },
+   {
+    "op": "DeleteTable",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "TableDescription": {
+      "TableName": "${t2}",
+      "TableStatus": "DELETING",
+      "ProvisionedThroughput": {
+       "NumberOfDecreasesToday": 0,
+       "ReadCapacityUnits": 0,
+       "WriteCapacityUnits": 0
+      },
+      "TableSizeBytes": 0,
+      "ItemCount": 0,
+      "TableArn": "arn:aws:dynamodb:ap-southeast-1:<account>:table/${t2}",
+      "TableId": "<TableId#2>",
+      "BillingModeSummary": {
+       "BillingMode": "PAY_PER_REQUEST",
+       "LastUpdateToPayPerRequestDateTime": "<date>"
+      },
+      "DeletionProtectionEnabled": false
+     }
+    }
+   },
+   {
+    "op": "DescribeTable",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ResourceNotFoundException",
+     "Message": "Requested resource not found: Table: ${t2} not found"
+    }
+   }
+  ]
+ },
+ {
+  "name": "list_tables_paging_and_validation",
+  "service": "dynamodb",
+  "steps": [
+   {
+    "op": "CreateTable",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "TableDescription": {
+      "AttributeDefinitions": [
+       {
+        "AttributeName": "pk",
+        "AttributeType": "S"
+       }
+      ],
+      "TableName": "${t1}",
+      "KeySchema": [
+       {
+        "AttributeName": "pk",
+        "KeyType": "HASH"
+       }
+      ],
+      "TableStatus": "CREATING",
+      "CreationDateTime": "<date>",
+      "ProvisionedThroughput": {
+       "NumberOfDecreasesToday": 0,
+       "ReadCapacityUnits": 0,
+       "WriteCapacityUnits": 0
+      },
+      "TableSizeBytes": 0,
+      "ItemCount": 0,
+      "TableArn": "arn:aws:dynamodb:ap-southeast-1:<account>:table/${t1}",
+      "TableId": "<TableId#1>",
+      "BillingModeSummary": {
+       "BillingMode": "PAY_PER_REQUEST"
+      },
+      "DeletionProtectionEnabled": false
+     }
+    }
+   },
+   {
+    "op": "CreateTable",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "TableDescription": {
+      "AttributeDefinitions": [
+       {
+        "AttributeName": "pk",
+        "AttributeType": "S"
+       }
+      ],
+      "TableName": "${t2}",
+      "KeySchema": [
+       {
+        "AttributeName": "pk",
+        "KeyType": "HASH"
+       }
+      ],
+      "TableStatus": "CREATING",
+      "CreationDateTime": "<date>",
+      "ProvisionedThroughput": {
+       "NumberOfDecreasesToday": 0,
+       "ReadCapacityUnits": 0,
+       "WriteCapacityUnits": 0
+      },
+      "TableSizeBytes": 0,
+      "ItemCount": 0,
+      "TableArn": "arn:aws:dynamodb:ap-southeast-1:<account>:table/${t2}",
+      "TableId": "<TableId#2>",
+      "BillingModeSummary": {
+       "BillingMode": "PAY_PER_REQUEST"
+      },
+      "DeletionProtectionEnabled": false
+     }
+    }
+   },
+   {
+    "op": "ListTables",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "TableNames": [
+      "${t1}"
+     ],
+     "LastEvaluatedTableName": "${t1}"
+    }
+   },
+   {
+    "op": "ListTables",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "TableNames": [
+      "${t2}"
+     ]
+    }
+   },
+   {
+    "op": "ListTables",
+    "ok": false,
+    "status": null,
+    "error": {
+     "Code": "ParamValidationError",
+     "Message": "Parameter validation failed:\nInvalid value for parameter Limit, value: 0, valid min value: 1"
+    }
+   },
+   {
+    "op": "ListTables",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ValidationException",
+     "Message": "1 validation error detected: Value '101' at 'limit' failed to satisfy constraint: Member must have value less than or equal to 100"
+    }
+   },
+   {
+    "op": "ListTables",
+    "ok": false,
+    "status": null,
+    "error": {
+     "Code": "ParamValidationError",
+     "Message": "Parameter validation failed:\nInvalid length for parameter ExclusiveStartTableName, value: 2, valid min length: 3"
+    }
+   },
+   {
+    "op": "DeleteTable",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "TableDescription": {
+      "TableName": "${t2}",
+      "TableStatus": "DELETING",
+      "ProvisionedThroughput": {
+       "NumberOfDecreasesToday": 0,
+       "ReadCapacityUnits": 0,
+       "WriteCapacityUnits": 0
+      },
+      "TableSizeBytes": 0,
+      "ItemCount": 0,
+      "TableArn": "arn:aws:dynamodb:ap-southeast-1:<account>:table/${t2}",
+      "TableId": "<TableId#2>",
+      "BillingModeSummary": {
+       "BillingMode": "PAY_PER_REQUEST",
+       "LastUpdateToPayPerRequestDateTime": "<date>"
+      },
+      "DeletionProtectionEnabled": false
+     }
+    }
+   },
+   {
+    "op": "DeleteTable",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ResourceNotFoundException",
+     "Message": "Requested resource not found: Table: ${t2} not found"
+    }
+   }
+  ]
+ },
+ {
+  "name": "ttl_describe_enable_and_errors",
+  "service": "dynamodb",
+  "steps": [
+   {
+    "op": "CreateTable",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "TableDescription": {
+      "AttributeDefinitions": [
+       {
+        "AttributeName": "pk",
+        "AttributeType": "S"
+       }
+      ],
+      "TableName": "${t1}",
+      "KeySchema": [
+       {
+        "AttributeName": "pk",
+        "KeyType": "HASH"
+       }
+      ],
+      "TableStatus": "CREATING",
+      "CreationDateTime": "<date>",
+      "ProvisionedThroughput": {
+       "NumberOfDecreasesToday": 0,
+       "ReadCapacityUnits": 0,
+       "WriteCapacityUnits": 0
+      },
+      "TableSizeBytes": 0,
+      "ItemCount": 0,
+      "TableArn": "arn:aws:dynamodb:ap-southeast-1:<account>:table/${t1}",
+      "TableId": "<TableId#1>",
+      "BillingModeSummary": {
+       "BillingMode": "PAY_PER_REQUEST"
+      },
+      "DeletionProtectionEnabled": false
+     }
+    }
+   },
+   {
+    "op": "DescribeTimeToLive",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "TimeToLiveDescription": {
+      "TimeToLiveStatus": "DISABLED"
+     }
+    }
+   },
+   {
+    "op": "UpdateTimeToLive",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ValidationException",
+     "Message": "TimeToLive is already disabled"
+    }
+   },
+   {
+    "op": "UpdateTimeToLive",
+    "ok": false,
+    "status": null,
+    "error": {
+     "Code": "ParamValidationError",
+     "Message": "Parameter validation failed:\nInvalid length for parameter TimeToLiveSpecification.AttributeName, value: 0, valid min length: 1"
+    }
+   },
+   {
+    "op": "UpdateTimeToLive",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "TimeToLiveSpecification": {
+      "Enabled": true,
+      "AttributeName": "ttl"
+     }
+    }
+   },
+   {
+    "op": "DescribeTimeToLive",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "TimeToLiveDescription": {
+      "TimeToLiveStatus": "ENABLED",
+      "AttributeName": "ttl"
+     }
+    }
+   },
+   {
+    "op": "UpdateTimeToLive",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ValidationException",
+     "Message": "TimeToLive is already enabled"
+    }
+   },
+   {
+    "op": "UpdateTimeToLive",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ValidationException",
+     "Message": "Time to live has been modified multiple times within a fixed interval"
+    }
+   },
+   {
+    "op": "DescribeTimeToLive",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ResourceNotFoundException",
+     "Message": "Requested resource not found: Table: ${t2} not found"
+    }
+   },
+   {
+    "op": "UpdateTimeToLive",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ResourceNotFoundException",
+     "Message": "Requested resource not found: Table: ${t2} not found"
+    }
+   }
+  ]
+ }
+]

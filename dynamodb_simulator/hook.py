@@ -20,7 +20,7 @@ _ID = "aws-dynamodb-simulator"
 class Simulator:
     """In-memory DynamoDB for every boto3 / botocore DynamoDB client in the process.
 
-        with Simulator() as s3sim:
+        with Simulator() as sim:
             boto3.client("dynamodb").list_tables()
     """
 
