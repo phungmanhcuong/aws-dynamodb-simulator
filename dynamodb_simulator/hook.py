@@ -30,6 +30,7 @@ class Simulator:
         self.engine = Engine(clock=clock)
         self.engine.page_end_key = page_end_key
         self.calls: list = []
+        self._faults: list = []
         self._clients: list = []
         self._original = None
 
@@ -41,7 +42,7 @@ class Simulator:
         sim = self
 
         def make_api_call(client, operation_name, api_params):
-            if client.meta.service_model.service_name == "dynamodb":
+            if client.meta.service_model.service_name in ("dynamodb", "dynamodbstreams"):
                 sim._attach(client)
             return original(client, operation_name, api_params)
 
@@ -57,10 +58,28 @@ class Simulator:
         for ref in self._clients:
             client = ref()
             if client is not None:
-                client.meta.events.unregister("before-parameter-build.dynamodb", unique_id=_ID + "-params")
-                client.meta.events.unregister("before-call.dynamodb", unique_id=_ID + "-call")
+                service = client.meta.service_model.service_id.hyphenize()
+                client.meta.events.unregister(f"before-parameter-build.{service}", unique_id=_ID + "-params")
+                client.meta.events.unregister(f"before-call.{service}", unique_id=_ID + "-call")
                 client.__dict__.pop("_dynamodb_simulator", None)
         self._clients = []
+
+    # -- what a test can make happen
+    def fail_next(self, operation: str = "*", code: str = "ProvisionedThroughputExceededException",
+                  message: str = "The level of configured provisioned throughput for the table was exceeded. Consider "
+                                 "increasing your provisioning level with the UpdateTable API.", status: int = 400,
+                  times: int = 1):
+        """Make the next call (of this operation, or any with "*") fail with this error, to test retries."""
+        self._faults += [(operation, DynamoError(code, message, status))] * times
+
+    def unprocessed_next(self, count: int):
+        """Leave the last `count` requests of the next BatchWriteItem in UnprocessedItems."""
+        self.engine.unprocessed = count
+
+    def expire_items(self, now=None) -> int:
+        """Delete items whose time-to-live attribute has passed, as the service does in the background. With a stream,
+        each deletion is a REMOVE record with the service's userIdentity. Returns the number of items deleted."""
+        return self.engine.expire_items(now)
 
     __enter__ = start
 
@@ -71,8 +90,9 @@ class Simulator:
         if client.__dict__.get("_dynamodb_simulator") is self:
             return
         client.__dict__["_dynamodb_simulator"] = self
-        client.meta.events.register_last("before-parameter-build.dynamodb", self._keep_params, unique_id=_ID + "-params")
-        client.meta.events.register_first("before-call.dynamodb", self._answer, unique_id=_ID + "-call")
+        service = client.meta.service_model.service_id.hyphenize()
+        client.meta.events.register_last(f"before-parameter-build.{service}", self._keep_params, unique_id=_ID + "-params")
+        client.meta.events.register_first(f"before-call.{service}", self._answer, unique_id=_ID + "-call")
         self._clients.append(weakref.ref(client))
 
     # -- handlers
@@ -86,6 +106,10 @@ class Simulator:
         request_id = uuid.uuid4().hex.upper()
         status = 200
         try:
+            for n, (operation, error) in enumerate(self._faults):
+                if operation in (model.name, "*"):
+                    del self._faults[n]
+                    raise error
             parsed = self.engine.call(model.name, api, {"region": context.get("client_region") or "us-east-1"})
         except DynamoError as e:
             status, parsed = e.status, {"Error": {"Code": e.code, "Message": e.message}, "message": e.message, **e.extra}

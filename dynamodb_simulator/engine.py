@@ -14,6 +14,7 @@ from decimal import Decimal
 from typing import Optional
 
 from . import expr
+from .extras import Extras
 from .values import ValidationError, clean, compare, item_bytes, out, type_of
 
 ACCOUNT = "123456789012"
@@ -67,6 +68,13 @@ class Table:
     items: dict = field(default_factory=dict)       # key tuple -> item
     ttl: Optional[str] = None
     ttl_changed: bool = False
+    billing: str = "PAY_PER_REQUEST"
+    rcu: int = 0
+    wcu: int = 0
+    last_increase: Optional[datetime.datetime] = None
+    last_decrease: Optional[datetime.datetime] = None
+    ppr_since: Optional[datetime.datetime] = None
+    stream: Optional[dict] = None
 
     @property
     def hash_name(self) -> str:
@@ -103,9 +111,12 @@ PROBED = ("PutItem", "GetItem", "DeleteItem", "UpdateItem", "Query", "Scan", "Ba
           "TransactWriteItems", "TransactGetItems")
 
 
-class Engine:
+class Engine(Extras):
+    account = ACCOUNT
+
     def __init__(self, clock=None):
         self.tables: dict = {}
+        self.streams: dict = {}       # stream ARN -> stream, also of streams that were disabled
         self.tokens: dict = {}        # ClientRequestToken -> the request it was used with
         self.page_end_key = "auto"    # LastEvaluatedKey when a page ends exactly at the last item: auto, always, never
         self.clock = clock or (lambda: datetime.datetime.now(datetime.timezone.utc))
@@ -153,6 +164,10 @@ class Engine:
         raise not_found()
 
     @staticmethod
+    def _invalid(message: str) -> DynamoError:
+        return invalid(message)
+
+    @staticmethod
     def _real(t: Table):
         if getattr(t, "phantom", False):
             raise _NeedTable()
@@ -170,15 +185,31 @@ class Engine:
         warm = {"ReadUnitsPerSecond": 12000, "WriteUnitsPerSecond": 4000, "Status": "ACTIVE"}
         billing = {"BillingMode": "PAY_PER_REQUEST"}
         if state != "CREATING":
-            billing["LastUpdateToPayPerRequestDateTime"] = t.created
+            billing["LastUpdateToPayPerRequestDateTime"] = t.ppr_since or t.created
+        throughput = dict(zero)
+        if t.last_increase is not None:
+            throughput = {"LastIncreaseDateTime": t.last_increase, **throughput}
+        if t.billing == "PROVISIONED":
+            throughput.update(ReadCapacityUnits=t.rcu, WriteCapacityUnits=t.wcu)
+            if t.last_decrease is not None:
+                throughput["LastDecreaseDateTime"] = t.last_decrease
+            warm_table = {"ReadUnitsPerSecond": t.rcu, "WriteUnitsPerSecond": t.wcu, "Status": "ACTIVE"}
+        else:
+            warm_table = dict(warm)
         if state == "DELETING":
             return {"TableName": t.name, "TableStatus": "DELETING", "ProvisionedThroughput": zero, "TableSizeBytes": 0,
                     "ItemCount": 0, "TableArn": arn, "TableId": t.table_id, "BillingModeSummary": billing,
                     "DeletionProtectionEnabled": False}
         d = {"AttributeDefinitions": [{"AttributeName": n, "AttributeType": t.attrs[n]} for n in sorted(t.attrs)],
              "TableName": t.name, "KeySchema": [{"AttributeName": n, "KeyType": k} for n, k in t.schema],
-             "TableStatus": state, "CreationDateTime": t.created, "ProvisionedThroughput": zero, "TableSizeBytes": 0,
-             "ItemCount": 0, "TableArn": arn, "TableId": t.table_id, "BillingModeSummary": billing}
+             "TableStatus": state, "CreationDateTime": t.created, "ProvisionedThroughput": throughput, "TableSizeBytes": 0,
+             "ItemCount": 0, "TableArn": arn, "TableId": t.table_id}
+        if t.billing != "PROVISIONED":
+            d["BillingModeSummary"] = billing
+        if t.stream is not None:
+            d["LatestStreamArn"], d["LatestStreamLabel"] = t.stream["arn"], t.stream["label"]
+            if t.stream["enabled"]:
+                d["StreamSpecification"] = {"StreamEnabled": True, "StreamViewType": t.stream["view"]}
         for is_global, key in ((False, "LocalSecondaryIndexes"), (True, "GlobalSecondaryIndexes")):
             rows = []
             for ix in t.indexes.values():
@@ -196,13 +227,21 @@ class Engine:
                 d[key] = rows
         d["DeletionProtectionEnabled"] = False
         if state == "ACTIVE":
-            d["WarmThroughput"] = dict(warm)
+            d["WarmThroughput"] = warm_table
         return d
 
     def op_CreateTable(self, p):
         name = p["TableName"]
-        if p.get("BillingMode") != "PAY_PER_REQUEST":
-            raise NotSimulated("CreateTable with provisioned capacity (only BillingMode=PAY_PER_REQUEST)")
+        mode, throughput = p.get("BillingMode", "PROVISIONED"), p.get("ProvisionedThroughput")
+        if mode == "PROVISIONED" and throughput is None:
+            raise invalid("One or more parameter values were invalid: ReadCapacityUnits and WriteCapacityUnits must both "
+                          "be specified when BillingMode is PROVISIONED")
+        if mode == "PAY_PER_REQUEST" and throughput is not None:
+            raise invalid("One or more parameter values were invalid: Neither ReadCapacityUnits nor WriteCapacityUnits can "
+                          "be specified when BillingMode is PAY_PER_REQUEST")
+        stream = p.get("StreamSpecification") or {}
+        if stream.get("StreamEnabled") and not stream.get("StreamViewType"):
+            raise invalid("One or more parameter values were invalid: StreamViewType is required when StreamEnabled is true")
         schema = [(k["AttributeName"], k["KeyType"]) for k in p["KeySchema"]]
         problems = [f"Value '{n}' at 'keySchema.{i}.member.attributeName' failed to satisfy constraint: Member must have "
                     "length less than or equal to 255" for i, (n, _) in enumerate(schema, 1) if len(n.encode()) > 255]
@@ -275,7 +314,11 @@ class Engine:
         if set(attrs) - used:
             raise invalid("One or more parameter values were invalid: Number of attributes in KeySchema does not exactly "
                           "match number of attributes defined in AttributeDefinitions")
+        if mode == "PROVISIONED":
+            t.billing, t.rcu, t.wcu = "PROVISIONED", throughput["ReadCapacityUnits"], throughput["WriteCapacityUnits"]
         self.tables[name] = t
+        if stream.get("StreamEnabled"):
+            self._stream_open(t, stream["StreamViewType"])
         return {"TableDescription": self._describe(t, "CREATING")}
 
     def op_DescribeTable(self, p):
@@ -472,6 +515,12 @@ class Engine:
 
     def _condition(self, ctx, p: dict, old: Optional[dict], field_name: str = "ConditionExpression"):
         text = p.get(field_name)
+        if p.get("Expected") is not None and not text:
+            tree = self._legacy_tree(p["Expected"], p.get("ConditionalOperator"), "Expected", write=True)
+            if tree is not None and not expr.evaluate(tree, old or {}):
+                extra = {"Item": self._show(old)} if p.get("ReturnValuesOnConditionCheckFailure") == "ALL_OLD" and old else {}
+                raise DynamoError("ConditionalCheckFailedException", "The conditional request failed", **extra)
+            return
         if not text:
             return
         tree = ctx.parse(text, field_name, "condition")
@@ -491,6 +540,7 @@ class Engine:
         t = self._table(p["TableName"])
         if p.get("ReturnValues") not in (None, "NONE", "ALL_OLD"):
             raise invalid(PREFIX + "ReturnValues can only be ALL_OLD or NONE")
+        self._legacy_conflict(p, write=True)
         ctx = self._Ctx(p, "PutItem", ("ConditionExpression",))
         item = self._check_item(t, p["Item"])
         key = t.key_of(item)
@@ -505,7 +555,7 @@ class Engine:
         if tree_error is not None:
             raise tree_error
         self._real(t)
-        t.items[key] = item
+        self._write(t, key, item)
         result = {}
         if p.get("ReturnValues") == "ALL_OLD" and old is not None:
             result["Attributes"] = self._show(old)
@@ -534,6 +584,7 @@ class Engine:
         t = self._table(p["TableName"])
         if p.get("ReturnValues") not in (None, "NONE", "ALL_OLD"):
             raise invalid(PREFIX + "ReturnValues can only be ALL_OLD or NONE")
+        self._legacy_conflict(p, write=True)
         ctx = self._Ctx(p, "DeleteItem", ("ConditionExpression",))
         key = self._check_key(t, p["Key"])
         k = t.key_of(key)
@@ -544,7 +595,7 @@ class Engine:
         self._real(t)
         self._condition(ctx, p, old)
         ctx.finish()
-        t.items.pop(k, None)
+        self._write(t, k, None)
         result = {}
         if p.get("ReturnValues") == "ALL_OLD" and old is not None:
             result["Attributes"] = self._show(old)
@@ -660,11 +711,16 @@ class Engine:
 
     def op_UpdateItem(self, p):
         t = self._table(p["TableName"])
+        self._legacy_conflict(p, write=True)
         ctx = self._Ctx(p, "UpdateItem", ("ConditionExpression", "UpdateExpression"))
         actions = ctx.parse(p["UpdateExpression"], "UpdateExpression", "update") if p.get("UpdateExpression") else \
             {"SET": [], "REMOVE": [], "ADD": [], "DELETE": []}
+        if p.get("AttributeUpdates") is not None:
+            actions = self._legacy_actions(p["AttributeUpdates"])
         tree = ctx.parse(p["ConditionExpression"], "ConditionExpression", "condition") \
             if p.get("ConditionExpression") else None
+        if p.get("Expected") is not None:
+            tree = self._legacy_tree(p["Expected"], p.get("ConditionalOperator"), "Expected", write=True)
         ctx.finish()
         self._real(t)
         key = self._check_key(t, p["Key"])
@@ -677,7 +733,7 @@ class Engine:
         new = self._check_item(t, new, updating=True)
         if old is None and (actions["REMOVE"] or actions["DELETE"]) and not (actions["SET"] or actions["ADD"]):
             return self._capacity(p, t.name, 1.0)       # removing from an item that is not there creates nothing
-        t.items[k] = new
+        self._write(t, k, new)
         rv = p.get("ReturnValues") or "NONE"
         result = {}
         if rv == "ALL_OLD" and old is not None:
@@ -809,18 +865,22 @@ class Engine:
 
     def op_Query(self, p):
         t = self._table(p["TableName"])
-        if p.get("KeyConditions") or p.get("QueryFilter"):
-            raise NotSimulated("Query with the legacy KeyConditions / QueryFilter parameters")
+        self._legacy_conflict(p, write=False)
         ctx = self._Ctx(p, "Query", ("KeyConditionExpression", "FilterExpression", "ProjectionExpression"))
-        if not p.get("KeyConditionExpression"):
+        if not p.get("KeyConditionExpression") and not p.get("KeyConditions"):
             raise invalid("Either the KeyConditions or KeyConditionExpression parameter must be specified in the request.")
         ix = self._index(t, p)
         select = self._select(t, ix, p, "Query")
         schema = ix.schema if ix is not None else t.schema
         hash_name = schema[0][0]
         range_name = schema[1][0] if len(schema) > 1 else None
-        tree = ctx.parse(p["KeyConditionExpression"], "KeyConditionExpression", "condition")
+        if p.get("KeyConditions"):
+            tree = self._legacy_tree(p["KeyConditions"], "AND", "KeyConditions")
+        else:
+            tree = ctx.parse(p["KeyConditionExpression"], "KeyConditionExpression", "condition")
         filter_tree = ctx.parse(p["FilterExpression"], "FilterExpression", "condition") if p.get("FilterExpression") else None
+        if p.get("QueryFilter"):
+            filter_tree = self._legacy_tree(p["QueryFilter"], p.get("ConditionalOperator"), "QueryFilter")
         paths = ctx.parse(p["ProjectionExpression"], "ProjectionExpression", "projection") \
             if p.get("ProjectionExpression") else ([[a] for a in p["AttributesToGet"]] if p.get("AttributesToGet") else None)
         ctx.finish()
@@ -919,8 +979,7 @@ class Engine:
 
     def op_Scan(self, p):
         t = self._table(p["TableName"])
-        if p.get("ScanFilter"):
-            raise NotSimulated("Scan with the legacy ScanFilter parameter")
+        self._legacy_conflict(p, write=False)
         if p.get("Segment") is not None and p.get("TotalSegments") is None:
             raise invalid("The TotalSegments parameter is required but was not present in the request when Segment "
                           "parameter is present")
@@ -940,6 +999,8 @@ class Engine:
                 raise invalid(str(e)) from None
         paths = ctx.parse(p["ProjectionExpression"], "ProjectionExpression", "projection") \
             if p.get("ProjectionExpression") else ([[a] for a in p["AttributesToGet"]] if p.get("AttributesToGet") else None)
+        if p.get("ScanFilter"):
+            filter_tree = self._legacy_tree(p["ScanFilter"], p.get("ConditionalOperator"), "ScanFilter")
         ctx.finish()
         self._real(t)
         schema = ix.schema if ix is not None else t.schema
@@ -984,12 +1045,13 @@ class Engine:
                 seen.add(key)
         for t, key, item in plan:
             self._real(t)
-        for t, key, item in plan:
-            if item is None:
-                t.items.pop(key, None)
-            else:
-                t.items[key] = item
-        return {"UnprocessedItems": {}}
+        held = self._take_unprocessed(len(plan))
+        left: dict = {}
+        for (t, key, item), raw in zip(plan[len(plan) - held:], [r for rs in p["RequestItems"].values() for r in rs][len(plan) - held:]):
+            left.setdefault(t.name, []).append(raw)
+        for t, key, item in plan[:len(plan) - held]:
+            self._write(t, key, item)
+        return {"UnprocessedItems": left}
 
     def op_BatchGetItem(self, p):
         responses = {}
@@ -1010,7 +1072,7 @@ class Engine:
                               "Non-expression parameters: {AttributesToGet} Expression parameters: {ProjectionExpression}")
             ctx = self._Ctx(spec, "BatchGetItem", ("ProjectionExpression",))
             paths = ctx.parse(spec["ProjectionExpression"], "ProjectionExpression", "projection") \
-                if spec.get("ProjectionExpression") else None
+                if spec.get("ProjectionExpression") else ([[n] for n in spec["AttributesToGet"]] if spec.get("AttributesToGet") else None)
             ctx.finish()
             seen, rows = set(), []
             for key in spec["Keys"]:
@@ -1022,6 +1084,12 @@ class Engine:
                     rows.append(self._show(self._project(t.items[k], paths)))
             responses[name] = rows
         return {"Responses": responses, "UnprocessedKeys": {}}
+
+    def _take_unprocessed(self, total: int) -> int:
+        """How many of a batch's requests to leave unprocessed (set by Simulator.unprocessed_next)."""
+        n = min(getattr(self, "unprocessed", 0), total)
+        self.unprocessed = 0
+        return n
 
     def op_TransactWriteItems(self, p):
         if len(p["TransactItems"]) > 100:
@@ -1091,9 +1159,9 @@ class Engine:
                               CancellationReasons=[{"Code": r} for r in reasons])
         for kind, t, key, item in staged:
             if kind in ("Put", "Update"):
-                t.items[key] = item
+                self._write(t, key, item)
             elif kind == "Delete":
-                t.items.pop(key, None)
+                self._write(t, key, None)
         if token is not None:
             self.tokens[token] = body
         return {}
