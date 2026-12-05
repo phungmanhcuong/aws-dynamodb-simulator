@@ -9,7 +9,7 @@ import uuid
 from typing import Optional
 
 from . import expr, partiql
-from .values import ValidationError, clean, item_bytes, out, type_of
+from .values import ValidationError, clean, compare, item_bytes, out, type_of
 
 OPERATORS = ("IN", "NULL", "BETWEEN", "LT", "NOT_CONTAINS", "EQ", "GT", "NOT_NULL", "NE", "LE", "BEGINS_WITH", "GE", "CONTAINS")
 COMPARE = {"EQ": "=", "NE": "<>", "LT": "<", "LE": "<=", "GT": ">", "GE": ">="}
@@ -47,16 +47,28 @@ def stream_bytes(item: dict) -> int:
 class Extras:
     # ------------------------------------------------------------------------------- legacy parameters
     def _legacy_conflict(self, p: dict, write: bool):
-        legacy = [k for k in ("AttributeUpdates", "Expected", "KeyConditions", "QueryFilter", "ScanFilter") if p.get(k) is not None]
-        modern = [k for k in ("UpdateExpression", "ConditionExpression", "KeyConditionExpression", "FilterExpression")
-                  if p.get(k)]
-        clash = {"AttributeUpdates": "UpdateExpression", "Expected": "ConditionExpression",
-                 "KeyConditions": "KeyConditionExpression", "QueryFilter": "FilterExpression", "ScanFilter": "FilterExpression"}
-        for name in legacy:
-            if clash[name] in modern:
-                raise self._invalid((PREFIX if write else "") + "Can not use both expression and non-expression parameters "
-                                    "in the same request: Non-expression parameters: {" + name + "} Expression parameters: {"
-                                    + clash[name] + "}")
+        legacy = [k for k in ("AttributeUpdates", "AttributesToGet", "Expected", "KeyConditions", "QueryFilter", "ScanFilter")
+                  if p.get(k) is not None]
+        modern = [k for k in ("UpdateExpression", "ConditionExpression", "KeyConditionExpression", "FilterExpression",
+                              "ProjectionExpression") if p.get(k)]
+        if "KeyConditions" in legacy and "KeyConditionExpression" not in modern:
+            legacy.remove("KeyConditions")                   # recorded: KeyConditions goes with a FilterExpression
+        if legacy and modern:
+            raise self._invalid((PREFIX if write else "") + "Can not use both expression and non-expression parameters "
+                                "in the same request: Non-expression parameters: {" + ", ".join(legacy)
+                                + "} Expression parameters: {" + ", ".join(modern) + "}")
+        seen = set()
+        for name in p.get("AttributesToGet") or []:
+            if name in seen:
+                raise self._invalid(BAD + f"Duplicate value in attribute name: {name}")
+            seen.add(name)
+        if p.get("ConditionalOperator") is not None:
+            filters = [p[k] for k in ("Expected", "QueryFilter", "ScanFilter") if p.get(k)]
+            if not filters:
+                raise self._invalid((PREFIX if write else "") + "ConditionalOperator cannot be used without Filter or Expected")
+            if all(len(f) < 2 for f in filters):
+                raise self._invalid((PREFIX if write else "") + "ConditionalOperator can only be used when Filter or Expected "
+                                                                "has two or more elements")
 
     def _legacy_tree(self, conditions: dict, operator: Optional[str], where: str, write: bool = False):
         """A condition tree from Expected, KeyConditions, QueryFilter or ScanFilter."""
@@ -64,7 +76,13 @@ class Extras:
         for name, c in conditions.items():
             path = ("path", [name])
             op, values = c.get("ComparisonOperator"), c.get("AttributeValueList")
+            if op is not None and "Value" in c:
+                raise self._invalid((PREFIX if write else "") + BAD + "Value and AttributeValueList cannot be used together "
+                                    f"for Attribute: {name}")
             if op is None:                                   # the oldest form: Exists and Value
+                if c.get("Exists") is False and "Value" in c:
+                    raise self._invalid((PREFIX if write else "") + BAD + "Value cannot be used when Exists is false for "
+                                        f"Attribute: {name}")
                 if c.get("Exists") is False:
                     parts.append(("not", ("call", "attribute_exists", [path])))
                     continue
@@ -80,6 +98,11 @@ class Extras:
             need = 0 if op in ("NULL", "NOT_NULL") else 2 if op == "BETWEEN" else None if op == "IN" else 1
             if (need is None and not given) or (need is not None and len(given) != need):
                 raise self._invalid(BAD + f"Invalid number of argument(s) for the {op} ComparisonOperator")
+            if op in ("IN", "BETWEEN") and len({type_of(v[1]) for v in given}) > 1:
+                raise self._invalid(BAD + "AttributeValues inside AttributeValueList must be of same type")
+            if op == "BETWEEN" and (compare(given[0][1], given[1][1]) or 0) > 0:
+                raise self._invalid(BAD + "The BETWEEN condition was provided a range where the lower bound is greater than "
+                                          "the upper bound")
             if op in COMPARE:
                 parts.append(("cmp", COMPARE[op], path, given[0]))
             elif op == "NOT_NULL":
@@ -88,8 +111,8 @@ class Extras:
                 parts.append(("not", ("call", "attribute_exists", [path])))
             elif op == "CONTAINS":
                 parts.append(("call", "contains", [path, given[0]]))
-            elif op == "NOT_CONTAINS":
-                parts.append(("not", ("call", "contains", [path, given[0]])))
+            elif op == "NOT_CONTAINS":                       # true only for an attribute that is there
+                parts.append(("and", ("call", "attribute_exists", [path]), ("not", ("call", "contains", [path, given[0]]))))
             elif op == "BEGINS_WITH":
                 parts.append(("call", "begins_with", [path, given[0]]))
             elif op == "IN":
@@ -134,9 +157,9 @@ class Extras:
             raise self._invalid(BAD + ("ProvisionedThroughput cannot be specified when BillingMode is PAY_PER_REQUEST"
                                        if mode else "Neither ReadCapacityUnits nor WriteCapacityUnits can be specified "
                                                     "when BillingMode is PAY_PER_REQUEST"))
-        if mode == "PROVISIONED" and t.billing != "PROVISIONED" and thr is None:
+        if mode == "PROVISIONED" and thr is None:
             raise self._invalid(BAD + "ProvisionedThroughput must be specified when BillingMode is PROVISIONED")
-        if thr is not None and t.billing == "PROVISIONED" and not mode and (thr["ReadCapacityUnits"], thr["WriteCapacityUnits"]) == (t.rcu, t.wcu):
+        if thr is not None and t.billing == "PROVISIONED" and (thr["ReadCapacityUnits"], thr["WriteCapacityUnits"]) == (t.rcu, t.wcu):
             raise self._invalid("The provisioned throughput for the table will not change. The requested value equals the "
                                 f"current value. Current ReadCapacityUnits provisioned for the table: {t.rcu}. Requested "
                                 f"ReadCapacityUnits: {t.rcu}. Current WriteCapacityUnits provisioned for the table: {t.wcu}. "
@@ -374,6 +397,9 @@ class Extras:
         rows.sort(key=lambda r: tuple(order_key(r[n]) for n in names))
         hash_name = schema[0][0]
         listed = partiql.key_in(st.where, hash_name)
+        if listed and len(listed) > 1 and st.order_by is not None and st.order_by != hash_name:
+            raise self._invalid("Must have hash key in ORDER BY clause when more than one hash key condition specified in "
+                                "WHERE clause.")
         if listed:                                           # pk IN [...]: one partition after the other, as written
             position = {repr(out(v)): i for i, v in enumerate(listed)}
             rows.sort(key=lambda r: position.get(repr(out(r[hash_name])), len(position)))
@@ -509,7 +535,7 @@ class Extras:
             except DynamoError as e:
                 code = e.code.replace("Exception", "") if e.code != "ValidationException" else "ValidationError"
                 row = {"Error": {"Code": code, "Message": e.message}}
-                if code != "ValidationError":                 # a statement that was refused as invalid names no table
+                if code not in ("ValidationError", "ResourceNotFound"):   # those name no table
                     row["TableName"] = st.table
             except ValidationError as e:
                 row = {"Error": {"Code": "ValidationError", "Message": str(e)}}
@@ -518,7 +544,28 @@ class Extras:
 
     def op_ExecuteTransaction(self, p):
         from .engine import DynamoError
+        token = p.get("ClientRequestToken")
+        if token is not None and len(token) > 36:
+            raise self._invalid(f"{PREFIX}Value '{token}' at 'clientRequestToken' failed to satisfy constraint: Member must "
+                                "have length less than or equal to 36")
+        body = repr(p["TransactStatements"])
+        if token is not None and token in self.tokens:           # the same request again changes nothing
+            if self.tokens[token] != body:
+                raise DynamoError("IdempotentParameterMismatchException", "Specified idempotent token was used with "
+                                  "different request parameters within the idempotency window")
+            return {"Responses": []}
         parsed = [self._statement(s["Statement"], s.get("Parameters")) for s in p["TransactStatements"]]
+        for n, st in enumerate(parsed):
+            if st.returning is not None:
+                raise self._invalid(f"Validation failed in TransactStatements[{n}]: RETURNING clause is not supported in "
+                                    "ExecuteTransaction.")
+        missing = [st.table not in self.tables for st in parsed]
+        if any(missing):
+            reasons = ["ResourceNotFound" if m else "None" for m in missing]
+            raise DynamoError("TransactionCanceledException", "Transaction cancelled, please refer cancellation reasons for "
+                              f"specific reasons [{', '.join(reasons)}]",
+                              CancellationReasons=[{"Code": r} | ({"Message": "Requested resource not found"}
+                                                                  if r != "None" else {}) for r in reasons])
         if len(parsed) > 100:
             raise self._invalid(PREFIX + "Value at 'transactStatements' failed to satisfy constraint: Member must have "
                                          "length less than or equal to 100")
@@ -575,4 +622,6 @@ class Extras:
                                                                   if r == "ConditionalCheckFailed" else {}) for r in reasons])
         for t, key, item in staged:
             self._write(t, key, item)
+        if token is not None:
+            self.tokens[token] = body
         return {"Responses": answers if reading else []}

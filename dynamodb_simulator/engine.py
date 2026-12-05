@@ -225,11 +225,14 @@ class Engine(Extras):
                     continue
                 row = {"IndexName": ix.name, "KeySchema": [{"AttributeName": n, "KeyType": k} for n, k in ix.schema],
                        "Projection": copy.deepcopy(ix.projection)}
+                units = getattr(ix, "throughput", None) if t.billing == "PROVISIONED" else None
                 if is_global:
-                    row.update(IndexStatus=state, ProvisionedThroughput=dict(zero))
+                    row.update(IndexStatus=state, ProvisionedThroughput=dict(zero) if units is None else {
+                        "NumberOfDecreasesToday": 0, "ReadCapacityUnits": units[0], "WriteCapacityUnits": units[1]})
                 row.update(IndexSizeBytes=0, ItemCount=0, IndexArn=f"{arn}/index/{ix.name}")
                 if is_global and state == "ACTIVE":
-                    row["WarmThroughput"] = dict(warm)
+                    row["WarmThroughput"] = dict(warm) if units is None else {
+                        "ReadUnitsPerSecond": units[0], "WriteUnitsPerSecond": units[1], "Status": "ACTIVE"}
                 rows.append(row)
             if rows:
                 d[key] = rows
@@ -247,6 +250,13 @@ class Engine(Extras):
         if mode == "PAY_PER_REQUEST" and throughput is not None:
             raise invalid("One or more parameter values were invalid: Neither ReadCapacityUnits nor WriteCapacityUnits can "
                           "be specified when BillingMode is PAY_PER_REQUEST")
+        for ix in p.get("GlobalSecondaryIndexes") or []:
+            if mode == "PROVISIONED" and ix.get("ProvisionedThroughput") is None:
+                raise invalid("One or more parameter values were invalid: ProvisionedThroughput is not specified for "
+                              f"index: {ix['IndexName']}")
+            if mode == "PAY_PER_REQUEST" and ix.get("ProvisionedThroughput") is not None:
+                raise invalid("One or more parameter values were invalid: ProvisionedThroughput should not be specified "
+                              f"for index: {ix['IndexName']} when BillingMode is PAY_PER_REQUEST")
         stream = p.get("StreamSpecification") or {}
         if stream.get("StreamEnabled") and not stream.get("StreamViewType"):
             raise invalid("One or more parameter values were invalid: StreamViewType is required when StreamEnabled is true")
@@ -314,6 +324,9 @@ class Engine(Extras):
                 ischema = [(k["AttributeName"], k["KeyType"]) for k in ix["KeySchema"]]
                 used |= {n for n, _ in ischema}
                 t.indexes[ix["IndexName"]] = Index(ix["IndexName"], ischema, copy.deepcopy(ix["Projection"]), is_global)
+                if ix.get("ProvisionedThroughput"):
+                    t.indexes[ix["IndexName"]].throughput = (ix["ProvisionedThroughput"]["ReadCapacityUnits"],
+                                                             ix["ProvisionedThroughput"]["WriteCapacityUnits"])
         missing = sorted(used - set(attrs))
         if missing:
             raise invalid("One or more parameter values were invalid: Some index key attributes are not defined in "

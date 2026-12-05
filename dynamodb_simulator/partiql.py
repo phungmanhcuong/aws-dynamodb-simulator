@@ -18,7 +18,7 @@ TOKEN = re.compile(r"""\s*(?:
 FUNCTIONS = ("begins_with", "contains", "attribute_exists", "attribute_not_exists", "attribute_type", "size",
              "list_append", "set_add", "set_delete", "exists", "missing")
 MALFORMED = "Statement wasn't well formed, can't be processed: "
-RESERVED = ("MISSING", "NULL", "SELECT", "FROM", "WHERE", "VALUE", "VALUES", "SET", "REMOVE", "INSERT", "UPDATE", "DELETE",
+RESERVED = ("MISSING", "NULL", "NOTHING", "SELECT", "FROM", "WHERE", "VALUE", "VALUES", "SET", "REMOVE", "INSERT", "UPDATE", "DELETE",
             "AND", "OR", "NOT", "IN", "IS", "BETWEEN", "ORDER", "BY", "RETURNING", "EXISTS", "INTO")
 
 
@@ -140,9 +140,13 @@ class Parser:
                 if self.take()[1].upper() == "REMOVE":
                     st.actions["REMOVE"].append(self.path())
                     continue
-                path = self.path()
-                self.expect("=")
-                self.assignment(st, path)
+                while True:                               # SET a = 1, b = 2
+                    path = self.path()
+                    self.expect("=")
+                    self.assignment(st, path)
+                    if not self.symbol(","):
+                        break
+                    self.i += 1
             if not any(st.actions.values()):
                 raise Bad(MALFORMED + "Unexpected keyword")
             self.expect_word("WHERE")
@@ -157,6 +161,9 @@ class Parser:
             self.expect_word("WHERE")
             st.where = self.condition()
             st.returning = self.returning()
+            if st.returning is not None and st.returning != ("ALL", "OLD"):
+                raise Bad(f"Invalid returning clause: RETURNING {st.returning[0]} {st.returning[1]} *. Only RETURNING ALL OLD "
+                          "* is allowed in DELETE statements.")
             return self.done(st)
         raise Bad(MALFORMED + "Expected data manipulation")
 
@@ -372,6 +379,10 @@ class Parser:
             negated = self.word("NOT")
             if negated:
                 self.i += 1
+            if self.word("NULL"):
+                self.i += 1
+                node = ("call", "attribute_type", [left, ("value", {"S": "NULL"})])
+                return ("not", node) if negated else node
             if not self.word("MISSING"):
                 raise Bad(MALFORMED + "Unexpected keyword")
             self.i += 1
