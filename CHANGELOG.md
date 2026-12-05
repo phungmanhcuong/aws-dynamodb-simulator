@@ -27,9 +27,11 @@ All notable changes to this project are documented here. The format follows
 - `ExclusiveStartKey` outside the sort-key condition of a `Query` is refused.
 
 ### Measured
-- New held-out file (25 scenarios scored, engine frozen first): 20 agree with real DynamoDB, 96.7% of calls with the
-  same outcome; moto 5.2 0 of 25 (80.9%), LocalStack 3.8.1 0 of 25 (97.2%). Its misses are in
-  [docs/limits.md](docs/limits.md).
+- New held-out file (25 scenarios scored, engine frozen first): 21 agree with real DynamoDB, 98.1% of calls with the
+  same outcome; moto 5.2 0 of 25 (81.9%), LocalStack 3.8.1 0 of 25 (98.6%). Its misses are in
+  [docs/limits.md](docs/limits.md). Corrected after the tag: the file was recorded twice within ten minutes, which
+  made real DynamoDB refuse the reused `ClientRequestToken` values of one scenario; that scenario was recorded again
+  alone and the frozen engine scored once on it (the tag said 20 of 25 and 96.7%).
 - The 0.1.0 held-out file: 26 of 39 at 0.1.0, 38 of 39 now (it was used for fixes, so it is no longer held out).
 
 ## [0.1.0] - 2026-12-05

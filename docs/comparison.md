@@ -20,21 +20,21 @@ changed afterwards.
 
 | | aws-dynamodb-simulator | moto 5.2 | LocalStack 3.8.1 |
 |---|---|---|---|
-| Scenarios that agree with real DynamoDB | 20 of 25 | 0 of 25 | 0 of 25 |
-| Calls with the same outcome | 96.7% | 80.9% | 97.2% |
-| Calls with the same fields | 95.3% | 52.1% | 79.5% |
-| Calls with the same values | 94.9% | 49.8% | 79.1% |
+| Scenarios that agree with real DynamoDB | 21 of 25 | 0 of 25 | 0 of 25 |
+| Calls with the same outcome | 98.1% | 81.9% | 98.6% |
+| Calls with the same fields | 96.7% | 52.6% | 80.9% |
+| Calls with the same values | 96.7% | 50.7% | 80.9% |
 | Calls compared | 215 | 215 | 215 |
 
 ## All scenarios
 
 | | aws-dynamodb-simulator | moto 5.2 | LocalStack 3.8.1 |
 |---|---|---|---|
-| Scenarios that agree with real DynamoDB | 204 of 223 | 4 of 223 | 6 of 223 |
-| Calls with the same outcome | 99.4% | 75.8% | 95.5% |
-| Calls with the same fields | 98.9% | 52.5% | 81.3% |
-| Calls with the same values | 98.1% | 49.1% | 79.9% |
-| Calls with the same outcome and error message | 97.0% | 68.5% | 74.0% |
+| Scenarios that agree with real DynamoDB | 205 of 223 | 4 of 223 | 6 of 223 |
+| Calls with the same outcome | 99.5% | 75.9% | 95.6% |
+| Calls with the same fields | 99.1% | 52.6% | 81.4% |
+| Calls with the same values | 98.3% | 49.2% | 80.1% |
+| Calls with the same outcome and error message | 97.1% | 68.6% | 74.1% |
 | Calls compared | 2267 | 2267 | 2267 |
 
 > [!NOTE]
@@ -153,10 +153,10 @@ First run of the simulator on this file, before any fix (code `de6fa1d`): 26 of 
 
 | | aws-dynamodb-simulator | moto 5.2 | LocalStack 3.8.1 |
 |---|---|---|---|
-| Scenarios that agree | 20 of 25 | 0 of 25 | 0 of 25 |
-| Same outcome | 96.7% | 80.9% | 97.2% |
-| Same fields | 95.3% | 52.1% | 79.5% |
-| Same values | 94.9% | 49.8% | 79.1% |
+| Scenarios that agree | 21 of 25 | 0 of 25 | 0 of 25 |
+| Same outcome | 98.1% | 81.9% | 98.6% |
+| Same fields | 96.7% | 52.6% | 80.9% |
+| Same values | 96.7% | 50.7% | 80.9% |
 
 First run of the simulator on this file, before any fix (code `fd0c3b4`): 20 of 25 scenarios, outcome 96.7%, values 94.9%.
 

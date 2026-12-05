@@ -31,14 +31,13 @@ recovery, global tables, tagging, import and export, Kinesis destinations, contr
 Each release is scored once on a held-out file written after the engine was frozen; its misses are listed here and
 not fitted.
 
-**0.2.0** (`holdout_b.json`, 28 scenarios; 3 left out because they named a stream without a reference, 5 of the
+**0.2.0** (`holdout_b.json`, 28 scenarios; 3 left out because they named a stream without a reference, 4 of the
 other 25 differ). On this file LocalStack 3.8.1 took the same success-or-error path as real DynamoDB on slightly
-more calls than this simulator (97.2% against 96.7%), but agreed on no whole scenario; see the
+more calls than this simulator (98.6% against 98.1%), but agreed on no whole scenario; see the
 [comparison](comparison.md).
 
 | Topic | Real DynamoDB | The simulator |
 |---|---|---|
-| `ClientRequestToken` of `TransactWriteItems` reused with other items | `IdempotentParameterMismatchException`, and the first transaction is not applied twice | the token is not remembered: the second transaction runs |
 | An `AttributeValue` with two data types inside `BatchWriteItem` | `ValidationException`: "Supplied AttributeValue has more than one datatypes set" | accepted, or an internal error |
 | A transaction item naming two actions (`Put` and `Update`) | `ValidationException`: "TransactItems can only contain one of Check, Put, Update or Delete" | an internal error |
 | Legacy `Expected` with both `Exists` and `ComparisonOperator` | `ValidationException` | evaluated |

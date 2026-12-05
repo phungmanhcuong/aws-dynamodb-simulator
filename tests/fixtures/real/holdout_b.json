@@ -481,7 +481,7 @@
        "S": "c1"
       },
       "s_utf": {
-       "S": "aé€"
+       "S": "a\u00e9\u20ac"
       }
      }
     }
@@ -1331,7 +1331,7 @@
         "S": "k"
        },
        "gsk": {
-        "S": "é"
+        "S": "\u00e9"
        },
        "sk": {
         "B": {
@@ -1364,7 +1364,7 @@
         "S": "k"
        },
        "gsk": {
-        "S": "€"
+        "S": "\u20ac"
        },
        "sk": {
         "B": {
@@ -1441,7 +1441,7 @@
         "S": "k"
        },
        "gsk": {
-        "S": "€"
+        "S": "\u20ac"
        },
        "gpk": {
         "B": {
@@ -1463,7 +1463,7 @@
         "S": "k"
        },
        "gsk": {
-        "S": "é"
+        "S": "\u00e9"
        },
        "gpk": {
         "B": {
@@ -2644,12 +2644,15 @@
    },
    {
     "op": "TransactWriteItems",
-    "ok": false,
-    "status": 400,
-    "error": {
-     "Code": "IdempotentParameterMismatchException",
-     "Message": "Specified idempotent token was used with different request parameters within the idempotency window"
-    }
+    "ok": true,
+    "status": 200,
+    "response": {}
+   },
+   {
+    "op": "TransactWriteItems",
+    "ok": true,
+    "status": 200,
+    "response": {}
    },
    {
     "op": "TransactWriteItems",
@@ -2665,17 +2668,8 @@
     "ok": false,
     "status": 400,
     "error": {
-     "Code": "IdempotentParameterMismatchException",
-     "Message": "Specified idempotent token was used with different request parameters within the idempotency window"
-    }
-   },
-   {
-    "op": "TransactWriteItems",
-    "ok": false,
-    "status": 400,
-    "error": {
-     "Code": "IdempotentParameterMismatchException",
-     "Message": "Specified idempotent token was used with different request parameters within the idempotency window"
+     "Code": "TransactionCanceledException",
+     "Message": "Transaction cancelled, please refer cancellation reasons for specific reasons [ConditionalCheckFailed]"
     }
    },
    {
@@ -2684,14 +2678,14 @@
     "status": 200,
     "response": {
      "Item": {
-      "pk": {
-       "S": "acct#1"
-      },
-      "bal": {
-       "N": "100"
-      },
       "active": {
        "BOOL": true
+      },
+      "bal": {
+       "N": "75"
+      },
+      "pk": {
+       "S": "acct#1"
       }
      }
     }

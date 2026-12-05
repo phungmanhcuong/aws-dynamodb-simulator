@@ -221,25 +221,25 @@
    "steps": 215,
    "targets": {
     "sim": {
-     "agree": 20,
-     "outcome": 0.9674,
-     "keys": 0.9535,
-     "values": 0.9488,
-     "message": 0.9535
+     "agree": 21,
+     "outcome": 0.9814,
+     "keys": 0.9674,
+     "values": 0.9674,
+     "message": 0.9674
     },
     "moto": {
      "agree": 0,
-     "outcome": 0.8093,
-     "keys": 0.5209,
-     "values": 0.4977,
-     "message": 0.7535
+     "outcome": 0.8186,
+     "keys": 0.5256,
+     "values": 0.507,
+     "message": 0.7628
     },
     "localstack": {
      "agree": 0,
-     "outcome": 0.9721,
-     "keys": 0.7953,
-     "values": 0.7907,
-     "message": 0.8047
+     "outcome": 0.986,
+     "keys": 0.8093,
+     "values": 0.8093,
+     "message": 0.8186
     }
    }
   },

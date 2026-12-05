@@ -119,9 +119,9 @@ Held-out scenarios (25 scenarios, 215 calls; the engine was frozen before they w
 
 | | aws-dynamodb-simulator | moto 5.2 | LocalStack 3.8.1 |
 |---|---|---|---|
-| Scenarios that agree with real DynamoDB | 20 of 25 | 0 of 25 | 0 of 25 |
-| Calls with the same outcome (success, or the same error) | 96.7% | 80.9% | 97.2% |
-| Calls with the same response fields and values | 94.9% | 49.8% | 79.1% |
+| Scenarios that agree with real DynamoDB | 21 of 25 | 0 of 25 | 0 of 25 |
+| Calls with the same outcome (success, or the same error) | 98.1% | 81.9% | 98.6% |
+| Calls with the same response fields and values | 96.7% | 50.7% | 80.9% |
 <!-- /scores -->
 
 > [!NOTE]
