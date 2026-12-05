@@ -56,7 +56,7 @@ class Syntax(ValidationError):
     pass
 
 
-def tokenize(text: str, kind: str) -> list:
+def tokenize(text: str, kind: str, spans: Optional[list] = None) -> list:
     out, pos = [], 0
     text = text or ""
     while pos < len(text):
@@ -70,6 +70,8 @@ def tokenize(text: str, kind: str) -> list:
         for k in ("name", "value", "word", "num", "op"):
             if m.group(k) is not None:
                 out.append((k, m.group(k)))
+                if spans is not None:
+                    spans.append(m.span(k))
                 break
     return out
 
@@ -80,7 +82,8 @@ class Parser:
 
     def __init__(self, text: str, kind: str, names: dict, values: dict, used_names: set, used_values: set):
         self.kind, self.text = kind, text or ""
-        self.toks = tokenize(text, kind)
+        self.spans: list = []
+        self.toks = tokenize(text, kind, self.spans)
         self.i = 0
         self.names, self.values = names or {}, values or {}
         self.used_names, self.used_values = used_names, used_values
@@ -96,8 +99,12 @@ class Parser:
 
     def fail(self):
         kind, tok = self.peek()
-        near = " ".join(t for _, t in self.toks[max(0, self.i - 1):self.i + 2]) if tok is not None else \
-            (self.toks[-1][1] if self.toks else "")
+        if not self.spans:
+            near = ""
+        elif tok is None:                 # the text from the last token to the end, as it was written
+            near = self.text[self.spans[-1][0]:]
+        else:                             # from the token before to the token after
+            near = self.text[self.spans[max(0, self.i - 1)][0]:self.spans[min(len(self.spans) - 1, self.i + 1)][1]]
         raise Syntax(f"Invalid {self.kind}: Syntax error; token: \"{tok if tok is not None else '<EOF>'}\", "
                      f"near: \"{near}\"")
 
