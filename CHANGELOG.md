@@ -3,6 +3,29 @@
 All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [Semantic Versioning](https://semver.org/).
 
+## [0.2.0] - 2026-12-05
+
+### Added
+- `UpdateTable`: billing mode, provisioned throughput, stream settings, creating and deleting a global index.
+- Provisioned tables (`BillingMode="PROVISIONED"`), described as real DynamoDB describes them.
+- DynamoDB Streams: `StreamSpecification`, and `ListStreams`, `DescribeStream`, `GetShardIterator`, `GetRecords`
+  through the `dynamodbstreams` client.
+- PartiQL: `ExecuteStatement`, `BatchExecuteStatement`, `ExecuteTransaction`.
+- The legacy parameters `Expected`, `AttributeUpdates`, `KeyConditions`, `QueryFilter`, `ScanFilter`,
+  `ConditionalOperator`.
+- Hooks for tests: `Simulator.expire_items()`, `fail_next()`, `unprocessed_next()`, and
+  `Simulator(page_end_key=...)`.
+- Limits: 20 global indexes, 255-byte key attribute names, key sizes, 32 nesting levels, 100 operands of `IN`, 100
+  keys of a `BatchGetItem`, 100 items of a transaction; empty attribute names are refused.
+- `ConsumedCapacity` of `TransactWriteItems`; a table named by its ARN.
+- [docs/related.md](docs/related.md): the closest projects and what their issue trackers showed.
+
+### Changed
+- A request is checked in the order real DynamoDB uses: expressions, values and parameters before the table is
+  looked up. 0.1.0 reported a missing table first.
+- An operand compared with itself (`a = a`, `a BETWEEN a AND :v`, `begins_with(s, s)`) is refused.
+- `ExclusiveStartKey` outside the sort-key condition of a `Query` is refused.
+
 ## [0.1.0] - 2026-12-05
 
 First version.
@@ -16,4 +39,5 @@ First version.
   before the engine was changed for it ([comparison](docs/comparison.md)).
 - [docs/real-dynamodb-findings.md](docs/real-dynamodb-findings.md).
 
-[0.1.0]: https://github.com/phungmanhcuong/aws-dynamodb-simulator/commits/main
+[0.2.0]: https://github.com/phungmanhcuong/aws-dynamodb-simulator/compare/v0.1.0...v0.2.0
+[0.1.0]: https://github.com/phungmanhcuong/aws-dynamodb-simulator/releases/tag/v0.1.0
