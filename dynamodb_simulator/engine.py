@@ -203,10 +203,13 @@ class Engine(Extras):
         if t.last_increase is not None:
             throughput = {"LastIncreaseDateTime": t.last_increase, **throughput}
         if t.billing == "PROVISIONED":
-            throughput.update(ReadCapacityUnits=t.rcu, WriteCapacityUnits=t.wcu)
+            throughput.update(ReadCapacityUnits=t.rcu, WriteCapacityUnits=t.wcu,
+                              NumberOfDecreasesToday=getattr(t, "decreases", 0))
             if t.last_decrease is not None:
                 throughput["LastDecreaseDateTime"] = t.last_decrease
-            warm_table = {"ReadUnitsPerSecond": t.rcu, "WriteUnitsPerSecond": t.wcu, "Status": "ACTIVE"}
+            high = getattr(t, "warm", (t.rcu, t.wcu))
+            warm_table = {"ReadUnitsPerSecond": max(high[0], t.rcu), "WriteUnitsPerSecond": max(high[1], t.wcu),
+                          "Status": "ACTIVE"}
         else:
             warm_table = dict(warm)
         if state == "DELETING":
@@ -234,6 +237,9 @@ class Engine(Extras):
                 if is_global:
                     row.update(IndexStatus=state, ProvisionedThroughput=dict(zero) if units is None else {
                         "NumberOfDecreasesToday": 0, "ReadCapacityUnits": units[0], "WriteCapacityUnits": units[1]})
+                    if getattr(ix, "decreased", None) is not None:      # its throughput was given up for on-demand
+                        row["ProvisionedThroughput"] = {"LastDecreaseDateTime": ix.decreased, "NumberOfDecreasesToday": 1,
+                                                        "ReadCapacityUnits": 0, "WriteCapacityUnits": 0}
                 row.update(IndexSizeBytes=0, ItemCount=0, IndexArn=f"{arn}/index/{ix.name}")
                 if is_global and state == "ACTIVE":
                     row["WarmThroughput"] = dict(warm) if units is None else {
@@ -375,8 +381,14 @@ class Engine(Extras):
         return {"TimeToLiveDescription": d}
 
     def op_UpdateTimeToLive(self, p):
+        name = p["TimeToLiveSpecification"].get("AttributeName", "")
+        if len(name) > 255:
+            raise invalid(f"{PREFIX}Value '{name}' at 'timeToLiveSpecification.attributeName' failed to satisfy constraint: "
+                          "Member must have length less than or equal to 255")
         t = self._table(p["TableName"], describe=True)
         spec = p["TimeToLiveSpecification"]
+        if spec["Enabled"] and t.ttl and t.ttl != spec["AttributeName"]:
+            raise invalid(f"TimeToLive is active on a different AttributeName: current AttributeName is {t.ttl}")
         if spec["Enabled"] and t.ttl:
             raise invalid("TimeToLive is already enabled")
         if not spec["Enabled"] and not t.ttl:
@@ -918,7 +930,6 @@ class Engine(Extras):
         paths = ctx.parse(p["ProjectionExpression"], "ProjectionExpression", "projection") \
             if p.get("ProjectionExpression") else ([[a] for a in p["AttributesToGet"]] if p.get("AttributesToGet") else None)
         ctx.finish()
-        self._real(t)
         # the key condition: hash = value, optionally AND one condition on the range key
         parts = []
 
@@ -935,6 +946,16 @@ class Engine(Extras):
             if part[0] in ("or", "not") or (part[0] == "cmp" and part[1] == "<>") or \
                     (part[0] == "call" and part[1] != "begins_with") or part[0] == "in":
                 raise invalid(bad_op)
+        for part in parts:                    # what can be checked without the table's schema
+            if part[0] == "between" and part[2][0] == "value" and part[3][0] == "value" and \
+                    type_of(part[2][1]) == type_of(part[3][1]) and compare(part[2][1], part[3][1]) > 0:
+                def text(v):
+                    kind = type_of(v)
+                    return "{" + kind + ":" + str(out(v)[kind]) + "}"
+                raise invalid("Invalid KeyConditionExpression: The BETWEEN operator requires upper bound to be greater "
+                              f"than or equal to lower bound; lower bound operand: AttributeValue: {text(part[2][1])}, "
+                              f"upper bound operand: AttributeValue: {text(part[3][1])}")
+        self._real(t)
         named = [n for part in parts for n in [k for k in dict(schema) if self._on(part, k)]]
         if len(named) != len(set(named)):
             raise invalid("Invalid KeyConditionExpression: KeyConditionExpressions must only contain one condition per key")

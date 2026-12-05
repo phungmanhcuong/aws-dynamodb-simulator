@@ -15,9 +15,14 @@ NAMES = {"sim": "aws-dynamodb-simulator", "moto": "moto 5.2", "localstack": "Loc
 FILES = {"base.json": "Base set (hand-written; the simulator was built on it)",
          "gemini_r1a.json": "Round 1a: items and expressions",
          "gemini_r1b.json": "Round 1b: query, indexes, batches, transactions",
-         "holdout_a.json": "Held-out a (scored once, engine not changed afterwards)",
-         "holdout_b.json": "Held-out b (scored once, engine not changed afterwards)"}
-HELD = ("holdout_a.json", "holdout_b.json")
+         "holdout_a.json": "Held-out file of 0.1.0 (its first run is its one held-out score; corrected for 0.2.0)",
+         "fixes_0_2.json": "0.2.0: what the held-out file of 0.1.0 found (hand-written)",
+         "features_0_2.json": "0.2.0 features: UpdateTable, provisioned capacity, PartiQL, streams, legacy parameters (hand-written)",
+         "more_0_2.json": "0.2.0 features: PartiQL batches and indexes, return values on failure, table ARNs (hand-written)",
+         "gemini_r2a.json": "0.2.0 round a: validation and limits (written by Gemini)",
+         "gemini_r2b.json": "0.2.0 round b: PartiQL, legacy parameters, provisioned tables (written by Gemini)",
+         "holdout_b.json": "Held-out file for 0.2.0 (scored once, engine not changed afterwards)"}
+HELD = ("holdout_b.json",)
 
 
 def totals(d: dict, target: str, files=None) -> dict:

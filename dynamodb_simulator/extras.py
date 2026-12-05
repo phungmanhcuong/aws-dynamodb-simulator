@@ -209,15 +209,21 @@ class Extras:
                 removed.append(t.indexes.pop(name))
                 used = {n for n, _ in t.schema} | {n for ix in t.indexes.values() for n, _ in ix.schema}
                 t.attrs = {n: k for n, k in t.attrs.items() if n in used}
+        old_index_units = {ix.name: getattr(ix, "throughput", None) for ix in t.indexes.values() if ix.is_global}
         if thr is not None:
+            t.warm = (max(getattr(t, "warm", (0, 0))[0], t.rcu), max(getattr(t, "warm", (0, 0))[1], t.wcu))
             if thr["ReadCapacityUnits"] > t.rcu or thr["WriteCapacityUnits"] > t.wcu:
                 t.last_increase = now
             elif t.billing == "PROVISIONED":
                 t.last_decrease = now
+                t.decreases = getattr(t, "decreases", 0) + 1
             t.rcu, t.wcu = thr["ReadCapacityUnits"], thr["WriteCapacityUnits"]
             t.billing = "PROVISIONED"
         elif mode == "PAY_PER_REQUEST" and t.billing != "PAY_PER_REQUEST":
             t.billing, t.rcu, t.wcu, t.ppr_since = "PAY_PER_REQUEST", 0, 0, now
+            for ix in t.indexes.values():
+                if ix.is_global and getattr(ix, "throughput", None):
+                    ix.decreased = now
         if spec is not None:
             if spec.get("StreamEnabled"):
                 self._stream_open(t, spec["StreamViewType"])
@@ -233,6 +239,10 @@ class Extras:
                 d["ProvisionedThroughput"]["LastDecreaseDateTime"] = now
             d["WarmThroughput"] = {"ReadUnitsPerSecond": before[0], "WriteUnitsPerSecond": before[1], "Status": "ACTIVE"}
         for row in d.get("GlobalSecondaryIndexes") or []:
+            units = old_index_units.get(row["IndexName"])
+            if before[2] == "PROVISIONED" and t.billing == "PAY_PER_REQUEST" and units:
+                row["IndexStatus"] = "UPDATING"           # an index changes its billing with the table
+                row["WarmThroughput"] = {"ReadUnitsPerSecond": units[0], "WriteUnitsPerSecond": units[1], "Status": "ACTIVE"}
             if shown_indexes.get(row["IndexName"]) == "CREATING":
                 row.update(IndexStatus="CREATING", Backfilling=False)
                 row.pop("WarmThroughput", None)

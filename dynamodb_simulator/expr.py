@@ -365,6 +365,10 @@ def check_types(node, kind: str):
     elif node[0] == "call" and node[1] == "begins_with" and len(node[2]) > 1 and node[2][1][0] == "value":
         if type_of(node[2][1][1]) not in ("S", "B"):
             raise bad_type("begins_with", node[2][1][1])
+    elif node[0] == "call" and node[1] in ("begins_with", "contains") and len(node[2]) > 1 and node[2][1][0] == "func" \
+            and node[2][1][1] == "size":                 # size() is a number
+        raise Syntax(f"Invalid {kind}: Incorrect operand type for operator or function; operator or function: "
+                     f"{node[1]}, operand type: N")
 
 
 # ------------------------------------------------------------------------------------------------- evaluation
