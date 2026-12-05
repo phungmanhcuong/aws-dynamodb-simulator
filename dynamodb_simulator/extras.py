@@ -363,8 +363,10 @@ class Extras:
         ix = None
         if st.index is not None:
             if st.index not in t.indexes:
-                raise self._invalid(f"The table does not have the specified index: {st.index}")
+                raise self._invalid("The table does not have the specified index")
             ix = t.indexes[st.index]
+        if st.order_by is not None and st.order_by not in [n for n, _ in (ix.schema if ix is not None else t.schema)]:
+            raise self._invalid(f"Attribute {st.order_by} in ORDER BY clause must be part of the primary key")
         schema = ix.schema if ix is not None else t.schema
         names = [n for n, _ in schema] + [n for n in t.key_names() if n not in dict(schema)]
         from .engine import order_key
@@ -377,7 +379,22 @@ class Extras:
             rows.sort(key=lambda r: position.get(repr(out(r[hash_name])), len(position)))
         if st.descending:
             rows.reverse()
+        if ix is not None:                                   # an index returns what it projects
+            rows = [self._shape(t, ix, r, "ALL_PROJECTED_ATTRIBUTES", None) for r in rows]
         return rows
+
+    def _partiql_show(self, item: dict, st) -> dict:
+        """The projected attributes; a nested path comes back under its own text, such as "l[0]"."""
+        if st.projection is None:
+            return self._show(item)
+        result = {}
+        for path in st.projection:
+            value = expr.get_path(item, path)
+            if value is None:
+                continue
+            name = str(path[0]) + "".join(f"[{part}]" if isinstance(part, int) else f".{part}" for part in path[1:])
+            result[name] = out(value)
+        return result
 
     def _partiql_write(self, st, staged: Optional[list] = None):
         """Run INSERT, UPDATE or DELETE. With `staged` the change is only planned: (table, key, item) is appended."""
@@ -388,6 +405,8 @@ class Extras:
             for n in t.key_names():
                 if n not in st.item:
                     raise self._invalid(f"Key attribute should be present in the item: Key {n}")
+                if type_of(st.item[n]) != t.attrs[n]:
+                    raise self._invalid(f"Key attribute's data type should match its data type in table's schema: Key {n}")
             item = self._check_item(t, {k: out(v) for k, v in st.item.items()})
             key = t.key_of(item)
             if key in t.items:
@@ -434,8 +453,12 @@ class Extras:
                 raise self._invalid("Invalid NextToken") from None
         limit = p.get("Limit")
         page = rows[start:start + limit] if limit else rows[start:]
-        result = {"Items": [self._show(self._project(r, st.projection)) for r in page]}
-        if limit and start + len(page) < len(rows) or (limit and len(page) == limit and self.page_end_key == "always"):
+        result = {"Items": [self._partiql_show(r, st) for r in page]}
+        more = bool(limit) and start + len(page) < len(rows)
+        # a full page that ends at the last item: real DynamoDB gave a key on a first page and none on a continued one
+        at_end = bool(limit) and len(page) == limit and not more and (
+            self.page_end_key == "always" or (self.page_end_key == "auto" and start == 0))
+        if more or at_end:
             result["LastEvaluatedKey"] = {n: out(page[-1][n]) for n in t.key_names()}
             result["NextToken"] = base64.urlsafe_b64encode(f"next:{start + len(page)}:{uuid.uuid4().hex}".encode()).decode()
         size = sum(item_bytes(r) for r in page)
@@ -471,19 +494,25 @@ class Extras:
             try:
                 if st.kind == "select":
                     t = self._table(st.table)
-                    key, rest = self._partiql_key(t, st)
+                    found, rest = partiql.key_equalities(st.where, t.key_names())
+                    if set(found) != set(t.key_names()):
+                        raise ValidationError("Select statements within BatchExecuteStatement must specify the primary key "
+                                              "in the where clause.")
+                    key = t.key_of(self._check_key(t, {n: out(v) for n, v in found.items()}))
                     item = t.items.get(key)
                     if item is not None and (rest is None or expr.evaluate(rest, item)):
-                        row["Item"] = self._show(self._project(item, st.projection))
+                        row["Item"] = self._partiql_show(item, st)
                 else:
                     _, _, shown = self._partiql_write(st)
                     if shown:
                         row["Item"] = shown[0]
             except DynamoError as e:
                 code = e.code.replace("Exception", "") if e.code != "ValidationException" else "ValidationError"
-                row = {"Error": {"Code": code, "Message": e.message}, "TableName": st.table}
+                row = {"Error": {"Code": code, "Message": e.message}}
+                if code != "ValidationError":                 # a statement that was refused as invalid names no table
+                    row["TableName"] = st.table
             except ValidationError as e:
-                row = {"Error": {"Code": "ValidationError", "Message": str(e)}, "TableName": st.table}
+                row = {"Error": {"Code": "ValidationError", "Message": str(e)}}
             responses.append(row)
         return {"Responses": responses}
 
@@ -495,6 +524,30 @@ class Extras:
                                          "length less than or equal to 100")
         reasons, staged, answers = [], [], []
         reading = all(st.kind == "select" for st in parsed)
+        if not reading and any(st.kind == "select" for st in parsed):
+            raise self._invalid("ExecuteTransaction API does not support both read and write operations in the same request.")
+        seen = set()
+        for n, st in enumerate(parsed):
+            t = self._table(st.table)
+            if st.kind == "insert":
+                ident = repr(sorted((k, repr(out(st.item[k]))) for k in t.key_names() if k in st.item))
+            else:
+                found, rest = partiql.key_equalities(st.where, t.key_names())
+                if set(found) != set(t.key_names()):
+                    if st.kind == "select":
+                        raise self._invalid(f"Validation failed in TransactStatements[{n}]: Select statements within "
+                                            "ExecuteTransaction must specify the primary key in the where clause.")
+                    if st.kind == "exists":
+                        raise self._invalid(f"Validation failed in TransactStatements[{n}]: EXISTS() must contain a single "
+                                            "item read with additional condition")
+                    raise self._invalid("Where clause does not contain a mandatory equality on all key attributes")
+                if st.kind == "exists" and rest is None:
+                    raise self._invalid(f"Validation failed in TransactStatements[{n}]: EXISTS() must contain a single item "
+                                        "read with additional condition")
+                ident = repr(sorted((k, repr(out(v))) for k, v in found.items()))
+            if (st.table, ident) in seen:
+                raise self._invalid("Transaction request cannot include multiple operations on one item")
+            seen.add((st.table, ident))
         for st in parsed:
             t = self._table(st.table)
             try:
@@ -504,7 +557,7 @@ class Extras:
                     matched = item is not None and (rest is None or expr.evaluate(rest, item))
                     if st.kind == "exists" and not matched:
                         raise DynamoError("ConditionalCheckFailedException", "The conditional request failed")
-                    answers.append({"Item": self._show(self._project(item, st.projection))} if matched else {})
+                    answers.append({"Item": self._partiql_show(item, st)} if matched else {})
                 else:
                     self._partiql_write(st, staged)
                 reasons.append("None")

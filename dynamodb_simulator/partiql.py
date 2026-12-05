@@ -18,6 +18,8 @@ TOKEN = re.compile(r"""\s*(?:
 FUNCTIONS = ("begins_with", "contains", "attribute_exists", "attribute_not_exists", "attribute_type", "size",
              "list_append", "set_add", "set_delete", "exists", "missing")
 MALFORMED = "Statement wasn't well formed, can't be processed: "
+RESERVED = ("MISSING", "NULL", "SELECT", "FROM", "WHERE", "VALUE", "VALUES", "SET", "REMOVE", "INSERT", "UPDATE", "DELETE",
+            "AND", "OR", "NOT", "IN", "IS", "BETWEEN", "ORDER", "BY", "RETURNING", "EXISTS", "INTO")
 
 
 class Bad(Exception):
@@ -32,6 +34,8 @@ class Statement:
     projection: Optional[list] = None          # None for *
     where: Optional[tuple] = None
     descending: bool = False
+    order_by: Optional[str] = None
+    shown: Optional[list] = None               # the names the projected paths are returned under
     item: Optional[dict] = None                # insert
     actions: dict = field(default_factory=lambda: {"SET": [], "REMOVE": [], "ADD": [], "DELETE": []})
     returning: Optional[tuple] = None          # ("ALL" | "MODIFIED", "OLD" | "NEW")
@@ -111,7 +115,7 @@ class Parser:
             if self.word("ORDER"):
                 self.i += 1
                 self.expect_word("BY")
-                self.path()
+                st.order_by = self.path()[0]
                 if self.word("ASC", "DESC"):
                     st.descending = self.take()[1].upper() == "DESC"
             return self.done(st)
@@ -125,6 +129,8 @@ class Parser:
             if value is None or "M" not in value:
                 raise Bad(MALFORMED + "Unexpected token")
             st.item = value["M"]
+            if self.word("RETURNING"):
+                raise Bad("RETURNING is not supported in INSERT")
             return self.done(st)
         if self.word("UPDATE"):
             self.i += 1
@@ -198,6 +204,8 @@ class Parser:
         if kind == "quoted":
             parts = [text[1:-1]]
         elif kind == "word":
+            if text.upper() in RESERVED:
+                raise Bad(MALFORMED + "Expected identifier for simple path")
             parts = [text]
         else:
             raise Bad(MALFORMED + "Unexpected token")
@@ -253,6 +261,8 @@ class Parser:
             self.i += 1
             if close == "]":
                 return {"L": items}
+            if not items:
+                raise Bad("Empty bags are not supported")
             kinds = {next(iter(v)) for v in items}
             if len(kinds) != 1 or kinds - {"S", "N", "B"}:
                 raise Bad("Set must contain values of one type: strings, numbers or binary")

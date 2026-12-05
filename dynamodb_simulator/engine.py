@@ -126,6 +126,14 @@ class Engine(Extras):
         if method is None:
             raise NotSimulated(f"dynamodb.{operation} is not simulated")
         self.region = request.get("region") or "us-east-1"
+        given = params.get("TableName") if isinstance(params, dict) else None
+        if isinstance(given, str) and given.startswith("arn:aws:dynamodb:") and ":table/" in given:
+            name = given.split(":table/", 1)[1].split("/")[0]
+            result = self.call(operation, {**params, "TableName": name}, request)
+            capacity = result.get("ConsumedCapacity") if isinstance(result, dict) else None
+            if isinstance(capacity, dict) and capacity.get("TableName") == name:
+                capacity["TableName"] = given                # the answer names the table the way the request did
+            return result
         missing = self._missing_tables(operation, params)
         if missing:
             self._probe(method, params, missing)
@@ -1105,7 +1113,7 @@ class Engine(Extras):
                 if self.tokens[token] != body:
                     raise DynamoError("IdempotentParameterMismatchException", "Specified idempotent token was used with "
                                       "different request parameters within the idempotency window")
-                return {}
+                return self._transaction_capacity(p, "ReadCapacityUnits")
         plan, seen, reasons = [], set(), []
         for entry in p["TransactItems"]:
             (kind, a), = entry.items()
@@ -1164,7 +1172,20 @@ class Engine(Extras):
                 self._write(t, key, None)
         if token is not None:
             self.tokens[token] = body
-        return {}
+        return self._transaction_capacity(p, "WriteCapacityUnits")
+
+    def _transaction_capacity(self, p: dict, kind: str) -> dict:
+        """ConsumedCapacity of a write transaction: two units per kilobyte of each item, per table. A repeated request
+        with the same token is charged as reads."""
+        if p.get("ReturnConsumedCapacity") not in ("TOTAL", "INDEXES"):
+            return {}
+        totals: dict = {}
+        for entry in p["TransactItems"]:
+            (_, a), = entry.items()
+            size = item_bytes({k: clean(v) for k, v in (a.get("Item") or a.get("Key") or {}).items()})
+            totals[a["TableName"]] = totals.get(a["TableName"], 0.0) + 2.0 * max(1, -(-size // 1024))
+        rows = [{"TableName": name, "CapacityUnits": units, kind: units} for name, units in totals.items()]
+        return {"ConsumedCapacity": rows}
 
     def op_TransactGetItems(self, p):
         if len(p["TransactItems"]) > 100:

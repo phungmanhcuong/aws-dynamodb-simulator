@@ -3,29 +3,67 @@
 ## `Simulator`
 
 ```python
-Simulator(clock=None)
+Simulator(clock=None, page_end_key="auto")
 ```
 
 | Member | Meaning |
 |---|---|
-| `clock` | A function returning a timezone-aware `datetime`; used for `CreationDateTime`. Default: the current time |
+| `clock` | A function returning a timezone-aware `datetime`; used for `CreationDateTime`, stream records and time-to-live expiry. Default: the current time |
+| `page_end_key` | Whether a page that ends exactly at the last item carries a `LastEvaluatedKey`. Real DynamoDB does both. `"auto"` (default) follows the recorded cases, `"always"` and `"never"` let a test force each path of a pagination loop |
 | `start()` / `stop()` | Begin and end serving DynamoDB calls; also `with Simulator():` |
 | `calls` | The calls served so far: `[(operation name, parameters), ...]` |
-| `engine` | The in-memory state (`engine.tables`), for assertions in tests |
+| `engine` | The in-memory state (`engine.tables`, `engine.streams`), for assertions in tests |
+| `expire_items(now=None)` | Delete the items whose time-to-live attribute has passed, as the service does in the background; returns how many. With a stream, each is a `REMOVE` record with the service's `userIdentity` |
+| `fail_next(operation="*", code="ProvisionedThroughputExceededException", message=..., status=400, times=1)` | Make the next call of that operation fail with this error, to test retries |
+| `unprocessed_next(count)` | Leave the last `count` requests of the next `BatchWriteItem` in `UnprocessedItems` |
 
-Only the `dynamodb` service is served. Other services' clients are not touched.
+The `dynamodb` and `dynamodbstreams` services are served. Other services' clients are not touched.
 
 ## Operations
 
 | Area | Operations |
 |---|---|
-| Tables | `CreateTable`, `DescribeTable`, `DeleteTable`, `ListTables`, `UpdateTimeToLive`, `DescribeTimeToLive` |
+| Tables | `CreateTable`, `DescribeTable`, `UpdateTable`, `DeleteTable`, `ListTables`, `UpdateTimeToLive`, `DescribeTimeToLive` |
 | Items | `PutItem`, `GetItem`, `UpdateItem`, `DeleteItem` |
 | Reading many | `Query`, `Scan` |
 | Batches | `BatchWriteItem`, `BatchGetItem` |
 | Transactions | `TransactWriteItems`, `TransactGetItems` |
+| PartiQL | `ExecuteStatement`, `BatchExecuteStatement`, `ExecuteTransaction` |
+| Streams (the `dynamodbstreams` client) | `ListStreams`, `DescribeStream`, `GetShardIterator`, `GetRecords` |
 
 Any other operation raises `NotSimulated`.
+
+## Tables
+
+| | |
+|---|---|
+| Billing | `PAY_PER_REQUEST` and `PROVISIONED` with `ProvisionedThroughput`, described as real DynamoDB describes each; capacity is never enforced (use `fail_next` to test throttling) |
+| `UpdateTable` | billing mode, throughput, `StreamSpecification`, and `GlobalSecondaryIndexUpdates` (`Create`, `Delete`); the answer reads `UPDATING` / `CREATING` / `DELETING` as on real DynamoDB and the change is complete at the next call |
+| Names | a table can be named by its ARN in `TableName` |
+| Limits | 20 global indexes, 255-byte key attribute names, key sizes of 2048 and 1024 bytes, 400 KB items, 32 nesting levels, 100 operands of `IN`, 25 and 100 requests per batch, 100 items per transaction |
+
+## Streams
+
+A table with `StreamSpecification` has one stream with one shard. Every write that changes an item adds a record
+(`INSERT`, `MODIFY`, `REMOVE`) with `Keys`, `NewImage` / `OldImage` by `StreamViewType`, `SequenceNumber` and
+`SizeBytes`; a write that changes nothing adds none. Iterator types `TRIM_HORIZON`, `LATEST`, `AT_SEQUENCE_NUMBER`,
+`AFTER_SEQUENCE_NUMBER`. A disabled stream stays readable.
+
+## PartiQL
+
+| Statement | Supported |
+|---|---|
+| `SELECT` | `*` or a list of paths; `FROM "table"` or `"table"."index"`; `WHERE` with `=`, `<>`, `<`, `<=`, `>`, `>=`, `AND`, `OR`, `NOT`, `IN [...]`, `BETWEEN`, `IS MISSING`, `IS NOT MISSING`, `begins_with`, `contains`, `attribute_exists`, `attribute_type`, `size`; `ORDER BY` a key; `Limit` and `NextToken` |
+| `INSERT INTO "table" VALUE {...}` | strings, numbers, booleans, `null`, lists `[...]`, maps `{...}`, sets `<<...>>`, `?` parameters |
+| `UPDATE` | `SET` (values, `+`, `-`, `list_append`, `set_add`, `set_delete`), `REMOVE`, `RETURNING ALL OLD *`, `ALL NEW *`, `MODIFIED OLD *`, `MODIFIED NEW *` |
+| `DELETE` | with the full key, further conditions, `RETURNING ALL OLD *` |
+| `EXISTS(SELECT ...)` | in `ExecuteTransaction` |
+
+## Legacy parameters
+
+`Expected`, `AttributeUpdates`, `KeyConditions`, `QueryFilter`, `ScanFilter`, `ConditionalOperator` and
+`AttributesToGet` work, with every `ComparisonOperator`; mixing one with its expression counterpart is refused as on
+real DynamoDB.
 
 ## Expressions
 
@@ -47,7 +85,8 @@ Any other operation raises `NotSimulated`.
 | Query | order by sort key, `ScanIndexForward`, `Limit`, `ExclusiveStartKey`, `Count` and `ScannedCount`, `Select` |
 | Indexes | local and global secondary indexes; `KEYS_ONLY`, `INCLUDE`, `ALL`; sparse indexes; the index rules for `Select` and `ConsistentRead` |
 | Batches and transactions | the 25-request limit, duplicate keys, all-or-nothing transactions with cancellation reasons |
-| Time to live | the setting is stored and described; items are never expired |
+| Time to live | the setting is stored and described; items expire when the test calls `expire_items()` |
+| Order of checks | a request is checked the way real DynamoDB checks it: expressions, values and parameters first, then the table, then what depends on the table |
 
 ## Errors
 
