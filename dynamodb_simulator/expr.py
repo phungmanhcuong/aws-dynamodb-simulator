@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import re
 from decimal import Decimal
+from typing import Optional
 
 from .values import ValidationError, compare, number, size_of, type_of
 
