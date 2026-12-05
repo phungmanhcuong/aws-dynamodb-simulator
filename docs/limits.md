@@ -14,6 +14,10 @@ parameters `KeyConditions`, `QueryFilter`, `ScanFilter`.
 | Topic | Difference |
 |---|---|
 | `Scan` order | Items come sorted by key. Real DynamoDB returns them in its internal hash order, so a `Scan` with `Limit` or `ExclusiveStartKey` over several partition keys returns other pages than real DynamoDB. Counts and unpaged results agree |
+| Ties in a local index | Items with equal index sort keys come in the order of the table's sort key; real DynamoDB uses another order |
+| Multi-attribute index keys | A global index with more than two key elements is stored, but queried by its first two |
+| A table created right after it was reported missing | usable at once; real DynamoDB may answer `ResourceNotFoundException` for some seconds |
+| Time to live changes | one change per table is accepted, the next is refused as on real DynamoDB within its interval (about an hour there, for the life of the simulator here) |
 | Table state | A table is `ACTIVE` at the next call; index back-filling does not exist |
 | Consistency | Every read sees every write. Global secondary indexes are never behind |
 | Time to live | The setting is stored; items are not expired |

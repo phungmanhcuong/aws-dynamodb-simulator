@@ -7,9 +7,33 @@ engine got wrong, or that differ from what is commonly assumed.
 
 | Request | Real DynamoDB |
 |---|---|
-| `Query` with `Limit` equal to the number of matching items | no `LastEvaluatedKey`: the page ended at the last item |
 | `Query` with `Limit` and a filter that matches nothing on the page | `Items` empty, `ScannedCount` equal to the limit, and a `LastEvaluatedKey` |
 | `Scan` over several partition keys | the order is DynamoDB's hash order, not the order of the keys; a `Scan` with `Limit` cannot be predicted |
+| `Query` with `Limit`, page ending exactly at the last item | no `LastEvaluatedKey` on a table or a global index without a filter; a `LastEvaluatedKey` with a filter, or on a local index (4 recorded cases) |
+| `ExclusiveStartKey` of a key that does not exist | the query goes on after the place where it would be |
+| `ExclusiveStartKey` with another partition key | `ValidationException`: "The provided starting key is outside query boundaries based on provided conditions" |
+| items with equal sort keys in a local index | returned in an order that is neither the table's sort key order nor insertion order |
+
+## Indexes
+
+| Request | Real DynamoDB |
+|---|---|
+| `ProjectionExpression` naming an attribute a global index does not hold | `ValidationException`: "Global secondary index gsi does not project [attr]" |
+| the same on a local index | the attribute is fetched from the table and returned |
+| a filter on an attribute an index does not hold | `ValidationException` for both kinds of index |
+| an empty string for an index key attribute | refused on `PutItem` and on `UpdateItem`, with different messages |
+| a global index with three key elements | accepted (multi-attribute keys) |
+| a local index on the table's own sort key | accepted |
+
+## Batches and transactions
+
+| Request | Real DynamoDB |
+|---|---|
+| 26 writes across two tables / in one table | "Too many items requested for the BatchWriteItem call" / a constraint message on `requestItems` |
+| a transaction item that an index cannot take, or an update that does not fit the stored value | `TransactionCanceledException` with the reason `ValidationError`, not a `ValidationException` |
+| the same `ClientRequestToken` with the same request / another request | succeeds and changes nothing / `IdempotentParameterMismatchException` |
+| a table that a request just found missing, then created | writes and transactions on it answered `ResourceNotFoundException` for some seconds although `DescribeTable` showed it `ACTIVE` (not simulated) |
+| a second `UpdateTimeToLive` change | `ValidationException`: "Time to live has been modified multiple times within a fixed interval" |
 
 ## Expressions
 
