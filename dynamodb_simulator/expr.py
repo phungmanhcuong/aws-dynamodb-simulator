@@ -269,6 +269,13 @@ class Parser:
                 break
         check_overlap([p for p, _ in out["SET"]] + out["REMOVE"] + [p for p, _ in out["ADD"]] + [p for p, _ in out["DELETE"]],
                       self.kind)
+        names = {"S": "STRING", "N": "NUMBER", "B": "BINARY", "BOOL": "BOOLEAN", "NULL": "NULL", "L": "LIST", "M": "MAP",
+                 "SS": "SS", "NS": "NS", "BS": "BS"}
+        for clause, allowed in (("ADD", ("N", "SS", "NS", "BS")), ("DELETE", ("SS", "NS", "BS"))):
+            for _, node in out[clause]:
+                if node[0] == "value" and type_of(node[1]) not in allowed:
+                    raise Syntax(f"Invalid {self.kind}: Incorrect operand type for operator or function; operator: {clause}, "
+                                 f"operand type: {names[type_of(node[1])]}, typeSet: ALLOWED_FOR_{clause}_OPERAND")
         return out
 
     def set_value(self):
@@ -300,8 +307,25 @@ def check_types(node, kind: str):
         return Syntax(f"Invalid {kind}: Incorrect operand type for operator or function; operator or function: {op}, "
                       f"operand type: {type_of(v)}")
 
+    def same_path(op: str, first, rest):
+        if first[0] == "path" and any(r[0] == "path" and r[1] == first[1] for r in rest):
+            shown_path = "[" + ", ".join(str(x) if isinstance(x, str) else f"[{x}]" for x in first[1]) + "]"
+            raise Syntax(f"Invalid {kind}: The first operand must be distinct from the remaining operands for this "
+                         f"operator or function; operator: {op}, first operand: {shown_path}")
+
     if not isinstance(node, tuple):
         return
+    if node[0] == "cmp":
+        same_path(node[1], node[2], [node[3]])
+    elif node[0] == "between":
+        same_path("BETWEEN", node[1], [node[2], node[3]])
+    elif node[0] == "in":
+        if len(node[2]) > 100:
+            raise Syntax(f"Invalid {kind}: The IN operator is provided with too many operands; number of operands: "
+                         f"{len(node[2])}")
+        same_path("IN", node[1], node[2])
+    elif node[0] == "call" and node[1] in ("begins_with", "contains", "attribute_type") and len(node[2]) > 1:
+        same_path(node[1], node[2][0], node[2][1:])
     if node[0] in ("and", "or", "not"):
         for child in node[1:]:
             check_types(child, kind)

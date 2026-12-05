@@ -24,8 +24,11 @@ class Simulator:
             boto3.client("dynamodb").list_tables()
     """
 
-    def __init__(self, clock=None):
+    def __init__(self, clock=None, page_end_key: str = "auto"):
+        if page_end_key not in ("auto", "always", "never"):
+            raise ValueError("page_end_key must be 'auto', 'always' or 'never'")
         self.engine = Engine(clock=clock)
+        self.engine.page_end_key = page_end_key
         self.calls: list = []
         self._clients: list = []
         self._original = None

@@ -44,8 +44,11 @@ def raw_bytes(b) -> bytes:
     return str(b).encode()            # botocore sends a str given for a blob as its UTF-8 bytes
 
 
-def clean(v: dict, top: bool = True) -> dict:
+def clean(v: dict, top: bool = True, depth: int = 1) -> dict:
     """An attribute value checked and put in stored form (numbers normalised, sets checked)."""
+    if depth > 32:
+        raise ValidationError("Nesting Levels have exceeded supported limits: Attributes in the item have nested levels "
+                              "beyond supported limit")
     if not isinstance(v, dict) or len(v) != 1 or type_of(v) not in TYPES:
         raise ValidationError("Supplied AttributeValue is empty, must contain exactly one of the supported datatypes")
     t = type_of(v)
@@ -68,9 +71,11 @@ def clean(v: dict, top: bool = True) -> dict:
         raise ValidationError("One or more parameter values were invalid: Null attribute value types must have the "
                               "value of true")
     if t == "L":
-        return {"L": [clean(i, False) for i in x]}
+        return {"L": [clean(i, False, depth + 1) for i in x]}
     if t == "M":
-        return {"M": {k: clean(i, False) for k, i in x.items()}}
+        if "" in x:
+            raise ValidationError("Empty attribute name")
+        return {"M": {k: clean(i, False, depth + 1) for k, i in x.items()}}
     return {t: x}
 
 
