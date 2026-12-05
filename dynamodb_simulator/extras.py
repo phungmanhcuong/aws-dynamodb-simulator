@@ -497,7 +497,8 @@ class Extras:
             raise self._invalid(PREFIX + "Value at 'statements' failed to satisfy constraint: Member must have length less "
                                          "than or equal to 25")
         parsed = [self._statement(s["Statement"], s.get("Parameters")) for s in p["Statements"]]
-        if any(st.kind == "select" for st in parsed) and any(st.kind != "select" for st in parsed):
+        if any(st.kind == "select" for st in parsed) and any(st.kind != "select" for st in parsed) \
+                and all(st.table in self.tables for st in parsed):
             raise self._invalid("Read and write requests together in the same batch is not supported.")
         seen = set()
         for st in parsed:

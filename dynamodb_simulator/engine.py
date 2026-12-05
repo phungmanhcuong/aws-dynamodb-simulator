@@ -153,7 +153,11 @@ class Engine(Extras):
     def _probe(self, method, params: dict, missing: list):
         """A request that names a missing table: what the service refuses before it looks for the table is reported,
         everything else is ResourceNotFoundException."""
-        for name in missing:
+        named = [params["TableName"]] if "TableName" in params else list(params.get("RequestItems") or {})
+        named += [a["TableName"] for entry in params.get("TransactItems") or [] for a in entry.values()
+                  if isinstance(a, dict) and "TableName" in a]
+        kept = {n: self.tables[n] for n in named if n in self.tables}      # a missing table wins over their schemas
+        for name in list(missing) + list(kept):
             self.tables[name] = Phantom(name, self.region, {}, [("\x00hash", "HASH")], self.clock(), "")
         try:
             method(params)
@@ -169,6 +173,7 @@ class Engine(Extras):
         finally:
             for name in missing:
                 self.tables.pop(name, None)
+            self.tables.update(kept)
         raise not_found()
 
     @staticmethod
@@ -398,6 +403,11 @@ class Engine(Extras):
             for f in ("ExpressionAttributeNames", "ExpressionAttributeValues"):
                 if p.get(f) == {}:
                     raise invalid(PREFIX + f + " must not be empty")
+            for kind, given in (("Names", self.names), ("Values", self.values)):
+                for k in given or {}:
+                    if len(k) > 255:
+                        raise invalid(f"{pre}ExpressionAttribute{kind} contains invalid key: The expression attribute map "
+                                      f"contains a key that is too long; size of key: {len(k)}")
             for k, v in (self.names or {}).items():
                 if not re.fullmatch(r"#[A-Za-z0-9_]+", k):
                     raise invalid(f'{pre}ExpressionAttributeNames contains invalid key: Syntax error; key: "{k}"')
@@ -732,6 +742,9 @@ class Engine(Extras):
 
     def op_UpdateItem(self, p):
         t = self._table(p["TableName"])
+        if p.get("ReturnValues") not in (None, "ALL_OLD", "UPDATED_OLD", "ALL_NEW", "UPDATED_NEW", "NONE"):
+            raise invalid(PREFIX + "Failed to satisfy constraint: Member must satisfy enum value set: [ALL_OLD, UPDATED_OLD, "
+                                   "ALL_NEW, UPDATED_NEW, NONE]")
         self._legacy_conflict(p, write=True)
         ctx = self._Ctx(p, "UpdateItem", ("ConditionExpression", "UpdateExpression"))
         actions = ctx.parse(p["UpdateExpression"], "UpdateExpression", "update") if p.get("UpdateExpression") else \
@@ -1135,7 +1148,7 @@ class Engine(Extras):
                 try:
                     item = self._check_item(t, a["Item"])
                 except DynamoError as e:
-                    if "Index Key" not in e.message:
+                    if getattr(t, "phantom", False) or not ("Index Key" in e.message or "Missing the key" in e.message):
                         raise
                     item = e                # an item an index cannot take cancels the transaction, see below
                     key = ("invalid", len(plan))
@@ -1150,11 +1163,15 @@ class Engine(Extras):
             seen.add((t.name, key))
             plan.append((kind, a, t, key, item))
         staged = []
+        refused = any(isinstance(item, DynamoError) for _, _, _, _, item in plan)
         for kind, a, t, key, item in plan:
             ctx = self._Ctx(a, "Transact", ("ConditionExpression", "UpdateExpression"))
             old = t.items.get(key)
             if isinstance(item, DynamoError):
                 reasons.append("ValidationError")
+                continue
+            if refused:                     # with an item that cannot be stored, the others are not looked at
+                reasons.append("None")
                 continue
             try:
                 if kind == "Update":
