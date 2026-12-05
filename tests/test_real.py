@@ -12,7 +12,7 @@ from conftest import FIX, load, replay, scenario_files
 # share of scenarios that must agree, per recording file (measured; raise when a fix raises it)
 # share of scenarios that must agree, per recording file (measured; raise when a fix raises it). One base scenario
 # pages a Scan with Limit: the order of a Scan over several partition keys is not defined, so it cannot agree.
-FLOORS = {"base.json": 0.95, "gemini_r1b.json": 0.92}
+FLOORS = {"base.json": 0.95, "gemini_r1a.json": 1.0, "gemini_r1b.json": 0.92}
 
 
 @pytest.mark.parametrize("name", scenario_files())

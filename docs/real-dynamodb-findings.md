@@ -66,3 +66,18 @@ same undefined placeholder is "1 validation error detected: Invalid ConditionExp
 | `CreateTable` | answers `CREATING` without `WarmThroughput`; `DescribeTable` then shows `ACTIVE`, `WarmThroughput` and `LastUpdateToPayPerRequestDateTime` |
 | `DescribeTable` on a missing table / `GetItem` on a missing table | "Requested resource not found: Table: x not found" / "Requested resource not found" |
 | `UpdateTimeToLive` enabling what is enabled | `ValidationException`: "TimeToLive is already enabled" |
+
+## Updates and conditions, continued
+
+| Request | Real DynamoDB |
+|---|---|
+| `SET l[50] = :a, l[10] = :b` on a three-element list | both are appended, in the order of their indexes: `:b` then `:a` |
+| `REMOVE` of an attribute that is absent, or of a list index past the end | succeeds; `REMOVE` below a parent that is absent or not a map is refused |
+| `UpdateItem` with only `REMOVE` or `DELETE` on a key that has no item | creates nothing and returns nothing, also with `ReturnValues=ALL_NEW` |
+| `a <> :v` where `a` is absent (also on a missing item) | true |
+| `size(n)` on a number, a boolean or a null | the condition fails; it is not a validation error |
+| `b < :t` where `:t` is a boolean, a map, a list or a set | `ValidationException` before the item is read: "Incorrect operand type for operator or function" |
+| `BETWEEN :n AND :s` with bounds of different types, `attribute_type(a, :x)` with `:x` not a type name | `ValidationException` with its own message |
+| an empty expression string, empty `ExpressionAttributeNames` or `ExpressionAttributeValues` | `ValidationException` |
+| `{"NULL": false}` | `ValidationException`: "Null attribute value types must have the value of true" |
+| `ProjectionExpression "l[2], l[0].x"` | list elements come back in the order of the list; paths into the same element are merged |

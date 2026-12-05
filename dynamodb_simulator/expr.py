@@ -47,6 +47,7 @@ token total touch trailing transaction transform translate translation treat tri
 under undo union unique unit unknown unlogged unnest unprocessed unsigned until update upper url usage use user users using
 uuid vacuum value valued values varchar variable variance varint varying view views virtual void wait when whenever where
 while window with within without work wrapped write year zone""".split()}
+RESERVED.add("STATUS")
 RESERVED.discard("SIZE")        # real DynamoDB accepts "size = :v" as an attribute named size
 FUNCTIONS = {"attribute_exists", "attribute_not_exists", "attribute_type", "begins_with", "contains", "size"}
 
@@ -173,6 +174,7 @@ class Parser:
         node = self.or_()
         if self.i < len(self.toks):
             self.fail()
+        check_types(node, self.kind)
         return node
 
     def or_(self):
@@ -288,6 +290,51 @@ def check_overlap(paths: list, kind: str):
                              f"of these paths; path one: {show(x)}, path two: {show(y)}")
 
 
+def check_types(node, kind: str):
+    """What real DynamoDB refuses before it looks at the item: operand values of a type the operator cannot take."""
+    def shown(v):
+        t = type_of(v)
+        return "{" + t + ":" + str(v[t]) + "}"
+
+    def bad_type(op: str, v):
+        return Syntax(f"Invalid {kind}: Incorrect operand type for operator or function; operator or function: {op}, "
+                      f"operand type: {type_of(v)}")
+
+    if not isinstance(node, tuple):
+        return
+    if node[0] in ("and", "or", "not"):
+        for child in node[1:]:
+            check_types(child, kind)
+    elif node[0] == "cmp" and node[1] in ("<", "<=", ">", ">="):
+        for side in node[2:4]:
+            if side[0] == "value" and type_of(side[1]) not in ("S", "N", "B"):
+                raise bad_type(node[1], side[1])
+    elif node[0] == "between":
+        lo, hi = node[2], node[3]
+        for side in (lo, hi):
+            if side[0] == "value" and type_of(side[1]) not in ("S", "N", "B"):
+                raise bad_type("BETWEEN", side[1])
+        if lo[0] == "value" and hi[0] == "value":
+            if type_of(lo[1]) != type_of(hi[1]):
+                raise Syntax(f"Invalid {kind}: The BETWEEN operator requires same data type for lower and upper bounds; "
+                             f"lower bound operand: AttributeValue: {shown(lo[1])}, upper bound operand: AttributeValue: "
+                             f"{shown(hi[1])}")
+            if kind != "KeyConditionExpression" and compare(lo[1], hi[1]) > 0:
+                raise Syntax(f"Invalid {kind}: The BETWEEN operator requires upper bound to be greater than or equal to "
+                             f"lower bound; lower bound operand: AttributeValue: {shown(lo[1])}, upper bound operand: "
+                             f"AttributeValue: {shown(hi[1])}")
+    elif node[0] == "call" and node[1] == "attribute_type" and len(node[2]) > 1 and node[2][1][0] == "value":
+        v = node[2][1][1]
+        if type_of(v) != "S":
+            raise bad_type("attribute_type", v)
+        if v["S"] not in ("S", "SS", "N", "NS", "B", "BS", "BOOL", "NULL", "L", "M"):
+            raise Syntax(f"Invalid {kind}: Invalid attribute type name found; type: {v['S']}, valid types: "
+                         "{S,SS,N,NS,B,BS,BOOL,NULL,L,M}")
+    elif node[0] == "call" and node[1] == "begins_with" and len(node[2]) > 1 and node[2][1][0] == "value":
+        if type_of(node[2][1][1]) not in ("S", "B"):
+            raise bad_type("begins_with", node[2][1][1])
+
+
 # ------------------------------------------------------------------------------------------------- evaluation
 def get_path(item: dict, path: list):
     """The attribute value at a path, or None."""
@@ -312,7 +359,9 @@ def resolve(node, item: dict):
         return get_path(item, node[1])
     if node[0] == "func" and node[1] == "size":
         v = resolve(node[2][0], item)
-        return None if v is None else {"N": str(size_of(v))}
+        if v is None or type_of(v) in ("N", "BOOL", "NULL"):       # no size: the comparison is false, not an error
+            return None
+        return {"N": str(size_of(v))}
     raise ValidationError("Invalid function usage")
 
 
@@ -327,7 +376,7 @@ def evaluate(node, item: dict) -> bool:
     if kind == "cmp":
         a, b = resolve(node[2], item), resolve(node[3], item)
         if a is None or b is None:
-            return False
+            return node[1] == "<>" and not (node[2][0] == "func" or node[3][0] == "func")     # absent is "not equal"
         c = compare(a, b)
         if c is None:
             return node[1] == "<>" and type_of(a) != type_of(b) or (node[1] == "<>" and a != b)

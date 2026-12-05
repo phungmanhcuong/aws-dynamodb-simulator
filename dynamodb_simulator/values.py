@@ -64,6 +64,9 @@ def clean(v: dict, top: bool = True) -> dict:
             raise ValidationError(f"One or more parameter values were invalid: Input collection {shown} contains "
                                   f"duplicates.")
         return {t: items}
+    if t == "NULL" and x is not True:
+        raise ValidationError("One or more parameter values were invalid: Null attribute value types must have the "
+                              "value of true")
     if t == "L":
         return {"L": [clean(i, False) for i in x]}
     if t == "M":

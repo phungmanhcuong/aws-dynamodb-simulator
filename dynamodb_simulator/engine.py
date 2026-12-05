@@ -255,6 +255,16 @@ class Engine:
             self.used_names, self.used_values = set(), set()
             present = [f for f in fields if p.get(f)]
             pre = PREFIX if op in WRITES else ""
+            for f in fields:
+                if p.get(f) == "":
+                    raise invalid(pre + f"Invalid {f}: The expression can not be empty;")
+            for f in ("ExpressionAttributeNames", "ExpressionAttributeValues"):
+                if p.get(f) == {}:
+                    raise invalid(PREFIX + f + " must not be empty")
+            check = p.get("ReturnValuesOnConditionCheckFailure")
+            if check not in (None, "ALL_OLD", "NONE"):
+                raise invalid(f"{PREFIX}Value '{check}' at 'returnValuesOnConditionCheckFailure' failed to satisfy "
+                              "constraint: Member must satisfy enum value set: [ALL_OLD, NONE]")
             if not present:
                 if self.names is not None:
                     raise invalid(pre + "ExpressionAttributeNames can only be specified when using expressions")
@@ -335,35 +345,31 @@ class Engine:
 
     @staticmethod
     def _project(item: dict, paths: Optional[list]) -> dict:
+        """The parts of an item the paths name. Nested paths keep their containers; paths into the same list element
+        are merged and list elements come in the order of the list, not of the expression."""
         if paths is None:
             return item
-        result: dict = {}
+        tree: dict = {}
         for path in paths:
             v = expr.get_path(item, path)
             if v is None:
                 continue
-            if len(path) == 1:
-                result[path[0]] = v
-            else:                          # a nested path keeps its containers
-                cur_src, cur_dst = item[path[0]], result.setdefault(path[0], {type_of(item[path[0]]): {} if "M" in item[path[0]] else []})
-                for depth, part in enumerate(path[1:], 1):
-                    last = depth == len(path) - 1
-                    if isinstance(part, int):
-                        nxt = cur_src["L"][part]
-                        if last:
-                            cur_dst["L"].append(nxt)
-                        else:
-                            new = {type_of(nxt): {} if "M" in nxt else []}
-                            cur_dst["L"].append(new)
-                            cur_dst = new
-                    else:
-                        nxt = cur_src["M"][part]
-                        if last:
-                            cur_dst["M"][part] = nxt
-                        else:
-                            cur_dst = cur_dst["M"].setdefault(part, {type_of(nxt): {} if "M" in nxt else []})
-                    cur_src = nxt
-        return result
+            node = tree
+            for part in path[:-1]:
+                node = node.setdefault(part, {})
+                if not isinstance(node, dict):
+                    break
+            else:
+                node[path[-1]] = ("leaf", v)
+
+        def build(node):
+            if isinstance(node, tuple):
+                return node[1]
+            if any(isinstance(k, int) for k in node):
+                return {"L": [build(node[k]) for k in sorted(node)]}
+            return {"M": {k: build(v) for k, v in node.items()}}
+
+        return {k: build(v) for k, v in tree.items()}
 
     def _condition(self, ctx, p: dict, old: Optional[dict], field_name: str = "ConditionExpression"):
         text = p.get(field_name)
@@ -481,6 +487,7 @@ class Engine:
                 raise invalid(f"One or more parameter values were invalid: Cannot update attribute {path[0]}. This "
                               "attribute is part of the key")
 
+        appended: dict = {}        # elements set past the end of a list are appended in the order of their indexes
         for path, node in actions["SET"]:
             check_key(path)
             v = value_of(node)
@@ -488,10 +495,13 @@ class Engine:
             if isinstance(last, int):
                 if "L" not in cur:
                     raise invalid("The document path provided in the update expression is invalid for update")
-                if last < len(cur["L"]):
+                if last < len(cur["L"]) - len(appended.get(id(cur), (0, []))[1]):
                     cur["L"][last] = v
                 else:
-                    cur["L"].append(v)
+                    start, rows = appended.setdefault(id(cur), (len(cur["L"]), []))
+                    rows.append((last, v))
+                    rows.sort(key=lambda r: r[0])
+                    cur["L"][start:] = [x for _, x in rows]
             else:
                 if "M" not in cur:
                     raise invalid("The document path provided in the update expression is invalid for update")
@@ -500,10 +510,9 @@ class Engine:
         removals = []
         for path in actions["REMOVE"]:
             check_key(path)
-            try:
-                cur = parent(path)
-            except DynamoError:
-                continue
+            cur = parent(path)
+            if ("L" if isinstance(path[-1], int) else "M") not in cur:
+                raise invalid("The document path provided in the update expression is invalid for update")
             removals.append((cur, path[-1]))
             touched.append(path)
         for cur, last in sorted((r for r in removals if isinstance(r[1], int)), key=lambda r: -r[1]):
@@ -560,6 +569,8 @@ class Engine:
             raise DynamoError("ConditionalCheckFailedException", "The conditional request failed", **extra)
         new, touched = self._apply_update(t, old if old is not None else dict(key), actions)
         new = self._check_item(t, new, updating=True)
+        if old is None and (actions["REMOVE"] or actions["DELETE"]) and not (actions["SET"] or actions["ADD"]):
+            return self._capacity(p, t.name, 1.0)       # removing from an item that is not there creates nothing
         t.items[k] = new
         rv = p.get("ReturnValues") or "NONE"
         result = {}
