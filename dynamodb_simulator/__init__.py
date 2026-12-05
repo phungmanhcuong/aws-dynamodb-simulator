@@ -10,5 +10,5 @@
 from .engine import DynamoError, Engine, NotSimulated
 from .hook import Simulator
 
-__version__ = "0.2.0"
+__version__ = "0.2.1"
 __all__ = ["Simulator", "Engine", "DynamoError", "NotSimulated"]
