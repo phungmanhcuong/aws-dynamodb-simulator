@@ -51,6 +51,6 @@ def test_reference_lists_exactly_the_operations_the_engine_has():
     from dynamodb_simulator.engine import Engine
     have = {n[3:] for n in dir(Engine) if n.startswith("op_")}
     text = (ROOT / "docs" / "reference.md").read_text()
-    section = text[text.index("## Operations"):text.index("## Behaviour covered")]
+    section = text[text.index("## Operations"):text.index("## Expressions")]
     listed = set(re.findall(r"`([A-Z][A-Za-z0-9]+)`", section)) - {"NotSimulated"}
     assert listed == have, f"only in docs: {sorted(listed - have)}; only in engine: {sorted(have - listed)}"

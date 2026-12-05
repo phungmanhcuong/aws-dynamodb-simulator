@@ -27,6 +27,22 @@ parameters `KeyConditions`, `QueryFilter`, `ScanFilter`.
 | Parallel `Scan` | every item belongs to one segment, but not to the segment real DynamoDB would choose |
 | Messages | Error codes follow the recordings; messages are exact for the recorded cases and may differ in wording elsewhere |
 
+## Differences the held-out scenarios found
+
+The held-out file was scored once and the engine was not changed afterwards, so these remain (13 of 39 scenarios).
+On this file LocalStack 3.8.1, which embeds Amazon's DynamoDB Local, took the same success-or-error path as real
+DynamoDB more often than this simulator (96.3% of calls against 92.0%); see the [comparison](comparison.md).
+
+| Topic | Real DynamoDB | The simulator |
+|---|---|---|
+| Order of checks | a request with an invalid expression or parameter is refused with `ValidationException` even when the table does not exist | the missing table is reported first (`ResourceNotFoundException`) |
+| A condition that compares an operand with itself (`a = a`, `a BETWEEN a AND :v`) | `ValidationException`: "The first operand must be distinct from the remaining operands" | evaluated |
+| Size limits | 20 global indexes per table, attribute names of 255 bytes in key schemas, 100 items in a transaction, 100 operands of `IN`, an empty `RequestItems` | not checked |
+| Empty attribute names | refused in items and in `ExpressionAttributeNames` | accepted |
+| `LastEvaluatedKey` when a filtered page ends exactly at the last item | absent in this file, present in an earlier recording | present (a rule fitted on four cases that this file contradicts) |
+| `ExclusiveStartKey` outside the sort-key condition | `ValidationException`: "The provided starting key does not match the range key predicate" | the query runs |
+| Time to live | a later change is sometimes accepted | refused after the first change |
+
 ## What "checked against real DynamoDB" covers
 
 The recordings are the scenarios in `tests/fixtures/scenarios`: what is in them is checked; what is not is the
