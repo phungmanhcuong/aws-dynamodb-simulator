@@ -6,6 +6,7 @@ parameter validation, the resource layer that converts Python values, modeled ex
 """
 from __future__ import annotations
 
+import threading
 import uuid
 import weakref
 
@@ -128,6 +129,11 @@ class Simulator:
         context["dynamodb_simulator_params"] = params
 
     def _answer(self, model, params, context, **kwargs):
+        lock = self.__dict__.setdefault("_lock", threading.RLock())     # one call at a time: the engine keeps the region
+        with lock:
+            return self._answer_locked(model, params, context)
+
+    def _answer_locked(self, model, params, context):
         api = dict(context.get("dynamodb_simulator_params") or {})
         self.calls.append((model.name, api))
         request_id = uuid.uuid4().hex.upper()

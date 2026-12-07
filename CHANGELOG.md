@@ -20,6 +20,13 @@ All notable changes to this project are documented here. The format follows
   `BatchGetItem`, `BatchWriteItem`, `TransactGetItems`, `TransactWriteItems` (answered under the ARN); `"1"` and `"1.0"`
   are one item in a transaction but two keys in `BatchGetItem` (read once); `ADD` on a list element.
 
+### Fixed (from the Gemini review of the 0.3.0 diff, each checked in the code)
+- A lock per call (the engine keeps the region of the current call); malformed ARNs and binary values in batch
+  errors no longer crash; `ADD` on a path that is not a map or list element is a `ValidationException`; transaction
+  keys are checked before they are compared; RANGE conditions of multi-attribute indexes are type-checked, and items
+  without a trailing RANGE attribute sort first; a class given at creation is not a class switch; recovery times never
+  cross; tag keys may not be empty or hold tabs and newlines.
+
 ### Changed
 - Tables are per region (they were shared by all regions).
 - `docs/limits.md`: the broken table is whole again; multi-attribute indexes and the TTL window rows updated.

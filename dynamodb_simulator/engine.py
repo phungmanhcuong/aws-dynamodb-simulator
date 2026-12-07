@@ -162,8 +162,8 @@ class Engine(Extras, TableSettings):
         if operation in ("BatchGetItem", "BatchWriteItem") and any(":table/" in k for k in params.get("RequestItems") or {}):
             names = {k: k.split(":table/", 1)[1].split("/")[0] if ":table/" in k else k for k in params["RequestItems"]}
             for k in params["RequestItems"]:
-                if ":table/" in k and k.split(":")[3] != self.region:
-                    shown = json.dumps({k: params["RequestItems"][k]}, separators=(",", ":"))
+                if ":table/" in k and k.count(":") >= 5 and k.split(":")[3] != self.region:
+                    shown = json.dumps({k: params["RequestItems"][k]}, separators=(",", ":"), default=str)
                     raise invalid(f"1 validation error detected: Value '{shown}' at 'requestItems' failed to satisfy "
                                   "constraint: Map keys must satisfy constraint: [Valid resource name or resource arn must "
                                   "be given. Valid resource arn format is 'arn:<awsPartition>:<vendor>:<region>:"
@@ -187,7 +187,7 @@ class Engine(Extras, TableSettings):
             for n, item in enumerate(params["TransactItems"], 1):
                 for verb, a in item.items():
                     arn = str(a.get("TableName", "")) if isinstance(a, dict) else ""
-                    if ":table/" in arn and arn.split(":")[3] != self.region:
+                    if ":table/" in arn and arn.count(":") >= 5 and arn.split(":")[3] != self.region:
                         raise invalid(f"1 validation error detected: Value '{arn}' at 'transactItems.{n}.member."
                                       f"{verb[0].lower() + verb[1:]}.tableName' failed to satisfy constraint: Invalid AWS "
                                       "region")
@@ -475,6 +475,7 @@ class Engine(Extras, TableSettings):
         if p.get("TableClass") is not None:
             self._settings_update(t, {"TableClass": p["TableClass"]})
             t.__dict__["_class"] = (t.__dict__.pop("_class_pending"), None)
+            t.__dict__["_class_switches"] = []              # a class given at creation is no switch
         t.__dict__["_protect"] = bool(p.get("DeletionProtectionEnabled"))
         self.tables[name] = t
         if stream.get("StreamEnabled"):
@@ -857,6 +858,8 @@ class Engine(Extras, TableSettings):
             v = value_of(node)
             cur, last = parent(path), path[-1]
             in_list = "L" in cur and isinstance(last, int)          # ADD l[0] :n (recorded)
+            if not in_list and ("M" not in cur or isinstance(last, int)):
+                raise invalid("The document path provided in the update expression is invalid for update")
             existing = (cur["L"][last] if last < len(cur["L"]) else None) if in_list else \
                 cur["M"].get(last) if "M" in cur and not isinstance(last, int) else None
             tv = type_of(v)
@@ -1215,10 +1218,19 @@ class Engine(Extras, TableSettings):
             if type_of(eq[n]) != t.attrs.get(n):
                 raise invalid("One or more parameter values were invalid: Condition parameter type does not match "
                               "schema type")
+        for c in conds:
+            for n in ranges:
+                if self._on(c, n):
+                    operands = [expr.resolve(x, {}) for x in (c[3:4] if c[0] == "cmp" else c[2:4] if c[0] == "between"
+                                                              else c[2][1:])]
+                    if any(type_of(v) != t.attrs.get(n) for v in operands):
+                        raise invalid("One or more parameter values were invalid: Condition parameter type does not "
+                                      "match schema type")
         rows = [r for r in self._candidates(t, ix) if all(n in r and compare(r[n], eq[n]) == 0 for n in hashes)]
         rows = [r for r in rows if all(expr.evaluate(c, r) for c in conds)]
         tie = [n for n in t.key_names() if n not in dict(schema)]
-        rows.sort(key=lambda r: tuple(order_key(r[n]) for n in ranges if n in r) + tuple(order_key(r[n]) for n in tie))
+        rows.sort(key=lambda r: tuple((0, order_key(r[n])) if n in r else (-1, "") for n in ranges)
+                  + tuple(order_key(r[n]) for n in tie))
         if p.get("ScanIndexForward") is False:
             rows.reverse()
         return self._page(t, ix, rows, p, ctx, select, paths, filter_tree, scan=False, hash_value=eq[hashes[0]],
@@ -1476,6 +1488,8 @@ class Engine(Extras, TableSettings):
         for entry in p["TransactItems"]:
             a = entry["Get"]
             t = self._table(a["TableName"])
+            if not getattr(t, "phantom", False):
+                self._check_key(t, a["Key"])
             ident = t.key_of(a["Key"]) if not getattr(t, "phantom", False) and all(
                 n in a["Key"] for n in t.key_names()) else repr(a["Key"])
             if (t.name, ident) in seen and not getattr(t, "phantom", False):   # "1" and "1.0" are one item (recorded)

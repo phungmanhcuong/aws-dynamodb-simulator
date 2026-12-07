@@ -44,9 +44,9 @@ class TableSettings:
         if dup is not None:
             raise _invalid(f"Duplicate Tag Keys provided as input: Duplicate Tag Key found {dup}")
         import re
-        allowed = re.compile(r"[\w\s.:/=+\-@]*")              # letters, digits, spaces and _ . : / = + - @ (recorded)
+        allowed = re.compile(r"[\w .:/=+\-@]*")              # letters, digits, spaces and _ . : / = + - @ (recorded)
         for x in tags:                                         # recorded limits: key 1-128, value 0-256
-            if len(x["Key"]) > 128 or not allowed.fullmatch(x["Key"]):
+            if not 1 <= len(x["Key"]) <= 128 or not allowed.fullmatch(x["Key"]):
                 raise _invalid(f"The Tag Key provided is invalid, Key: {x['Key']}")
             if len(x.get("Value", "")) > 256 or not allowed.fullmatch(x.get("Value", "")):
                 raise _invalid(f"The Tag Value provided is invalid, Value: {x['Value']}")
@@ -98,7 +98,7 @@ class TableSettings:
             now = self.clock()
             d = {"PointInTimeRecoveryStatus": "ENABLED", "RecoveryPeriodInDays": pitr["days"],
                  "EarliestRestorableDateTime": max(pitr["since"], now - datetime.timedelta(days=pitr["days"])),
-                 "LatestRestorableDateTime": now - datetime.timedelta(minutes=5)}
+                 "LatestRestorableDateTime": max(now - datetime.timedelta(minutes=5), pitr["since"])}
         return {"ContinuousBackupsDescription": {"ContinuousBackupsStatus": "ENABLED",
                                                  "PointInTimeRecoveryDescription": d}}
 
