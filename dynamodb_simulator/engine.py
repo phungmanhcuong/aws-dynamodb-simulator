@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import copy
 import datetime
+import json
 import re
 import uuid
 from dataclasses import dataclass, field
@@ -147,6 +148,11 @@ class Engine(Extras, TableSettings):
             self._settle_class(t)
         given = params.get("TableName") if isinstance(params, dict) else None
         if isinstance(given, str) and given.startswith("arn:aws:dynamodb:") and ":table/" in given:
+            if given.split(":")[3] != self.region:
+                if operation in ("DescribeTable",):
+                    raise invalid(f"1 validation error detected: Invalid AWS region in '{given}'")
+                raise invalid(f"1 validation error detected: Value '{given}' at 'tableName' failed to satisfy "
+                              "constraint: Invalid AWS region")
             name = given.split(":table/", 1)[1].split("/")[0]
             result = self.call(operation, {**params, "TableName": name}, request)
             capacity = result.get("ConsumedCapacity") if isinstance(result, dict) else None
@@ -155,16 +161,36 @@ class Engine(Extras, TableSettings):
             return result
         if operation in ("BatchGetItem", "BatchWriteItem") and any(":table/" in k for k in params.get("RequestItems") or {}):
             names = {k: k.split(":table/", 1)[1].split("/")[0] if ":table/" in k else k for k in params["RequestItems"]}
-            result = self.call(operation, {**params, "RequestItems": {names[k]: v for k, v in params["RequestItems"].items()}},
-                               request)
-            back = {v: k for k, v in names.items()}
+            for k in params["RequestItems"]:
+                if ":table/" in k and k.split(":")[3] != self.region:
+                    shown = json.dumps({k: params["RequestItems"][k]}, separators=(",", ":"))
+                    raise invalid(f"1 validation error detected: Value '{shown}' at 'requestItems' failed to satisfy "
+                                  "constraint: Map keys must satisfy constraint: [Valid resource name or resource arn must "
+                                  "be given. Valid resource arn format is 'arn:<awsPartition>:<vendor>:<region>:"
+                                  "<subscriber>:resourceType/resourceName', where Resource name must have length less than "
+                                  "or equal to 255, Resource name must have length greater than or equal to 3, Resource "
+                                  "name must satisfy regular expression pattern: [a-zA-Z0-9_.-]+]")
+            plain: dict = {}
+            for k, v in params["RequestItems"].items():      # the same table twice: the first entry counts (recorded)
+                plain.setdefault(names[k], (k, v))
+            result = self.call(operation, {**params, "RequestItems": {n: kv[1] for n, kv in plain.items()}}, request)
+            back = {n: kv[0] for n, kv in plain.items()}
             for field_ in ("Responses", "UnprocessedKeys", "UnprocessedItems"):
                 if isinstance(result.get(field_), dict):
                     result[field_] = {back.get(k, k): v for k, v in result[field_].items()}
+            for c in result.get("ConsumedCapacity") or []:
+                c["TableName"] = back.get(c.get("TableName"), c.get("TableName"))
             return result
         if operation in ("TransactGetItems", "TransactWriteItems") and any(
                 ":table/" in str(a.get("TableName", "")) for item in params.get("TransactItems") or [] for a in item.values()
                 if isinstance(a, dict)):
+            for n, item in enumerate(params["TransactItems"], 1):
+                for verb, a in item.items():
+                    arn = str(a.get("TableName", "")) if isinstance(a, dict) else ""
+                    if ":table/" in arn and arn.split(":")[3] != self.region:
+                        raise invalid(f"1 validation error detected: Value '{arn}' at 'transactItems.{n}.member."
+                                      f"{verb[0].lower() + verb[1:]}.tableName' failed to satisfy constraint: Invalid AWS "
+                                      "region")
             items = [{verb: ({**a, "TableName": a["TableName"].split(":table/", 1)[1].split("/")[0]}
                              if isinstance(a, dict) and ":table/" in str(a.get("TableName", "")) else a)
                       for verb, a in item.items()} for item in params["TransactItems"]]
@@ -291,9 +317,13 @@ class Engine(Extras, TableSettings):
         else:
             warm_table = dict(warm)
         if state == "DELETING":
-            return {"TableName": t.name, "TableStatus": "DELETING", "ProvisionedThroughput": zero, "TableSizeBytes": 0,
-                    "ItemCount": 0, "TableArn": arn, "TableId": t.table_id, "BillingModeSummary": billing,
-                    "DeletionProtectionEnabled": bool(t.__dict__.get("_protect"))}
+            d = {"TableName": t.name, "TableStatus": "DELETING",
+                 "ProvisionedThroughput": {"NumberOfDecreasesToday": 0, "ReadCapacityUnits": t.rcu,
+                                           "WriteCapacityUnits": t.wcu} if t.billing == "PROVISIONED" else zero,
+                 "TableSizeBytes": 0, "ItemCount": 0, "TableArn": arn, "TableId": t.table_id}
+            if t.billing != "PROVISIONED":
+                d["BillingModeSummary"] = billing
+            return self._settings_in(t, d)
         d = {"AttributeDefinitions": [{"AttributeName": n, "AttributeType": t.attrs[n]} for n in sorted(t.attrs)],
              "TableName": t.name, "KeySchema": [{"AttributeName": n, "KeyType": k} for n, k in t.schema],
              "TableStatus": state, "CreationDateTime": t.created, "ProvisionedThroughput": throughput, "TableSizeBytes": 0,
@@ -341,6 +371,12 @@ class Engine(Extras, TableSettings):
                           "be specified when BillingMode is PAY_PER_REQUEST")
         for ix in p.get("GlobalSecondaryIndexes") or []:
             kinds = [k["KeyType"] for k in ix.get("KeySchema") or []]
+            names_ = [k["AttributeName"] for k in ix.get("KeySchema") or []]
+            if len(set(names_)) != len(names_):
+                raise invalid("The KeySchema contains multiple key attributes with the same name")
+            if "RANGE" in kinds and "HASH" in kinds[kinds.index("RANGE"):]:
+                raise invalid("One or more parameter values were invalid: All HASH key attributes must precede RANGE key "
+                              "attributes in the KeySchema")
             for kind in ("HASH", "RANGE"):                       # multi-attribute keys: four of each (recorded)
                 if kinds.count(kind) > 4:
                     raise invalid("One or more parameter values were invalid: The KeySchema exceeds the maximum allowed "
@@ -433,6 +469,8 @@ class Engine(Extras, TableSettings):
             t.billing, t.rcu, t.wcu = "PROVISIONED", throughput["ReadCapacityUnits"], throughput["WriteCapacityUnits"]
         if p.get("Tags"):
             self._check_tags(p["Tags"])
+            if len(p["Tags"]) > 50:
+                raise invalid("Number of Tags exceed the current limit for the provided ResourceArn")
             t.__dict__["_tags"] = [dict(x) for x in p["Tags"]]
         if p.get("TableClass") is not None:
             self._settings_update(t, {"TableClass": p["TableClass"]})
@@ -1136,6 +1174,9 @@ class Engine(Extras, TableSettings):
         needs an equality, RANGE attributes are matched left to right (recorded: features_0_3.json)."""
         hashes = [n for n, k in schema if k == "HASH"]
         ranges = [n for n, k in schema if k == "RANGE"]
+        named = [n for part in parts for n in hashes + ranges if self._on(part, n)]
+        if len(named) != len(set(named)):
+            raise invalid("Invalid KeyConditionExpression: KeyConditionExpressions must only contain one condition per key")
         eq = {part[2][1][0]: expr.resolve(part[3], {}) for part in parts
               if part[0] == "cmp" and part[1] == "=" and part[2][0] == "path" and len(part[2][1]) == 1}
         missing = [n for n in hashes if n not in eq]
@@ -1150,6 +1191,26 @@ class Engine(Extras, TableSettings):
                     if before not in eq or not any(c[0] == "cmp" and c[1] == "=" and self._on(c, before) for c in conds):
                         raise invalid(f"RANGE key attributes {before} must have equality conditions specified in the query "
                                       f"because a condition is present on key attribute {n}")
+        for n in hashes:
+            if type_of(eq[n]) in ("S", "B") and not out(eq[n])[type_of(eq[n])]:
+                raise invalid("One or more parameter values are not valid. The AttributeValue for a key attribute cannot "
+                              f"contain an empty string value. Key: {n}")
+        if filter_tree is not None:
+            for path in expr.paths_in(filter_tree):
+                if path[0] in hashes + ranges:
+                    raise invalid("Filter Expression can only contain non-primary key attributes: Primary key "
+                                  f"attribute: {path[0]}")
+        kind = ix.projection.get("ProjectionType", "ALL")
+        if kind != "ALL":
+            held = set(t.key_names()) | set(hashes + ranges) | set(ix.projection.get("NonKeyAttributes") or [])
+            lost = sorted({path[0] for path in (paths or [])} - held)
+            if lost and p.get("ProjectionExpression"):
+                raise invalid(f"One or more parameter values were invalid: Global secondary index {ix.name} does not "
+                              f"project [{', '.join(lost)}]")
+            lost = sorted({path[0] for path in expr.paths_in(filter_tree)} - held) if filter_tree is not None else []
+            if lost:
+                raise invalid(f"One or more parameter values were invalid: Secondary index {ix.name} does not project "
+                              f"one or more filter attributes: [{', '.join(lost)}]")
         for n in hashes:
             if type_of(eq[n]) != t.attrs.get(n):
                 raise invalid("One or more parameter values were invalid: Condition parameter type does not match "
@@ -1241,9 +1302,15 @@ class Engine(Extras, TableSettings):
         left: dict = {}
         for (t, key, item), raw in zip(plan[len(plan) - held:], [r for rs in p["RequestItems"].values() for r in rs][len(plan) - held:]):
             left.setdefault(t.name, []).append(raw)
+        units: dict = {}
         for t, key, item in plan[:len(plan) - held]:
+            size = item_bytes({a: clean(v) for a, v in (item or t.items.get(key) or {}).items()})
+            units[t.name] = units.get(t.name, 0.0) + max(1, -(-size // 1024))    # 1 KB write units per request
             self._write(t, key, item)
-        return {"UnprocessedItems": left}
+        out = {"UnprocessedItems": left}
+        if p.get("ReturnConsumedCapacity") in ("TOTAL", "INDEXES"):
+            out["ConsumedCapacity"] = [{"TableName": n, "CapacityUnits": float(u)} for n, u in units.items()]
+        return out
 
     def op_BatchGetItem(self, p):
         responses = {}

@@ -19,7 +19,9 @@ FLOORS = {"base.json": 0.95, "gemini_r1a.json": 1.0, "gemini_r1b.json": 0.92, "g
           # 0.3.0: regions, tags, deletion protection, table class, PITR settings, multi-attribute indexes
           "features_0_3.json": 1.0,
           # 0.3.0: leads of the Gemini review of the 0.3.0 plan, each recorded on real DynamoDB
-          "gemini_r5.json": 1.0}
+          "gemini_r5.json": 1.0,
+          # the 0.3.0 held-out file: 8 of 29 with the engine frozen at f4e1a29; docs/limits.md lists the misses
+          "holdout_0_3.json": 0.68}
 
 
 @pytest.mark.parametrize("name", scenario_files())

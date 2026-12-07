@@ -29,6 +29,17 @@ Any operation outside the [reference](reference.md) raises `NotSimulated`. In pa
 
 ## Differences the held-out scenarios found
 
+**0.3.0** (`holdout_0_3.json`, 29 scenarios written by Gemini for the 0.3.0 features, recorded on real DynamoDB on
+2026-12-07; scored once with the engine frozen at f4e1a29: 8 agreed, call outcomes 88.5%, values 81.4%). Fixed after
+scoring, from the recordings: multi-attribute index rules (one condition per key, HASH before RANGE, no repeated
+names, empty strings, filters and projections on the index, PartiQL refused), table ARNs of another region and the
+same table twice in a batch, DELETING descriptions, tag characters and `aws:` keys in `UntagResource`, an empty tag
+list, `DeletionProtectionEnabled` and `TableClass` as the only change of an `UpdateTable`, two class switches per 30
+days, the recovery period kept when recovery is turned on again, `BatchWriteItem` consumed capacity. Now 20 of 29.
+Left: what real DynamoDB does while a change is still settling (tags "being updated", a 15-second throttle on
+deletion protection, backups not ready right after `CreateTable`), the order of listed tags (not stable), and a
+batch naming one table by name and by ARN with writes (not understood from one recording).
+
 Each release is scored once on a held-out file written after the engine was frozen; its misses are listed here and
 not fitted.
 

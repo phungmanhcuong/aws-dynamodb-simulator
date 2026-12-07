@@ -48,6 +48,10 @@ ALLOWED["lambda"] = {"CreateFunction", "GetFunction", "GetFunctionConfiguration"
                      "CreateAlias", "GetAlias", "UpdateAlias", "DeleteAlias", "ListAliases", "Invoke",
                      "PutFunctionConcurrency", "GetFunctionConcurrency", "DeleteFunctionConcurrency",
                      "TagResource", "UntagResource", "ListTags"}
+# pass 5 (0.3.0): layer APIs by ARN and permissions, recursion and runtime management configs
+ALLOWED["lambda"] |= {"ListLayers", "GetLayerVersionByArn", "AddLayerVersionPermission", "RemoveLayerVersionPermission",
+                      "GetLayerVersionPolicy", "GetFunctionRecursionConfig", "PutFunctionRecursionConfig",
+                      "GetRuntimeManagementConfig", "PutRuntimeManagementConfig", "DeleteLayerVersion"}
 # pass 5 (0.3.0): tags, point-in-time recovery settings
 ALLOWED["dynamodb"] |= {"TagResource", "UntagResource", "ListTagsOfResource", "DescribeContinuousBackups",
                          "UpdateContinuousBackups"}
@@ -292,7 +296,10 @@ def run(scenario: dict, client, real: bool = False, clock=None, run_id: str = ""
         if service == "dynamodb":
             _check_tables(params, set(names.values()))
         if service == "lambda":
-            target = str(params.get("FunctionName") or params.get("Resource") or params.get("LayerName") or "")
+            target = str(params.get("FunctionName") or params.get("Resource") or params.get("LayerName")
+                         or params.get("Arn") or "")
+            if op == "ListLayers":                       # lists the account's layers: read-only, no target
+                target = next(n for k, n in names.items() if k != "role")
             if "EventSourceArn" in params and PREFIX not in str(params["EventSourceArn"]):
                 raise NotAllowed("an event source must be a simtest- resource")
             if op in ("GetEventSourceMapping", "DeleteEventSourceMapping") and \

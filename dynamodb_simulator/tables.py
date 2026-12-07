@@ -25,6 +25,8 @@ class TableSettings:
                            f"stream is accepted. Provided resource arn: {arn}")
         name = rest.split("/")[0] if rest else None
         region = str(arn).split(":")[3] if str(arn).count(":") >= 5 else None
+        if region and region != self.region:
+            raise _invalid(f"Invalid TableArn: Invalid ResourceArn provided as input {arn}")
         t = self.regions.get(region, {}).get(name) if name else None
         if t is None:
             raise _err("ResourceNotFoundException", f"Requested resource not found: ResourceArn: {arn} not found")
@@ -41,10 +43,12 @@ class TableSettings:
         dup = next((k for i, k in enumerate(keys) if k in keys[:i]), None)
         if dup is not None:
             raise _invalid(f"Duplicate Tag Keys provided as input: Duplicate Tag Key found {dup}")
+        import re
+        allowed = re.compile(r"[\w\s.:/=+\-@]*")              # letters, digits, spaces and _ . : / = + - @ (recorded)
         for x in tags:                                         # recorded limits: key 1-128, value 0-256
-            if len(x["Key"]) > 128:
+            if len(x["Key"]) > 128 or not allowed.fullmatch(x["Key"]):
                 raise _invalid(f"The Tag Key provided is invalid, Key: {x['Key']}")
-            if len(x.get("Value", "")) > 256:
+            if len(x.get("Value", "")) > 256 or not allowed.fullmatch(x.get("Value", "")):
                 raise _invalid(f"The Tag Value provided is invalid, Value: {x['Value']}")
 
     @staticmethod
@@ -67,13 +71,18 @@ class TableSettings:
         t = self._tagged_table(p["ResourceArn"])
         if not p.get("TagKeys"):
             raise _invalid("Atleast one Tag Key needs to be provided as Input.")
+        dup = next((k for i, k in enumerate(p["TagKeys"]) if k in p["TagKeys"][:i]), None)
+        if dup is not None:
+            raise _invalid(f"Duplicate Tag Keys provided as input: Duplicate Tag Key found, Key: {dup}")
+        for k in p["TagKeys"]:
+            if k.lower().startswith("aws:"):
+                raise _invalid(f"Tag Key cannot be prefixed with aws:, Key: {k}")
         t.__dict__["_tags"] = [x for x in t.__dict__.get("_tags") or [] if x["Key"] not in p["TagKeys"]]
         return {}
 
     def op_ListTagsOfResource(self, p):
         t = self._tagged_table(p["ResourceArn"])
-        tags = t.__dict__.get("_tags") or []
-        return {"Tags": [dict(x) for x in tags]} if tags else {}
+        return {"Tags": [dict(x) for x in t.__dict__.get("_tags") or []]}        # an empty list too (recorded)
 
     # -------------------------------------------------------------------------------- point-in-time recovery
     def _backups_table(self, name: str):
@@ -108,7 +117,9 @@ class TableSettings:
         t = self._backups_table(p["TableName"])
         if spec["PointInTimeRecoveryEnabled"]:
             old = t.__dict__.get("_pitr") or {"since": self.clock()}
-            t.__dict__["_pitr"] = {"since": old["since"], "days": days or 35}
+            # without a period, the one set before is kept, also after recovery was turned off (recorded)
+            t.__dict__["_pitr"] = {"since": old["since"], "days": days or t.__dict__.get("_pitr_days") or 35}
+            t.__dict__["_pitr_days"] = t.__dict__["_pitr"]["days"]
         else:
             t.__dict__["_pitr"] = None
         return self._backups(t)
@@ -138,6 +149,13 @@ class TableSettings:
         if p.get("DeletionProtectionEnabled") is not None:
             t.__dict__["_protect"] = bool(p["DeletionProtectionEnabled"])
         if cls is not None:
+            now = self.clock()
+            recent = [w for w in t.__dict__.get("_class_switches", []) if (now - w).total_seconds() < 30 * 86400]
+            if len(recent) >= 2:                          # recorded
+                from .engine import DynamoError
+                raise DynamoError("LimitExceededException", "Subscriber limit exceeded: Updates to TableClass are "
+                                  "limited to 2 times in 30 day(s).")
+            t.__dict__["_class_switches"] = recent + [now]
             t.__dict__["_class_pending"] = cls            # the answer still shows the old class, UPDATING
             return True
         return False

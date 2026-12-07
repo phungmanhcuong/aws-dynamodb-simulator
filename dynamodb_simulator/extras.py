@@ -153,11 +153,17 @@ class Extras:
                 from .engine import NotSimulated
                 raise NotSimulated(f"UpdateTable with {k}")
         t = self._table(p["TableName"], describe=True)
+        if p.get("TableClass") is not None and len(changes) > 1:
+            raise self._invalid(BAD + "TableClass modification must be the only operation in the request")
+        if p.get("DeletionProtectionEnabled") is not None and len(changes) > 1:
+            raise self._invalid(BAD + "DeletionProtection modification must be the only operation in the request")
         updating = self._settings_update(t, p)
         if not [k for k in changes if k not in ("DeletionProtectionEnabled", "TableClass")]:
             d = self._describe(t, "ACTIVE")
             if updating:
                 d["TableStatus"] = "UPDATING"
+                for row in d.get("GlobalSecondaryIndexes") or []:     # indexes change class with the table
+                    row["IndexStatus"] = "UPDATING"
             return {"TableDescription": d}
         now = self.clock()
         mode, thr = p.get("BillingMode"), p.get("ProvisionedThroughput")
@@ -312,6 +318,8 @@ class Extras:
 
     def _stream(self, arn: str) -> dict:
         from .engine import DynamoError
+        if str(arn).count(":") >= 5 and str(arn).split(":")[3] != getattr(self, "region", str(arn).split(":")[3]):
+            raise self._invalid("Invalid StreamArn")         # a stream of another region (recorded)
         s = self.streams.get(arn)
         if s is None:
             raise DynamoError("ResourceNotFoundException", f"Requested resource not found: Stream: {arn} not found")
@@ -488,6 +496,10 @@ class Extras:
         if st.kind == "exists":
             raise self._invalid("EXISTS is supported only in ExecuteTransaction")
         t = self._table(st.table)
+        ix = t.indexes.get(st.index) if st.index else None
+        if ix is not None and (sum(k == "HASH" for _, k in ix.schema) > 1 or sum(k == "RANGE" for _, k in ix.schema) > 1):
+            raise self._invalid("PartiQL statements cannot be executed on tables with multi-attribute HASH keys or "
+                                "multi-attribute RANGE keys.")
         if st.kind != "select":
             _, _, shown = self._partiql_write(st)
             return {"Items": shown}
