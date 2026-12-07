@@ -153,6 +153,22 @@ class Engine(Extras, TableSettings):
             if isinstance(capacity, dict) and capacity.get("TableName") == name:
                 capacity["TableName"] = given                # the answer names the table the way the request did
             return result
+        if operation in ("BatchGetItem", "BatchWriteItem") and any(":table/" in k for k in params.get("RequestItems") or {}):
+            names = {k: k.split(":table/", 1)[1].split("/")[0] if ":table/" in k else k for k in params["RequestItems"]}
+            result = self.call(operation, {**params, "RequestItems": {names[k]: v for k, v in params["RequestItems"].items()}},
+                               request)
+            back = {v: k for k, v in names.items()}
+            for field_ in ("Responses", "UnprocessedKeys", "UnprocessedItems"):
+                if isinstance(result.get(field_), dict):
+                    result[field_] = {back.get(k, k): v for k, v in result[field_].items()}
+            return result
+        if operation in ("TransactGetItems", "TransactWriteItems") and any(
+                ":table/" in str(a.get("TableName", "")) for item in params.get("TransactItems") or [] for a in item.values()
+                if isinstance(a, dict)):
+            items = [{verb: ({**a, "TableName": a["TableName"].split(":table/", 1)[1].split("/")[0]}
+                             if isinstance(a, dict) and ":table/" in str(a.get("TableName", "")) else a)
+                      for verb, a in item.items()} for item in params["TransactItems"]]
+            return self.call(operation, {**params, "TransactItems": items}, request)
         self._check_shape(operation, params)
         missing = self._missing_tables(operation, params)
         if missing:
@@ -324,6 +340,11 @@ class Engine(Extras, TableSettings):
             raise invalid("One or more parameter values were invalid: Neither ReadCapacityUnits nor WriteCapacityUnits can "
                           "be specified when BillingMode is PAY_PER_REQUEST")
         for ix in p.get("GlobalSecondaryIndexes") or []:
+            kinds = [k["KeyType"] for k in ix.get("KeySchema") or []]
+            for kind in ("HASH", "RANGE"):                       # multi-attribute keys: four of each (recorded)
+                if kinds.count(kind) > 4:
+                    raise invalid("One or more parameter values were invalid: The KeySchema exceeds the maximum allowed "
+                                  f"number of {kind} key attributes")
             if mode == "PROVISIONED" and ix.get("ProvisionedThroughput") is None:
                 raise invalid("One or more parameter values were invalid: ProvisionedThroughput is not specified for "
                               f"index: {ix['IndexName']}")
@@ -797,16 +818,25 @@ class Engine(Extras, TableSettings):
             check_key(path)
             v = value_of(node)
             cur, last = parent(path), path[-1]
-            existing = cur["M"].get(last) if "M" in cur and not isinstance(last, int) else None
+            in_list = "L" in cur and isinstance(last, int)          # ADD l[0] :n (recorded)
+            existing = (cur["L"][last] if last < len(cur["L"]) else None) if in_list else \
+                cur["M"].get(last) if "M" in cur and not isinstance(last, int) else None
             tv = type_of(v)
             if tv not in ("N", "SS", "NS", "BS") or (existing is not None and type_of(existing) != tv):
                 raise invalid("An operand in the update expression has an incorrect data type")
             if existing is None:
-                cur["M"][last] = v
+                new_value = v
             elif tv == "N":
-                cur["M"][last] = expr.arithmetic("+", existing, v)
+                new_value = expr.arithmetic("+", existing, v)
             else:
-                cur["M"][last] = {tv: existing[tv] + [x for x in v[tv] if x not in existing[tv]]}
+                new_value = {tv: existing[tv] + [x for x in v[tv] if x not in existing[tv]]}
+            if in_list:
+                if last < len(cur["L"]):
+                    cur["L"][last] = new_value
+                else:
+                    cur["L"].append(new_value)
+            else:
+                cur["M"][last] = new_value
             touched.append(path)
         for path, node in actions["DELETE"]:
             check_key(path)
@@ -1113,6 +1143,13 @@ class Engine(Extras, TableSettings):
             raise invalid(f"HASH key attributes {', '.join(missing)} must have equality conditions specified in the "
                           "query")
         conds = [part for part in parts if not any(self._on(part, h) for h in hashes)]
+        on = [n for n in ranges if any(self._on(c, n) for c in conds)]
+        for i, n in enumerate(ranges):                  # a condition on a RANGE attribute needs equality on those before
+            if n in on:
+                for before in ranges[:i]:
+                    if before not in eq or not any(c[0] == "cmp" and c[1] == "=" and self._on(c, before) for c in conds):
+                        raise invalid(f"RANGE key attributes {before} must have equality conditions specified in the query "
+                                      f"because a condition is present on key attribute {n}")
         for n in hashes:
             if type_of(eq[n]) != t.attrs.get(n):
                 raise invalid("One or more parameter values were invalid: Condition parameter type does not match "
@@ -1240,12 +1277,16 @@ class Engine(Extras, TableSettings):
             paths = ctx.parse(spec["ProjectionExpression"], "ProjectionExpression", "projection") \
                 if spec.get("ProjectionExpression") else ([[n] for n in spec["AttributesToGet"]] if spec.get("AttributesToGet") else None)
             ctx.finish()
-            seen, rows, units = set(), [], 0.0
+            seen, rows, units, read = set(), [], 0.0, set()
             for key in spec["Keys"]:
                 k = t.key_of(self._check_key(t, key))
-                if k in seen:
+                raw = repr(sorted((a, repr(v)) for a, v in key.items()))
+                if raw in seen:              # the same key written the same way; "1" and "1.00" are not (recorded)
                     raise invalid("Provided list of item keys contains duplicates")
-                seen.add(k)
+                seen.add(raw)
+                if k in read:                # ... but the item comes back once
+                    continue
+                read.add(k)
                 size = item_bytes({a: clean(v) for a, v in t.items[k].items()}) if k in t.items else 0
                 # each key read is charged as a GetItem: 4 KB units of the whole item, half for eventual consistency
                 units += max(1, -(-size // 4096)) * (1.0 if spec.get("ConsistentRead") else 0.5)
@@ -1368,9 +1409,11 @@ class Engine(Extras, TableSettings):
         for entry in p["TransactItems"]:
             a = entry["Get"]
             t = self._table(a["TableName"])
-            if (t.name, repr(a["Key"])) in seen and not getattr(t, "phantom", False):
+            ident = t.key_of(a["Key"]) if not getattr(t, "phantom", False) and all(
+                n in a["Key"] for n in t.key_names()) else repr(a["Key"])
+            if (t.name, ident) in seen and not getattr(t, "phantom", False):   # "1" and "1.0" are one item (recorded)
                 raise invalid("Transaction request cannot include multiple operations on one item")
-            seen.add((t.name, repr(a["Key"])))
+            seen.add((t.name, ident))
             ctx = self._Ctx(a, "TransactGetItems", ("ProjectionExpression",))
             paths = ctx.parse(a["ProjectionExpression"], "ProjectionExpression", "projection") \
                 if a.get("ProjectionExpression") else None

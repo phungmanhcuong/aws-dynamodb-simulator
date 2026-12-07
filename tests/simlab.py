@@ -127,12 +127,13 @@ def _check_tables(params, allowed: set):
     found = set()
     if params.get("ResourceArn") is not None:             # pass 5: tagging names the table by ARN
         found.add(str(params["ResourceArn"]).split(":table/", 1)[-1].split("/")[0])
+    arn = lambda n: str(n).split(":table/", 1)[1].split("/")[0] if ":table/" in str(n) else n   # noqa: E731
     for key in ("RequestItems",):
-        found |= set((params.get(key) or {}).keys())
+        found |= {arn(k) for k in (params.get(key) or {}).keys()}
     for item in params.get("TransactItems") or []:
         for action in item.values():
             if isinstance(action, dict) and "TableName" in action:
-                found.add(action["TableName"])
+                found.add(arn(action["TableName"]))
     statements = [params["Statement"]] if "Statement" in params else []
     statements += [s.get("Statement", "") for s in (params.get("Statements") or []) + (params.get("TransactStatements") or [])]
     for text in statements:                                   # PartiQL names its table inside the statement

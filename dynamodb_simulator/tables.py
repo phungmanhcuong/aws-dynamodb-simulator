@@ -19,7 +19,11 @@ def _invalid(message: str):
 class TableSettings:
     # ------------------------------------------------------------------------------------------------ tags
     def _tagged_table(self, arn: str):
-        name = str(arn).split(":table/", 1)[-1].split("/")[0] if ":table/" in str(arn) else None
+        rest = str(arn).split(":table/", 1)[-1] if ":table/" in str(arn) else ""
+        if "/" in rest and not rest.split("/", 1)[1].startswith("stream/"):
+            raise _invalid("One or more parameter values were invalid: Invalid resource arn provided, only table or "
+                           f"stream is accepted. Provided resource arn: {arn}")
+        name = rest.split("/")[0] if rest else None
         region = str(arn).split(":")[3] if str(arn).count(":") >= 5 else None
         t = self.regions.get(region, {}).get(name) if name else None
         if t is None:
@@ -37,6 +41,11 @@ class TableSettings:
         dup = next((k for i, k in enumerate(keys) if k in keys[:i]), None)
         if dup is not None:
             raise _invalid(f"Duplicate Tag Keys provided as input: Duplicate Tag Key found {dup}")
+        for x in tags:                                         # recorded limits: key 1-128, value 0-256
+            if len(x["Key"]) > 128:
+                raise _invalid(f"The Tag Key provided is invalid, Key: {x['Key']}")
+            if len(x.get("Value", "")) > 256:
+                raise _invalid(f"The Tag Value provided is invalid, Value: {x['Value']}")
 
     @staticmethod
     def _merge_tags(old: list, new: list) -> list:
@@ -48,7 +57,10 @@ class TableSettings:
     def op_TagResource(self, p):
         t = self._tagged_table(p["ResourceArn"])
         self._check_tags(p.get("Tags") or [])
-        t.__dict__["_tags"] = self._merge_tags(t.__dict__.get("_tags") or [], p["Tags"])
+        merged = self._merge_tags(t.__dict__.get("_tags") or [], p["Tags"])
+        if len(merged) > 50:
+            raise _invalid("Number of Tags exceed the current limit for the provided ResourceArn")
+        t.__dict__["_tags"] = merged
         return {}
 
     def op_UntagResource(self, p):
@@ -87,6 +99,8 @@ class TableSettings:
     def op_UpdateContinuousBackups(self, p):
         spec = p["PointInTimeRecoverySpecification"]
         days = spec.get("RecoveryPeriodInDays")
+        if days is not None and not spec["PointInTimeRecoveryEnabled"]:
+            raise _invalid("Invalid Request: Cannot specify RecoveryPeriodInDays when disabling point-in-time recovery.")
         if days is not None and days > 35:
             raise _invalid(f"1 validation error detected: Value '{days}' at 'pointInTimeRecoverySpecification."
                            "recoveryPeriodInDays' failed to satisfy constraint: Member must have value less than or "

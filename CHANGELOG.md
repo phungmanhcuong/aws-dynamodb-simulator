@@ -14,6 +14,12 @@ All notable changes to this project are documented here. The format follows
 - Docs: [recipes](docs/recipes.md), [migrating](docs/migrating.md), [errors](docs/errors.md), [FAQ](docs/faq.md); every
   Python block in the guides runs in the tests.
 
+- From the Gemini review of the plan, each recorded on real DynamoDB (`gemini_r5.json`: first run 0 of 5, now 5 of
+  5): tag limits (50 tags, 128/256 characters) and index ARNs refused; `RecoveryPeriodInDays` with recovery being
+  turned off refused; at most four HASH and four RANGE attributes, and RANGE conditions left to right; table ARNs inside
+  `BatchGetItem`, `BatchWriteItem`, `TransactGetItems`, `TransactWriteItems` (answered under the ARN); `"1"` and `"1.0"`
+  are one item in a transaction but two keys in `BatchGetItem` (read once); `ADD` on a list element.
+
 ### Changed
 - Tables are per region (they were shared by all regions).
 - `docs/limits.md`: the broken table is whole again; multi-attribute indexes and the TTL window rows updated.
