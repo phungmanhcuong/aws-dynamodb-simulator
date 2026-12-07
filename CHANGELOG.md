@@ -3,6 +3,21 @@
 All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [Semantic Versioning](https://semver.org/).
 
+## [0.3.0] - 2026-12-07
+
+### Added
+- Recorded on real DynamoDB first (`features_0_3.json`: first run 0 of 5, now 5 of 5): tables per region; tags
+  (`TagResource`, `UntagResource`, `ListTagsOfResource`, `Tags` on `CreateTable`); deletion protection; table class;
+  point-in-time recovery settings; global indexes with multi-attribute keys.
+- `Clock` with `advance()`; the one-hour time-to-live change window on it; `Simulator.items()`, `Simulator.reset()`,
+  `unprocessed_next(n, "BatchGetItem")`; pytest fixtures `dynamodb_simulator` and `dynamodb_client`.
+- Docs: [recipes](docs/recipes.md), [migrating](docs/migrating.md), [errors](docs/errors.md), [FAQ](docs/faq.md); every
+  Python block in the guides runs in the tests.
+
+### Changed
+- Tables are per region (they were shared by all regions).
+- `docs/limits.md`: the broken table is whole again; multi-attribute indexes and the TTL window rows updated.
+
 ## [0.2.1] - 2026-12-05
 
 ### Fixed
@@ -59,3 +74,5 @@ First version.
 
 [0.2.0]: https://github.com/phungmanhcuong/aws-dynamodb-simulator/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/phungmanhcuong/aws-dynamodb-simulator/releases/tag/v0.1.0
+[0.3.0]: https://github.com/phungmanhcuong/aws-dynamodb-simulator/compare/v0.2.1...v0.3.0
+[0.2.1]: https://github.com/phungmanhcuong/aws-dynamodb-simulator/compare/v0.2.0...v0.2.1

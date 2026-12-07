@@ -7,7 +7,7 @@ import pytest
 
 from dynamodb_simulator import NotSimulated, Simulator
 
-KW = dict(region_name="us-east-1", aws_access_key_id="x", aws_secret_access_key="x")
+KW = dict(region_name="ap-southeast-1", aws_access_key_id="x", aws_secret_access_key="x")   # the ddb fixture's region
 TABLE = dict(TableName="orders", BillingMode="PAY_PER_REQUEST",
              AttributeDefinitions=[{"AttributeName": "pk", "AttributeType": "S"}, {"AttributeName": "sk", "AttributeType": "N"}],
              KeySchema=[{"AttributeName": "pk", "KeyType": "HASH"}, {"AttributeName": "sk", "KeyType": "RANGE"}])

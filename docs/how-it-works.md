@@ -28,8 +28,12 @@ sequenceDiagram
 |---|---|
 | `values.py` | attribute values: validation, the stored form of numbers, comparison, sizes |
 | `expr.py` | tokenizer and parser for the four kinds of expression, and their evaluation |
-| `engine.py` | tables, items and indexes; one method per operation, `op_<OperationName>` |
-| `hook.py` | the botocore hook and the `Simulator` class |
+| `engine.py` | tables (per region), items and indexes, the `Clock`; one method per operation, `op_<OperationName>` |
+| `extras.py` | `UpdateTable`, transactions, streams, time-to-live expiry, capacity details |
+| `partiql.py` | the PartiQL statements of `ExecuteStatement`, `BatchExecuteStatement`, `ExecuteTransaction` |
+| `tables.py` | tags, deletion protection, table class, point-in-time recovery settings |
+| `hook.py` | the botocore hook and the `Simulator` class (`items`, `reset`, `fail_next`, `unprocessed_next`) |
+| `pytest_plugin.py` | the `dynamodb_simulator` and `dynamodb_client` fixtures (`pytest11` entry point) |
 
 An index is not stored: a query on an index selects the table's items that carry the index's key attributes with the
 right types and orders them by the index's sort key, then projects the attributes the index holds.

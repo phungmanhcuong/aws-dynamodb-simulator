@@ -2,8 +2,8 @@
 
 ## Not simulated
 
-Any operation outside the [reference](reference.md) raises `NotSimulated`. In particular: backups and point-in-time
-recovery, global tables, tagging, import and export, Kinesis destinations, contributor insights, resource policies.
+Any operation outside the [reference](reference.md) raises `NotSimulated`. In particular: on-demand backups and restores, global tables, import and export, Kinesis destinations, contributor insights, resource policies. aiobotocore / aioboto3 clients are not answered
+([FAQ](faq.md)).
 
 ## Simulated with a difference
 
@@ -11,9 +11,10 @@ recovery, global tables, tagging, import and export, Kinesis destinations, contr
 |---|---|
 | `Scan` order | Items come sorted by key. Real DynamoDB returns them in its internal hash order, so a `Scan` with `Limit` or `ExclusiveStartKey` over several partition keys returns other pages than real DynamoDB. Counts and unpaged results agree |
 | Ties in a local index | Items with equal index sort keys come in the order of the table's sort key; real DynamoDB uses another order |
-| Multi-attribute index keys | A global index with more than two key elements is stored, but queried by its first two |
 | A table created right after it was reported missing | usable at once; real DynamoDB may answer `ResourceNotFoundException` for some seconds |
-| Time to live changes | one change per table is accepted, the next is refused as on real DynamoDB within its interval (about an hour there, for the life of the simulator here) |
+| Time to live changes | one change per table is accepted, the next is refused for one hour of the simulator's clock (`sim.clock.advance(3600)`); real DynamoDB's interval is about an hour |
+| Tags, point-in-time recovery | applied at once; on real DynamoDB a tag change shows in `ListTagsOfResource` some seconds later, and `UpdateContinuousBackups` right after `CreateTable` is refused (`ContinuousBackupsUnavailableException`) for up to a minute |
+| Regions | each region has its own tables; a table created in another region is usable at once (real: some seconds) |
 | Table and index state | A table is `ACTIVE` at the next call. After `UpdateTable` an index shows `CREATING` or `UPDATING` once and is then `ACTIVE`; real DynamoDB takes minutes, and how long is not repeatable |
 | Consistency | Every read sees every write. Global secondary indexes are never behind |
 | Time to live | Items are not expired by themselves: a test calls `sim.expire_items()` to remove what real DynamoDB would remove (it does so within days, at a time no test can wait for) |
@@ -23,9 +24,8 @@ recovery, global tables, tagging, import and export, Kinesis destinations, contr
 | `BatchGetItem` order | Items come in the order of the keys; real DynamoDB returns them in no defined order |
 | Parallel `Scan` | every item belongs to one segment, but not to the segment real DynamoDB would choose |
 | Messages | Error codes follow the recordings; messages are exact for the recorded cases and may differ in wording elsewhere |
-
-| `LastEvaluatedKey` when a page ends at the last item | Real DynamoDB sometimes returns one and sometimes not for the same request. `Simulator(page_end_key="auto")` follows the rule that fitted most recordings; `"always"` and `"never"` pin it |
 | Stream records | One shard per table, records in write order. On-demand tables on real DynamoDB have several shards, so the order across shards differs |
+| `LastEvaluatedKey` when a page ends at the last item | Real DynamoDB sometimes returns one and sometimes not for the same request. `Simulator(page_end_key="auto")` follows the rule that fitted most recordings; `"always"` and `"never"` pin it |
 
 ## Differences the held-out scenarios found
 

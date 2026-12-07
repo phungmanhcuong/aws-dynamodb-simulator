@@ -148,11 +148,17 @@ class Extras:
                                "SSESpecification", "DeletionProtectionEnabled", "TableClass") if p.get(k) is not None]
         if not changes:
             raise self._invalid(NO_UPDATE)
-        for k in ("SSESpecification", "TableClass", "ReplicaUpdates"):
+        for k in ("SSESpecification", "ReplicaUpdates"):
             if p.get(k) is not None:
                 from .engine import NotSimulated
                 raise NotSimulated(f"UpdateTable with {k}")
         t = self._table(p["TableName"], describe=True)
+        updating = self._settings_update(t, p)
+        if not [k for k in changes if k not in ("DeletionProtectionEnabled", "TableClass")]:
+            d = self._describe(t, "ACTIVE")
+            if updating:
+                d["TableStatus"] = "UPDATING"
+            return {"TableDescription": d}
         now = self.clock()
         mode, thr = p.get("BillingMode"), p.get("ProvisionedThroughput")
         target = mode or t.billing

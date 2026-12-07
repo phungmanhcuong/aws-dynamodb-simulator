@@ -22,11 +22,11 @@ def scenario_files() -> list:
 
 def replay(scenario: dict) -> dict:
     """Run one scenario in a fresh simulator and return its masked recording."""
-    with Simulator():
+    with Simulator() as sim:
         kw = dict(region_name=simlab.REGION, aws_access_key_id="testing", aws_secret_access_key="testing")
         client = boto3.client("dynamodb", **kw)
         client.__dict__["_streams_client"] = boto3.client("dynamodbstreams", **kw)    # stream calls go to their service
-        return simlab.mask(simlab.run(scenario, client))
+        return simlab.mask(simlab.run(scenario, client, clock=sim.clock))      # waits move the clock
 
 
 @pytest.fixture()
@@ -40,3 +40,4 @@ def ddb():
 
 def load(kind: str, name: str) -> list:
     return json.loads((FIX / kind / name).read_text())
+pytest_plugins = ["dynamodb_simulator.pytest_plugin"]

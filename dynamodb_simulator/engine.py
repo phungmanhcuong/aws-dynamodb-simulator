@@ -15,6 +15,7 @@ from typing import Optional
 
 from . import expr
 from .extras import Extras
+from .tables import TableSettings
 from .values import ValidationError, clean, compare, item_bytes, out, type_of
 
 ACCOUNT = "123456789012"
@@ -67,7 +68,7 @@ class Table:
     indexes: dict = field(default_factory=dict)
     items: dict = field(default_factory=dict)       # key tuple -> item
     ttl: Optional[str] = None
-    ttl_changed: bool = False
+    ttl_changed: Optional[datetime.datetime] = None
     billing: str = "PAY_PER_REQUEST"
     rcu: int = 0
     wcu: int = 0
@@ -111,21 +112,39 @@ PROBED = ("PutItem", "GetItem", "DeleteItem", "UpdateItem", "Query", "Scan", "Ba
           "TransactWriteItems", "TransactGetItems")
 
 
-class Engine(Extras):
+class Clock:
+    """The simulator's time: the current UTC time plus whatever you add. Called, it returns an aware datetime;
+    `advance(seconds)` moves it (time-to-live expiry, the one-hour TTL change window, stream record ages)."""
+
+    def __init__(self):
+        self.offset = 0.0
+
+    def __call__(self) -> datetime.datetime:
+        return datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(seconds=self.offset)
+
+    def advance(self, seconds: float):
+        self.offset += float(seconds)
+
+
+class Engine(Extras, TableSettings):
     account = ACCOUNT
 
     def __init__(self, clock=None):
-        self.tables: dict = {}
+        self.regions: dict = {}       # region -> {name: Table}: the same name in two regions is two tables
+        self.tables: dict = self.regions.setdefault("us-east-1", {})      # the tables of the current call's region
         self.streams: dict = {}       # stream ARN -> stream, also of streams that were disabled
         self.tokens: dict = {}        # ClientRequestToken -> the request it was used with
         self.page_end_key = "auto"    # LastEvaluatedKey when a page ends exactly at the last item: auto, always, never
-        self.clock = clock or (lambda: datetime.datetime.now(datetime.timezone.utc))
+        self.clock = clock or Clock()
 
     def call(self, operation: str, params: dict, request: dict) -> dict:
         method = getattr(self, "op_" + operation, None)
         if method is None:
             raise NotSimulated(f"dynamodb.{operation} is not simulated")
         self.region = request.get("region") or "us-east-1"
+        self.tables = self.regions.setdefault(self.region, {})
+        for t in list(self.tables.values()):
+            self._settle_class(t)
         given = params.get("TableName") if isinstance(params, dict) else None
         if isinstance(given, str) and given.startswith("arn:aws:dynamodb:") and ":table/" in given:
             name = given.split(":table/", 1)[1].split("/")[0]
@@ -258,7 +277,7 @@ class Engine(Extras):
         if state == "DELETING":
             return {"TableName": t.name, "TableStatus": "DELETING", "ProvisionedThroughput": zero, "TableSizeBytes": 0,
                     "ItemCount": 0, "TableArn": arn, "TableId": t.table_id, "BillingModeSummary": billing,
-                    "DeletionProtectionEnabled": False}
+                    "DeletionProtectionEnabled": bool(t.__dict__.get("_protect"))}
         d = {"AttributeDefinitions": [{"AttributeName": n, "AttributeType": t.attrs[n]} for n in sorted(t.attrs)],
              "TableName": t.name, "KeySchema": [{"AttributeName": n, "KeyType": k} for n, k in t.schema],
              "TableStatus": state, "CreationDateTime": t.created, "ProvisionedThroughput": throughput, "TableSizeBytes": 0,
@@ -290,7 +309,7 @@ class Engine(Extras):
                 rows.append(row)
             if rows:
                 d[key] = rows
-        d["DeletionProtectionEnabled"] = False
+        self._settings_in(t, d)
         if state == "ACTIVE":
             d["WarmThroughput"] = warm_table
         return d
@@ -391,6 +410,13 @@ class Engine(Extras):
                           "match number of attributes defined in AttributeDefinitions")
         if mode == "PROVISIONED":
             t.billing, t.rcu, t.wcu = "PROVISIONED", throughput["ReadCapacityUnits"], throughput["WriteCapacityUnits"]
+        if p.get("Tags"):
+            self._check_tags(p["Tags"])
+            t.__dict__["_tags"] = [dict(x) for x in p["Tags"]]
+        if p.get("TableClass") is not None:
+            self._settings_update(t, {"TableClass": p["TableClass"]})
+            t.__dict__["_class"] = (t.__dict__.pop("_class_pending"), None)
+        t.__dict__["_protect"] = bool(p.get("DeletionProtectionEnabled"))
         self.tables[name] = t
         if stream.get("StreamEnabled"):
             self._stream_open(t, stream["StreamViewType"])
@@ -401,6 +427,9 @@ class Engine(Extras):
 
     def op_DeleteTable(self, p):
         t = self._table(p["TableName"], describe=True)
+        if t.__dict__.get("_protect"):
+            raise invalid("Resource cannot be deleted as it is currently protected against deletion. Disable deletion "
+                          "protection first.")
         del self.tables[t.name]
         return {"TableDescription": self._describe(t, "DELETING")}
 
@@ -436,10 +465,11 @@ class Engine(Extras):
             raise invalid("TimeToLive is already enabled")
         if not spec["Enabled"] and not t.ttl:
             raise invalid("TimeToLive is already disabled")
-        if t.ttl_changed:           # real DynamoDB allows one change, then refuses for up to an hour
+        if t.ttl_changed and (self.clock() - t.ttl_changed).total_seconds() < 3600:
+            # real DynamoDB allows one change, then refuses for up to an hour (here: one hour of the clock)
             raise invalid("Time to live has been modified multiple times within a fixed interval")
         t.ttl = spec["AttributeName"] if spec["Enabled"] else None
-        t.ttl_changed = True
+        t.ttl_changed = self.clock()
         return {"TimeToLiveSpecification": {"Enabled": spec["Enabled"], "AttributeName": spec["AttributeName"]}}
 
     # ------------------------------------------------------------------------------------------- expressions
@@ -999,6 +1029,8 @@ class Engine(Extras):
                               f"than or equal to lower bound; lower bound operand: AttributeValue: {text(part[2][1])}, "
                               f"upper bound operand: AttributeValue: {text(part[3][1])}")
         self._real(t)
+        if sum(1 for _, k in schema if k == "HASH") > 1 or sum(1 for _, k in schema if k == "RANGE") > 1:
+            return self._query_multi(t, ix, p, ctx, select, paths, filter_tree, parts, schema)
         named = [n for part in parts for n in [k for k in dict(schema) if self._on(part, k)]]
         if len(named) != len(set(named)):
             raise invalid("Invalid KeyConditionExpression: KeyConditionExpressions must only contain one condition per key")
@@ -1068,6 +1100,31 @@ class Engine(Extras):
             rows.reverse()
         return self._page(t, ix, rows, p, ctx, select, paths, filter_tree, scan=False, hash_value=hash_value,
                           range_cond=range_cond)
+
+    def _query_multi(self, t, ix, p, ctx, select, paths, filter_tree, parts, schema):
+        """A global index with multi-attribute keys (up to four HASH and four RANGE attributes): every HASH attribute
+        needs an equality, RANGE attributes are matched left to right (recorded: features_0_3.json)."""
+        hashes = [n for n, k in schema if k == "HASH"]
+        ranges = [n for n, k in schema if k == "RANGE"]
+        eq = {part[2][1][0]: expr.resolve(part[3], {}) for part in parts
+              if part[0] == "cmp" and part[1] == "=" and part[2][0] == "path" and len(part[2][1]) == 1}
+        missing = [n for n in hashes if n not in eq]
+        if missing:
+            raise invalid(f"HASH key attributes {', '.join(missing)} must have equality conditions specified in the "
+                          "query")
+        conds = [part for part in parts if not any(self._on(part, h) for h in hashes)]
+        for n in hashes:
+            if type_of(eq[n]) != t.attrs.get(n):
+                raise invalid("One or more parameter values were invalid: Condition parameter type does not match "
+                              "schema type")
+        rows = [r for r in self._candidates(t, ix) if all(n in r and compare(r[n], eq[n]) == 0 for n in hashes)]
+        rows = [r for r in rows if all(expr.evaluate(c, r) for c in conds)]
+        tie = [n for n in t.key_names() if n not in dict(schema)]
+        rows.sort(key=lambda r: tuple(order_key(r[n]) for n in ranges if n in r) + tuple(order_key(r[n]) for n in tie))
+        if p.get("ScanIndexForward") is False:
+            rows.reverse()
+        return self._page(t, ix, rows, p, ctx, select, paths, filter_tree, scan=False, hash_value=eq[hashes[0]],
+                          range_cond=None)
 
     @staticmethod
     def _on(part, name: str) -> bool:
@@ -1164,6 +1221,16 @@ class Engine(Extras):
             raise invalid(PREFIX + "Value at 'requestItems' failed to satisfy constraint: Member must have length less "
                           "than or equal to 100")
         capacity = []
+        held = min(getattr(self, "unprocessed_get", 0), sum(len(v["Keys"]) for v in p["RequestItems"].values()))
+        self.unprocessed_get = 0
+        back = {}                                   # table -> the keys left unprocessed, from the end of the request
+        for name in reversed(list(p["RequestItems"])):
+            keys = p["RequestItems"][name]["Keys"]
+            take = min(held, len(keys))
+            if take:
+                back[name] = keys[len(keys) - take:]
+            held -= take
+        back = dict(reversed(list(back.items())))
         for name, spec in p["RequestItems"].items():
             t = self._table(name)
             if spec.get("AttributesToGet") and spec.get("ProjectionExpression"):
@@ -1182,11 +1249,15 @@ class Engine(Extras):
                 size = item_bytes({a: clean(v) for a, v in t.items[k].items()}) if k in t.items else 0
                 # each key read is charged as a GetItem: 4 KB units of the whole item, half for eventual consistency
                 units += max(1, -(-size // 4096)) * (1.0 if spec.get("ConsistentRead") else 0.5)
-                if k in t.items:
+                if k in t.items and not any(key is b for b in back.get(name, [])):
                     rows.append(self._show(self._project(t.items[k], paths)))
             responses[name] = rows
             capacity.append({"TableName": name, "CapacityUnits": units})
         out = {"Responses": responses, "UnprocessedKeys": {}}
+        if back:                         # Simulator.unprocessed_next(n, "BatchGetItem"): the last n keys come back
+            for name, keys in back.items():
+                spec = p["RequestItems"][name]
+                out["UnprocessedKeys"][name] = {**{k: v for k, v in spec.items() if k != "Keys"}, "Keys": keys}
         if p.get("ReturnConsumedCapacity") in ("TOTAL", "INDEXES"):
             out["ConsumedCapacity"] = capacity
         return out

@@ -29,6 +29,7 @@ class Simulator:
             raise ValueError("page_end_key must be 'auto', 'always' or 'never'")
         self.engine = Engine(clock=clock)
         self.engine.page_end_key = page_end_key
+        self.clock = self.engine.clock       # a Clock (advance(seconds)), or the function you gave
         self.calls: list = []
         self._faults: list = []
         self._clients: list = []
@@ -72,9 +73,35 @@ class Simulator:
         """Make the next call (of this operation, or any with "*") fail with this error, to test retries."""
         self._faults += [(operation, DynamoError(code, message, status))] * times
 
-    def unprocessed_next(self, count: int):
-        """Leave the last `count` requests of the next BatchWriteItem in UnprocessedItems."""
-        self.engine.unprocessed = count
+    def unprocessed_next(self, count: int, operation: str = "BatchWriteItem"):
+        """Leave the last `count` requests of the next BatchWriteItem in UnprocessedItems, or with
+        operation="BatchGetItem" the last `count` keys of the next BatchGetItem in UnprocessedKeys."""
+        if operation == "BatchGetItem":
+            self.engine.unprocessed_get = count
+        elif operation == "BatchWriteItem":
+            self.engine.unprocessed = count
+        else:
+            raise ValueError("operation must be 'BatchWriteItem' or 'BatchGetItem'")
+
+    def reset(self):
+        """Drop every table, item, stream and recorded call; keep the clock and page_end_key."""
+        keep = self.engine.page_end_key
+        self.engine = Engine(clock=self.engine.clock)
+        self.engine.page_end_key = keep
+        self.calls.clear()
+        self._faults.clear()
+
+    def items(self, table: str, region: "str | None" = None) -> list:
+        """The items of a table as plain Python values (str, Decimal, bytes, set, list, dict), in key order, read
+        without a call (no capacity, nothing recorded). KeyError if there is no such table."""
+        from boto3.dynamodb.types import TypeDeserializer
+        found = self.engine.regions.get(region, {}).get(table) if region else next(
+            (ts[table] for ts in self.engine.regions.values() if table in ts), None)
+        if found is None:
+            raise KeyError(f"no table named {table!r}" + (f" in {region}" if region else ""))
+        d = TypeDeserializer()
+        return [{k: d.deserialize(v) for k, v in self.engine._show(item).items()}
+                for _, item in sorted(found.items.items(), key=lambda kv: kv[0])]
 
     def expire_items(self, now=None) -> int:
         """Delete items whose time-to-live attribute has passed, as the service does in the background. With a stream,

@@ -26,8 +26,16 @@ ALLOWED = {
            "DeleteObject", "DeleteObjects", "CopyObject", "ListObjectsV2", "ListObjects", "CreateMultipartUpload",
            "UploadPart", "CompleteMultipartUpload", "AbortMultipartUpload", "ListParts", "ListMultipartUploads",
            "PutBucketVersioning", "GetBucketVersioning", "ListObjectVersions", "PutObjectTagging", "GetObjectTagging",
-           "DeleteObjectTagging", "GetObjectAttributes", "PutBucketTagging", "GetBucketTagging", "DeleteBucketTagging"},
+           "DeleteObjectTagging", "GetObjectAttributes", "PutBucketTagging", "GetBucketTagging", "DeleteBucketTagging",
+           # 0.2.0: bucket configurations on the scenario's own bucket (policies in scenarios only deny)
+           "UploadPartCopy", "PutBucketPolicy", "GetBucketPolicy", "DeleteBucketPolicy", "PutBucketCors",
+           "GetBucketCors", "DeleteBucketCors", "PutBucketLifecycleConfiguration", "GetBucketLifecycleConfiguration",
+           "DeleteBucketLifecycle", "PutBucketEncryption", "GetBucketEncryption", "DeleteBucketEncryption",
+           "PutPublicAccessBlock", "GetPublicAccessBlock", "DeletePublicAccessBlock", "PutBucketOwnershipControls",
+           "GetBucketOwnershipControls", "DeleteBucketOwnershipControls"},
 }
+# pass 5 (0.3.0): bucket listing by the scenario's prefix, ACLs on the scenario's own buckets
+ALLOWED["s3"] |= {"ListBuckets", "GetBucketAcl", "PutBucketAcl", "GetObjectAcl", "PutObjectAcl"}
 ALLOWED["dynamodb"] = {"CreateTable", "DeleteTable", "DescribeTable", "ListTables", "PutItem", "GetItem", "DeleteItem",
                        "UpdateItem", "Query", "Scan", "BatchWriteItem", "BatchGetItem", "TransactWriteItems",
                        "TransactGetItems", "UpdateTimeToLive", "DescribeTimeToLive"}
@@ -40,6 +48,9 @@ ALLOWED["lambda"] = {"CreateFunction", "GetFunction", "GetFunctionConfiguration"
                      "CreateAlias", "GetAlias", "UpdateAlias", "DeleteAlias", "ListAliases", "Invoke",
                      "PutFunctionConcurrency", "GetFunctionConcurrency", "DeleteFunctionConcurrency",
                      "TagResource", "UntagResource", "ListTags"}
+# pass 5 (0.3.0): tags, point-in-time recovery settings
+ALLOWED["dynamodb"] |= {"TagResource", "UntagResource", "ListTagsOfResource", "DescribeContinuousBackups",
+                         "UpdateContinuousBackups"}
 ALLOWED["dynamodb"] |= {"UpdateTable", "ExecuteStatement", "BatchExecuteStatement", "ExecuteTransaction",
                         "DescribeStream", "GetShardIterator", "GetRecords", "ListStreams"}
 STREAM_OPS = ("DescribeStream", "GetShardIterator", "GetRecords", "ListStreams")      # sent with the dynamodbstreams client
@@ -114,6 +125,8 @@ def _resolve(value, names: dict, results: list):
 def _check_tables(params, allowed: set):
     """Every table a DynamoDB call names (also inside batch and transact requests) must belong to the scenario."""
     found = set()
+    if params.get("ResourceArn") is not None:             # pass 5: tagging names the table by ARN
+        found.add(str(params["ResourceArn"]).split(":table/", 1)[-1].split("/")[0])
     for key in ("RequestItems",):
         found |= set((params.get(key) or {}).keys())
     for item in params.get("TransactItems") or []:
@@ -162,6 +175,35 @@ def _owned(names: dict) -> list:
     return [v for k, v in names.items() if k not in ("role", "account")]
 
 
+def _http_fetch(method: str, url: str, body, headers: dict):
+    """A plain HTTP request (real targets): status, headers, body bytes; HTTP errors are results."""
+    import urllib.error
+    import urllib.request
+    req = urllib.request.Request(url, data=body, method=method, headers=headers)
+    try:
+        with urllib.request.urlopen(req, timeout=30) as r:
+            return r.status, dict(r.headers), r.read()
+    except urllib.error.HTTPError as e:
+        return e.code, dict(e.headers), e.read()
+
+
+def client_in(client, region: str, config=None):
+    """A client of the same service and credentials in another region (cached on the client)."""
+    import boto3
+    cache = client.__dict__.setdefault("_region_clients", {})
+    if config is not None or region not in cache:
+        creds = client._request_signer._credentials
+        kw = {"region_name": region, **({"config": config} if config is not None else {})}
+        if creds is not None:
+            kw.update(aws_access_key_id=creds.access_key, aws_secret_access_key=creds.secret_key,
+                      aws_session_token=creds.token)
+        made = boto3.session.Session().client(client.meta.service_model.service_name, **kw)
+        if config is not None:
+            return made
+        cache[region] = made
+    return cache[region]
+
+
 def run(scenario: dict, client, real: bool = False, clock=None, run_id: str = "") -> dict:
     """Run a scenario on a client; returns {"name", "steps": [{"op", "ok", "response"} | {"op", "error"}]} unmasked
     plus the names used. `real`: sleeps really and the calls are checked against the allow-list."""
@@ -182,6 +224,48 @@ def run(scenario: dict, client, real: bool = False, clock=None, run_id: str = ""
             results.append({})
             steps.append({"wait": secs})
             continue
+        if "presign" in step:            # pass 5: a presigned URL made by the client (no call), as {"url": ...}
+            ps = step["presign"]
+            if ps["op"] not in ALLOWED[service]:
+                raise NotAllowed(f"presign {ps['op']} is not on the allow-list")
+            params = _resolve(ps.get("params", {}), names, results)
+            if service == "s3" and params.get("Bucket") not in _owned(names):
+                raise NotAllowed("presign: not a bucket of this scenario")
+            from botocore.config import Config
+            signer = client.__dict__.get("_presign_client")
+            if signer is None:                # regional SigV4 URLs, as current SDKs make them (no global-endpoint 307)
+                signer = client.__dict__["_presign_client"] = client_in(client, client.meta.region_name, Config(
+                    signature_version="s3v4", s3={"addressing_style": "virtual"}))
+            url = signer.generate_presigned_url(xform_name(ps["op"]), Params=params, ExpiresIn=ps.get("expires", 60),
+                                                HttpMethod=ps.get("method"))
+            results.append({"url": url})
+            steps.append({"op": "presign:" + ps["op"], "ok": True, "status": None, "response": {}})
+            continue
+        if "http" in step:               # pass 5: fetch a presigned URL over HTTP (real) or through the simulator
+            h = _resolve(step["http"], names, results)
+            if not any(n in h["url"] for n in _owned(names)):
+                raise NotAllowed("http: not a URL of this scenario")
+            body = h.get("body", "").encode() if h.get("body") is not None else None
+            fetch = client.__dict__.get("_http") or _http_fetch
+            sent = dict(h.get("headers") or {})
+            if body is not None and not any(k.lower() == "content-type" for k in sent):
+                sent["Content-Type"] = "application/x-www-form-urlencoded"     # what urllib adds to a body by itself
+            status, headers, raw = fetch(h["method"], h["url"], body, sent)
+            out = {"status": status}
+            for k in ("ETag", "Content-Type", "Content-Length"):
+                v = {a.lower(): b for a, b in headers.items()}.get(k.lower())
+                if v is not None and not (k == "Content-Type" and status >= 300):
+                    out[k] = v
+            text = raw.decode("utf-8", "replace")
+            if status >= 300 and "<Code>" in text:
+                out["Code"] = re.search(r"<Code>(.*?)</Code>", text).group(1)
+                m = re.search(r"<Message>(.*?)</Message>", text)
+                out["Message"] = m.group(1) if m else None
+            elif h["method"] in ("GET",):
+                out["Body"] = text
+            results.append(out)
+            steps.append({"op": "http:" + h["method"], "ok": True, "status": None, "response": out})   # compared by value
+            continue
         op = step["op"]
         if op not in ALLOWED[service]:
             raise NotAllowed(f"{service}.{op} is not on the allow-list")
@@ -199,7 +283,10 @@ def run(scenario: dict, client, real: bool = False, clock=None, run_id: str = ""
                 given = given.rsplit("/", 1)[1]              # a table may be named by its ARN
             if key in params and given not in _owned(names) and not given.startswith(PREFIX):
                 raise NotAllowed(f"{op}: {key}={params[key]!r} is not a resource of this scenario")
-        if service == "s3" and op == "CreateBucket" and "CreateBucketConfiguration" not in params:
+        if service == "s3" and op == "ListBuckets" and not any(str(params.get("Prefix", "")).startswith(n)
+                                                                for n in _owned(names)):
+            raise NotAllowed("ListBuckets needs a Prefix of this scenario")
+        if service == "s3" and op == "CreateBucket" and "CreateBucketConfiguration" not in params and not step.get("region"):
             params["CreateBucketConfiguration"] = {"LocationConstraint": REGION}
         if service == "dynamodb":
             _check_tables(params, set(names.values()))
@@ -225,6 +312,8 @@ def run(scenario: dict, client, real: bool = False, clock=None, run_id: str = ""
             if op == "ListStreams" and params.get("TableName") not in names.values():
                 raise NotAllowed("ListStreams needs a TableName of this scenario")
             sender = client.__dict__.get("_streams_client", client) if op in STREAM_OPS else client
+            if step.get("region"):                       # pass 5: a step may run in another region
+                sender = client_in(sender, step["region"])
             resp = getattr(sender, xform_name(op))(**params)
             meta = resp.pop("ResponseMetadata", {})
             plain = _plain(resp)
@@ -243,13 +332,13 @@ def run(scenario: dict, client, real: bool = False, clock=None, run_id: str = ""
                     time.sleep(0.5)
             if real and service == "dynamodb" and op == "UpdateTable":
                 for _ in range(450):                        # an index is built or removed in the background: wait it out
-                    d = client.describe_table(TableName=params["TableName"])["Table"]
+                    d = sender.describe_table(TableName=params["TableName"])["Table"]
                     if d["TableStatus"] == "ACTIVE" and all(g.get("IndexStatus") == "ACTIVE"
                                                             for g in d.get("GlobalSecondaryIndexes") or []):
                         break
                     time.sleep(4)
             if real and service == "dynamodb" and op in ("CreateTable", "DeleteTable"):
-                client.get_waiter("table_exists" if op == "CreateTable" else "table_not_exists").wait(
+                sender.get_waiter("table_exists" if op == "CreateTable" else "table_not_exists").wait(
                     TableName=params["TableName"], WaiterConfig={"Delay": 2, "MaxAttempts": 60})
         except botocore.exceptions.ClientError as e:
             err = e.response.get("Error", {})
@@ -295,6 +384,12 @@ def mask(record: dict) -> dict:
         return QUEUE_HOST.sub("<endpoint>/", ACCOUNT.sub("<account>", s))
 
     def walk(v, key=None, parent=None):
+        if isinstance(v, dict) and v.get("ServerSideEncryption") in ("aws:kms", "aws:kms:dsse"):
+            # an SSE-KMS object's ETag is not the MD5 of its bytes: nothing to compare
+            v = {**v, **({"ETag": "<kms-etag>"} if "ETag" in v else {})}
+            for nested in ("CopyObjectResult", "CopyPartResult"):
+                if isinstance(v.get(nested), dict) and "ETag" in v[nested]:
+                    v[nested] = {**v[nested], "ETag": "<kms-etag>"}
         if isinstance(v, dict):
             if key == "Payload" and "$text" in v:       # a Lambda payload carries names and request ids: compare the text
                 v = {k: x for k, x in v.items() if k != "$md5"}
@@ -302,7 +397,7 @@ def mask(record: dict) -> dict:
         if isinstance(v, list):
             return [walk(x, key, parent) for x in v]
         if isinstance(v, str):
-            if key in SYMBOLS and v not in ("null", ""):
+            if key in SYMBOLS and v not in ("null", "") and not (key == "NextMarker" and record.get("service") == "s3"):
                 seen.setdefault(((key.replace("Next", "").replace("Marker", "").replace("Source", "")
                                   .replace("Copy", "").replace("Continuation", "C").replace("DeleteMarker", "")) or "Marker", v),
                                 len(seen) + 1)
@@ -310,18 +405,20 @@ def mask(record: dict) -> dict:
                     .replace("Continuation", "C").replace("DeleteMarker", "")
                 k2 = k2 or "Marker"
                 return f"<{k2}#{seen[(k2, v)]}>"
-            if key in OWNER and parent in ("Owner", "Initiator"):
+            if key in OWNER and parent in ("Owner", "Initiator", "Grantee"):
                 return "<owner>"
             if key in ("SenderId",):
                 return "<sender>"
             if key == "LastModified" and re.match(r"\d{4}-\d\d-\d\dT", v):
                 return "<date>"
-            if key in ("Location", "RuntimeVersionArn"):
-                return "<" + key + ">"
+            if key == "RuntimeVersionArn" or (key == "Location" and any(s in v for s in ("X-Amz-", "awslambda", "simulated.invalid"))):
+                return "<" + key + ">"          # a Lambda code URL is presigned; an S3 bucket Location is compared
             if key in ("CreationTime", "LastModifiedTime", "CreatedDate") and re.match(r"\d{4}-\d\d-\d\dT", v):
                 return "<date>"
             if key == "FunctionUrl":
                 return re.sub(r"https://[a-z0-9]{20,}\.lambda-url\.", "https://<url-id>.lambda-url.", v)
+            if key == "Expiration" and "expiry-date=" in v:      # depends on the day of the run
+                return re.sub(r'expiry-date="[^"]*"', 'expiry-date="<date>"', text(v))
             if key == "LogResult":
                 return "<log>"
             if key in TIMES and v.isdigit():

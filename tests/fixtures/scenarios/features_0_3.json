@@ -1,0 +1,559 @@
+[
+ {
+  "name": "tags_on_a_table",
+  "service": "dynamodb",
+  "resources": {
+   "t1": "table"
+  },
+  "steps": [
+   {
+    "op": "CreateTable",
+    "params": {
+     "TableName": "${t1}",
+     "AttributeDefinitions": [
+      {
+       "AttributeName": "pk",
+       "AttributeType": "S"
+      }
+     ],
+     "KeySchema": [
+      {
+       "AttributeName": "pk",
+       "KeyType": "HASH"
+      }
+     ],
+     "BillingMode": "PAY_PER_REQUEST",
+     "Tags": [
+      {
+       "Key": "team",
+       "Value": "a"
+      },
+      {
+       "Key": "env",
+       "Value": "test"
+      }
+     ]
+    }
+   },
+   {
+    "sleep": 8
+   },
+   {
+    "op": "ListTagsOfResource",
+    "params": {
+     "ResourceArn": "${0.TableDescription.TableArn}"
+    }
+   },
+   {
+    "op": "TagResource",
+    "params": {
+     "ResourceArn": "${0.TableDescription.TableArn}",
+     "Tags": [
+      {
+       "Key": "team",
+       "Value": "b"
+      },
+      {
+       "Key": "cost",
+       "Value": "42"
+      }
+     ]
+    }
+   },
+   {
+    "sleep": 8
+   },
+   {
+    "op": "ListTagsOfResource",
+    "params": {
+     "ResourceArn": "${0.TableDescription.TableArn}"
+    }
+   },
+   {
+    "op": "UntagResource",
+    "params": {
+     "ResourceArn": "${0.TableDescription.TableArn}",
+     "TagKeys": [
+      "env",
+      "absent"
+     ]
+    }
+   },
+   {
+    "sleep": 8
+   },
+   {
+    "op": "ListTagsOfResource",
+    "params": {
+     "ResourceArn": "${0.TableDescription.TableArn}"
+    }
+   },
+   {
+    "op": "TagResource",
+    "params": {
+     "ResourceArn": "${0.TableDescription.TableArn}",
+     "Tags": [
+      {
+       "Key": "aws:reserved",
+       "Value": "x"
+      }
+     ]
+    }
+   },
+   {
+    "op": "TagResource",
+    "params": {
+     "ResourceArn": "${0.TableDescription.TableArn}",
+     "Tags": []
+    }
+   },
+   {
+    "op": "TagResource",
+    "params": {
+     "ResourceArn": "${0.TableDescription.TableArn}",
+     "Tags": [
+      {
+       "Key": "",
+       "Value": "x"
+      }
+     ]
+    }
+   },
+   {
+    "op": "TagResource",
+    "params": {
+     "ResourceArn": "${0.TableDescription.TableArn}",
+     "Tags": [
+      {
+       "Key": "k",
+       "Value": "v1"
+      },
+      {
+       "Key": "k",
+       "Value": "v2"
+      }
+     ]
+    }
+   },
+   {
+    "op": "ListTagsOfResource",
+    "params": {
+     "ResourceArn": "${0.TableDescription.TableArn}x"
+    }
+   },
+   {
+    "op": "UntagResource",
+    "params": {
+     "ResourceArn": "${0.TableDescription.TableArn}",
+     "TagKeys": []
+    }
+   }
+  ]
+ },
+ {
+  "name": "deletion_protection_and_table_class",
+  "service": "dynamodb",
+  "resources": {
+   "t1": "table"
+  },
+  "steps": [
+   {
+    "op": "CreateTable",
+    "params": {
+     "TableName": "${t1}",
+     "AttributeDefinitions": [
+      {
+       "AttributeName": "pk",
+       "AttributeType": "S"
+      }
+     ],
+     "KeySchema": [
+      {
+       "AttributeName": "pk",
+       "KeyType": "HASH"
+      }
+     ],
+     "BillingMode": "PAY_PER_REQUEST",
+     "DeletionProtectionEnabled": true,
+     "TableClass": "STANDARD_INFREQUENT_ACCESS"
+    }
+   },
+   {
+    "op": "DescribeTable",
+    "params": {
+     "TableName": "${t1}"
+    }
+   },
+   {
+    "op": "DeleteTable",
+    "params": {
+     "TableName": "${t1}"
+    }
+   },
+   {
+    "op": "UpdateTable",
+    "params": {
+     "TableName": "${t1}",
+     "TableClass": "STANDARD"
+    }
+   },
+   {
+    "op": "UpdateTable",
+    "params": {
+     "TableName": "${t1}",
+     "DeletionProtectionEnabled": false
+    }
+   },
+   {
+    "op": "DescribeTable",
+    "params": {
+     "TableName": "${t1}"
+    }
+   },
+   {
+    "op": "UpdateTable",
+    "params": {
+     "TableName": "${t1}",
+     "TableClass": "GLACIER"
+    }
+   }
+  ]
+ },
+ {
+  "name": "point_in_time_recovery_settings",
+  "service": "dynamodb",
+  "resources": {
+   "t1": "table"
+  },
+  "steps": [
+   {
+    "op": "CreateTable",
+    "params": {
+     "TableName": "${t1}",
+     "AttributeDefinitions": [
+      {
+       "AttributeName": "pk",
+       "AttributeType": "S"
+      }
+     ],
+     "KeySchema": [
+      {
+       "AttributeName": "pk",
+       "KeyType": "HASH"
+      }
+     ],
+     "BillingMode": "PAY_PER_REQUEST"
+    }
+   },
+   {
+    "op": "DescribeContinuousBackups",
+    "params": {
+     "TableName": "${t1}"
+    }
+   },
+   {
+    "sleep": 60
+   },
+   {
+    "op": "UpdateContinuousBackups",
+    "params": {
+     "TableName": "${t1}",
+     "PointInTimeRecoverySpecification": {
+      "PointInTimeRecoveryEnabled": true,
+      "RecoveryPeriodInDays": 7
+     }
+    }
+   },
+   {
+    "op": "DescribeContinuousBackups",
+    "params": {
+     "TableName": "${t1}"
+    }
+   },
+   {
+    "op": "UpdateContinuousBackups",
+    "params": {
+     "TableName": "${t1}",
+     "PointInTimeRecoverySpecification": {
+      "PointInTimeRecoveryEnabled": true,
+      "RecoveryPeriodInDays": 36
+     }
+    }
+   },
+   {
+    "op": "UpdateContinuousBackups",
+    "params": {
+     "TableName": "${t1}",
+     "PointInTimeRecoverySpecification": {
+      "PointInTimeRecoveryEnabled": false
+     }
+    }
+   },
+   {
+    "op": "DescribeContinuousBackups",
+    "params": {
+     "TableName": "${t1}"
+    }
+   },
+   {
+    "op": "DescribeContinuousBackups",
+    "params": {
+     "TableName": "${t1}-missing"
+    }
+   }
+  ]
+ },
+ {
+  "name": "same_table_name_in_two_regions",
+  "service": "dynamodb",
+  "resources": {
+   "t1": "table"
+  },
+  "steps": [
+   {
+    "op": "CreateTable",
+    "params": {
+     "TableName": "${t1}",
+     "AttributeDefinitions": [
+      {
+       "AttributeName": "pk",
+       "AttributeType": "S"
+      }
+     ],
+     "KeySchema": [
+      {
+       "AttributeName": "pk",
+       "KeyType": "HASH"
+      }
+     ],
+     "BillingMode": "PAY_PER_REQUEST"
+    }
+   },
+   {
+    "op": "PutItem",
+    "params": {
+     "TableName": "${t1}",
+     "Item": {
+      "pk": {
+       "S": "home"
+      }
+     }
+    }
+   },
+   {
+    "op": "DescribeTable",
+    "params": {
+     "TableName": "${t1}"
+    },
+    "region": "us-west-2"
+   },
+   {
+    "op": "GetItem",
+    "params": {
+     "TableName": "${t1}",
+     "Key": {
+      "pk": {
+       "S": "home"
+      }
+     }
+    },
+    "region": "us-west-2"
+   },
+   {
+    "op": "CreateTable",
+    "params": {
+     "TableName": "${t1}",
+     "AttributeDefinitions": [
+      {
+       "AttributeName": "pk",
+       "AttributeType": "S"
+      }
+     ],
+     "KeySchema": [
+      {
+       "AttributeName": "pk",
+       "KeyType": "HASH"
+      }
+     ],
+     "BillingMode": "PAY_PER_REQUEST"
+    },
+    "region": "us-west-2"
+   },
+   {
+    "op": "GetItem",
+    "params": {
+     "TableName": "${t1}",
+     "Key": {
+      "pk": {
+       "S": "home"
+      }
+     }
+    }
+   },
+   {
+    "op": "DeleteTable",
+    "params": {
+     "TableName": "${t1}"
+    },
+    "region": "us-west-2"
+   }
+  ]
+ },
+ {
+  "name": "global_index_with_several_key_attributes",
+  "service": "dynamodb",
+  "resources": {
+   "t1": "table"
+  },
+  "steps": [
+   {
+    "op": "CreateTable",
+    "params": {
+     "TableName": "${t1}",
+     "AttributeDefinitions": [
+      {
+       "AttributeName": "pk",
+       "AttributeType": "S"
+      },
+      {
+       "AttributeName": "a",
+       "AttributeType": "S"
+      },
+      {
+       "AttributeName": "b",
+       "AttributeType": "S"
+      },
+      {
+       "AttributeName": "c",
+       "AttributeType": "N"
+      }
+     ],
+     "KeySchema": [
+      {
+       "AttributeName": "pk",
+       "KeyType": "HASH"
+      }
+     ],
+     "BillingMode": "PAY_PER_REQUEST",
+     "GlobalSecondaryIndexes": [
+      {
+       "IndexName": "abidx",
+       "KeySchema": [
+        {
+         "AttributeName": "a",
+         "KeyType": "HASH"
+        },
+        {
+         "AttributeName": "b",
+         "KeyType": "HASH"
+        },
+        {
+         "AttributeName": "c",
+         "KeyType": "RANGE"
+        }
+       ],
+       "Projection": {
+        "ProjectionType": "ALL"
+       }
+      }
+     ]
+    }
+   },
+   {
+    "op": "PutItem",
+    "params": {
+     "TableName": "${t1}",
+     "Item": {
+      "pk": {
+       "S": "1"
+      },
+      "a": {
+       "S": "x"
+      },
+      "b": {
+       "S": "y"
+      },
+      "c": {
+       "N": "2"
+      }
+     }
+    }
+   },
+   {
+    "op": "PutItem",
+    "params": {
+     "TableName": "${t1}",
+     "Item": {
+      "pk": {
+       "S": "2"
+      },
+      "a": {
+       "S": "x"
+      },
+      "b": {
+       "S": "y"
+      },
+      "c": {
+       "N": "1"
+      }
+     }
+    }
+   },
+   {
+    "op": "PutItem",
+    "params": {
+     "TableName": "${t1}",
+     "Item": {
+      "pk": {
+       "S": "3"
+      },
+      "a": {
+       "S": "x"
+      },
+      "b": {
+       "S": "z"
+      },
+      "c": {
+       "N": "1"
+      }
+     }
+    }
+   },
+   {
+    "op": "Query",
+    "params": {
+     "TableName": "${t1}",
+     "IndexName": "abidx",
+     "KeyConditionExpression": "a = :a AND b = :b",
+     "ExpressionAttributeValues": {
+      ":a": {
+       "S": "x"
+      },
+      ":b": {
+       "S": "y"
+      }
+     }
+    }
+   },
+   {
+    "op": "Query",
+    "params": {
+     "TableName": "${t1}",
+     "IndexName": "abidx",
+     "KeyConditionExpression": "a = :a",
+     "ExpressionAttributeValues": {
+      ":a": {
+       "S": "x"
+      }
+     }
+    }
+   },
+   {
+    "op": "DescribeTable",
+    "params": {
+     "TableName": "${t1}"
+    }
+   }
+  ]
+ }
+]

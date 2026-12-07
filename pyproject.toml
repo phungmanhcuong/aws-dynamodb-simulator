@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "aws-dynamodb-simulator"
-version = "0.2.1"
+version = "0.3.0"
 description = "Amazon DynamoDB in memory for boto3, with the responses and errors of real DynamoDB: every behaviour is checked against recordings of the real service"
 readme = "README.md"
 license = "Apache-2.0"
@@ -16,6 +16,9 @@ keywords = ["dynamodb", "aws", "boto3", "simulator", "emulator", "testing", "moc
 [project.optional-dependencies]
 test = ["pytest>=7"]
 compare = ["moto[dynamodb]>=5"]
+
+[project.entry-points.pytest11]
+dynamodb_simulator = "dynamodb_simulator.pytest_plugin"
 
 [project.urls]
 Repository = "https://github.com/phungmanhcuong/aws-dynamodb-simulator"

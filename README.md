@@ -35,7 +35,7 @@ suite.
 ## Installation
 
 ```bash
-pip install "aws-dynamodb-simulator @ git+https://github.com/phungmanhcuong/aws-dynamodb-simulator"
+pip install "aws-dynamodb-simulator @ git+https://github.com/phungmanhcuong/aws-dynamodb-simulator@v0.3.0"
 ```
 
 Python 3.10+. The only dependency is `boto3`.
@@ -83,16 +83,15 @@ put: ConditionalCheckFailedException
 query: Query condition missed key schema element: customer
 ```
 
-In pytest:
+In pytest the fixtures come with the package:
 
 ```python
-import boto3, pytest
-from dynamodb_simulator import Simulator
-
-@pytest.fixture()
-def ddb():
-    with Simulator():
-        yield boto3.client("dynamodb", region_name="us-east-1", aws_access_key_id="test", aws_secret_access_key="test")
+def test_user_is_saved(dynamodb_client, dynamodb_simulator):
+    dynamodb_client.create_table(TableName="users", BillingMode="PAY_PER_REQUEST",
+                                 AttributeDefinitions=[{"AttributeName": "id", "AttributeType": "S"}],
+                                 KeySchema=[{"AttributeName": "id", "KeyType": "HASH"}])
+    dynamodb_client.put_item(TableName="users", Item={"id": {"S": "u1"}})
+    assert dynamodb_simulator.items("users") == [{"id": "u1"}]
 ```
 
 ## How it works
@@ -133,11 +132,16 @@ Held-out scenarios (25 scenarios, 215 calls; the engine was frozen before they w
 | Guide | What is in it |
 |---|---|
 | [Getting started](docs/getting-started.md) | Install, pytest fixture, the client and the resource layer, inspecting state |
+| [Recipes](docs/recipes.md) | Single-table design, conditional writes, transactions, streams, TTL, retries, multi-attribute indexes, tags |
+| [Migrating](docs/migrating.md) | From moto, LocalStack or DynamoDB Local; using it next to moto |
+| [Errors](docs/errors.md) | Which exception for which situation; batches; `NotSimulated` |
+| [FAQ](docs/faq.md) | aioboto3, PynamoDB, Scan order, threads, xdist, TTL, regions |
 | [Reference](docs/reference.md) | The operations simulated, and `Simulator` |
 | [How it works](docs/how-it-works.md) | The botocore hook, the engine, how recordings become tests |
 | [Comparison](docs/comparison.md) | Agreement with real DynamoDB, next to moto and LocalStack |
 | [Real DynamoDB findings](docs/real-dynamodb-findings.md) | Behaviours of real DynamoDB that surprised the first version of the engine |
 | [Limits](docs/limits.md) | What is not simulated |
+| [Related projects](docs/related.md) | moto, DynamoDB Local, LocalStack and others, and what their issue trackers showed |
 
 ## Contributing
 
