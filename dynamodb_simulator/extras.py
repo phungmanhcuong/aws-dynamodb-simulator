@@ -145,13 +145,9 @@ class Extras:
     def op_UpdateTable(self, p):
         from .engine import DynamoError, Index
         changes = [k for k in ("ProvisionedThroughput", "BillingMode", "StreamSpecification", "GlobalSecondaryIndexUpdates",
-                               "SSESpecification", "DeletionProtectionEnabled", "TableClass") if p.get(k) is not None]
+                               "DeletionProtectionEnabled", "TableClass") if p.get(k) is not None]
         if not changes:
             raise self._invalid(NO_UPDATE)
-        for k in ("SSESpecification", "ReplicaUpdates"):
-            if p.get(k) is not None:
-                from .engine import NotSimulated
-                raise NotSimulated(f"UpdateTable with {k}")
         t = self._table(p["TableName"], describe=True)
         if p.get("TableClass") is not None and len(changes) > 1:
             raise self._invalid(BAD + "TableClass modification must be the only operation in the request")
@@ -191,6 +187,9 @@ class Extras:
                 raise self._invalid(f"Table has no stream to disable: TableName: {t.name}")
         updates = p.get("GlobalSecondaryIndexUpdates") or []
         given = {a["AttributeName"]: a["AttributeType"] for a in p.get("AttributeDefinitions") or []}
+        if any(len(u) != 1 for u in updates):
+            raise self._invalid(BAD + "One of GlobalSecondaryIndexUpdate.Create, GlobalSecondaryIndexUpdate.Update, "
+                                      "GlobalSecondaryIndexUpdate.Delete must be specified, and only one")
         for u in updates:
             (verb, body), = u.items()
             name = body["IndexName"]
@@ -208,6 +207,10 @@ class Extras:
             elif verb == "Update" and t.billing == "PAY_PER_REQUEST" and body.get("ProvisionedThroughput"):
                 raise self._invalid(BAD + f"The only Updates for index: {name} when TableThroughputMode is PAY_PER_REQUEST can "
                                           "be to OnDemandThroughput, WarmThroughput")
+        names = [body["IndexName"] for u in updates for body in u.values()]
+        if len(set(names)) != len(names):
+            raise self._invalid(BAD + "Only one global secondary index update per index is allowed simultaneously. Index: "
+                                + next(n for n in names if names.count(n) > 1))
         # nothing was refused: apply, and answer with the table as it reads while the change is under way
         before = (t.rcu, t.wcu, t.billing)
         shown_indexes, removed = {}, []
@@ -327,8 +330,16 @@ class Extras:
 
     def op_ListStreams(self, p):
         rows = [{"StreamArn": s["arn"], "TableName": s["table"], "StreamLabel": s["label"]}
-                for s in self.streams.values() if p.get("TableName") in (None, s["table"])]
-        return {"Streams": rows[:p.get("Limit", 100)]}
+                for s in self.streams.values()
+                if p.get("TableName") in (None, s["table"]) and s["arn"].split(":")[3] == self.region]
+        after = p.get("ExclusiveStartStreamArn")
+        if after is not None:
+            arns = [r["StreamArn"] for r in rows]
+            if after not in arns:
+                raise self._invalid("Invalid StreamArn")
+            rows = rows[arns.index(after) + 1:]
+        page = rows[:p.get("Limit", 100)]
+        return {"Streams": page, **({"LastEvaluatedStreamArn": page[-1]["StreamArn"]} if page and len(page) < len(rows) else {})}
 
     def op_DescribeStream(self, p):
         s = self._stream(p["StreamArn"])
@@ -340,7 +351,8 @@ class Extras:
             "StreamArn": s["arn"], "StreamLabel": s["label"], "StreamStatus": "ENABLED" if s["enabled"] else "DISABLED",
             "StreamViewType": s["view"], "CreationRequestDateTime": s["created"], "TableName": s["table"],
             "KeySchema": [{"AttributeName": n, "KeyType": k} for n, k in s["schema"]],
-            "Shards": [{"ShardId": s["shard"], "SequenceNumberRange": span}]}}
+            "Shards": [] if s["shard"] == p.get("ExclusiveStartShardId") or p.get("ShardFilter") else
+            [{"ShardId": s["shard"], "SequenceNumberRange": span}]}}        # the one shard has no children to filter for
 
     def op_GetShardIterator(self, p):
         from .engine import DynamoError
@@ -383,7 +395,7 @@ class Extras:
         Returns how many were deleted. Their stream records carry the service's userIdentity."""
         now = now or self.clock()
         limit, deleted = now.timestamp(), 0
-        for t in self.tables.values():
+        for t in [t for tables in self.regions.values() for t in tables.values()]:
             if not t.ttl:
                 continue
             for key, item in list(t.items.items()):
@@ -455,6 +467,7 @@ class Extras:
         """Run INSERT, UPDATE or DELETE. With `staged` the change is only planned: (table, key, item) is appended."""
         from .engine import DynamoError
         t = self._table(st.table)
+        old = None
         failed = DynamoError("ConditionalCheckFailedException", "The conditional request failed")
         if st.kind == "insert":
             for n in t.key_names():
@@ -466,7 +479,7 @@ class Extras:
             key = t.key_of(item)
             if key in t.items:
                 raise DynamoError("DuplicateItemException", "Duplicate primary key exists in table")
-            old, shown = None, []
+            shown = []
         else:
             key, rest = self._partiql_key(t, st)
             old = t.items.get(key)
@@ -489,7 +502,8 @@ class Extras:
             staged.append((t, key, item))
         else:
             self._write(t, key, item)
-        return t, key, [self._show(x) for x in shown]
+        units = float(max(1, -(-item_bytes(item if item is not None else old or {}) // 1024)))
+        return t, key, [self._show(x) for x in shown], units
 
     def op_ExecuteStatement(self, p):
         st = self._statement(p["Statement"], p.get("Parameters"))
@@ -501,8 +515,8 @@ class Extras:
             raise self._invalid("PartiQL statements cannot be executed on tables with multi-attribute HASH keys or "
                                 "multi-attribute RANGE keys.")
         if st.kind != "select":
-            _, _, shown = self._partiql_write(st)
-            return {"Items": shown}
+            table, key, shown, units = self._partiql_write(st)
+            return {"Items": shown, **self._capacity(p, table.name, units)}
         rows = self._partiql_rows(t, st)
         start = 0
         if p.get("NextToken"):
@@ -548,8 +562,8 @@ class Extras:
             if (st.table, key) in seen:
                 raise self._invalid("Provided list of item keys contains duplicates")
             seen.add((st.table, key))
-        responses = []
-        for st in parsed:
+        responses, used = [], {}
+        for st, asked in zip(parsed, p["Statements"]):
             row = {"TableName": st.table}
             try:
                 if st.kind == "select":
@@ -562,10 +576,12 @@ class Extras:
                     item = t.items.get(key)
                     if item is not None and (rest is None or expr.evaluate(rest, item)):
                         row["Item"] = self._partiql_show(item, st)
+                    units = max(1, -(-item_bytes(item or {}) // 4096)) * (1.0 if asked.get("ConsistentRead") else 0.5)
                 else:
-                    _, _, shown = self._partiql_write(st)
+                    _, _, shown, units = self._partiql_write(st)
                     if shown:
                         row["Item"] = shown[0]
+                used[st.table] = used.get(st.table, 0.0) + units
             except DynamoError as e:
                 code = e.code.replace("Exception", "") if e.code != "ValidationException" else "ValidationError"
                 row = {"Error": {"Code": code, "Message": e.message}}
@@ -574,7 +590,15 @@ class Extras:
             except ValidationError as e:
                 row = {"Error": {"Code": "ValidationError", "Message": str(e)}}
             responses.append(row)
-        return {"Responses": responses}
+        return {"Responses": responses, **self._capacities(p, used)}
+
+    def _capacities(self, p: dict, used: dict, kind: Optional[str] = None) -> dict:
+        """ConsumedCapacity of a request over several tables; a transaction names its kind of units as well."""
+        rows = [self._capacity(p, table, units).get("ConsumedCapacity") for table, units in used.items()]
+        for row in rows:
+            if row and kind:
+                row[kind] = row["CapacityUnits"]
+        return {"ConsumedCapacity": rows} if any(rows) else {}
 
     def op_ExecuteTransaction(self, p):
         from .engine import DynamoError
@@ -603,7 +627,7 @@ class Extras:
         if len(parsed) > 100:
             raise self._invalid(PREFIX + "Value at 'transactStatements' failed to satisfy constraint: Member must have "
                                          "length less than or equal to 100")
-        reasons, staged, answers = [], [], []
+        reasons, staged, answers, used = [], [], [], {}
         reading = all(st.kind == "select" for st in parsed)
         if not reading and any(st.kind == "select" for st in parsed):
             raise self._invalid("ExecuteTransaction API does not support both read and write operations in the same request.")
@@ -639,8 +663,10 @@ class Extras:
                     if st.kind == "exists" and not matched:
                         raise DynamoError("ConditionalCheckFailedException", "The conditional request failed")
                     answers.append({"Item": self._partiql_show(item, st)} if matched else {})
+                    units = float(max(1, -(-item_bytes(item or {}) // 4096)))
                 else:
-                    self._partiql_write(st, staged)
+                    units = self._partiql_write(st, staged)[3]
+                used[st.table] = used.get(st.table, 0.0) + 2 * units           # a transaction costs twice
                 reasons.append("None")
             except DynamoError as e:
                 if e.code == "ConditionalCheckFailedException":
@@ -658,4 +684,5 @@ class Extras:
             self._write(t, key, item)
         if token is not None:
             self.tokens[token] = body
-        return {"Responses": answers if reading else []}
+        return {"Responses": answers if reading else [],
+                **self._capacities(p, used, "ReadCapacityUnits" if reading else "WriteCapacityUnits")}

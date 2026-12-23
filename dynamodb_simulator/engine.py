@@ -14,7 +14,7 @@ from dataclasses import dataclass, field
 from decimal import Decimal
 from typing import Optional
 
-from . import expr
+from . import checks, expr
 from .extras import Extras
 from .tables import TableSettings
 from .values import ValidationError, clean, compare, item_bytes, out, type_of
@@ -195,6 +195,9 @@ class Engine(Extras, TableSettings):
                              if isinstance(a, dict) and ":table/" in str(a.get("TableName", "")) else a)
                       for verb, a in item.items()} for item in params["TransactItems"]]
             return self.call(operation, {**params, "TransactItems": items}, request)
+        refused = checks.not_simulated(operation, params)
+        if refused:
+            raise NotSimulated(f"{operation} with {', '.join(refused)}")
         self._check_shape(operation, params)
         missing = self._missing_tables(operation, params)
         if missing:
@@ -209,7 +212,10 @@ class Engine(Extras, TableSettings):
 
     @staticmethod
     def _check_shape(operation: str, p: dict):
-        """Entries that name two actions, or none, are refused before anything else, with the recorded messages."""
+        """Values outside an option's list, and entries that name two actions or none, are refused before anything else."""
+        problems = checks.bad_enums(p)
+        if problems:
+            raise invalid(f"{len(problems)} validation error{'s' if len(problems) > 1 else ''} detected: " + "; ".join(problems))
         if operation == "BatchWriteItem":
             for requests in (p.get("RequestItems") or {}).values():
                 for r in requests:
@@ -362,6 +368,10 @@ class Engine(Extras, TableSettings):
 
     def op_CreateTable(self, p):
         name = p["TableName"]
+        for needed in ("KeySchema", "AttributeDefinitions"):
+            if not p.get(needed):
+                raise invalid(f"{PREFIX}Value null at '{needed[0].lower() + needed[1:]}' failed to satisfy constraint: Member "
+                              "must not be null")
         mode, throughput = p.get("BillingMode", "PROVISIONED"), p.get("ProvisionedThroughput")
         if mode == "PROVISIONED" and throughput is None:
             raise invalid("One or more parameter values were invalid: ReadCapacityUnits and WriteCapacityUnits must both "
@@ -1090,6 +1100,9 @@ class Engine(Extras, TableSettings):
             if part[0] in ("or", "not") or (part[0] == "cmp" and part[1] == "<>") or \
                     (part[0] == "call" and part[1] != "begins_with") or part[0] == "in":
                 raise invalid(bad_op)
+            others = part[3:] if part[0] == "cmp" else part[2:] if part[0] == "between" else part[2][1:]
+            if any(x[0] != "value" for x in others):         # a key is compared with a value, never with an attribute
+                raise invalid(bad_op)
         for part in parts:                    # what can be checked without the table's schema
             if part[0] == "between" and part[2][0] == "value" and part[3][0] == "value" and \
                     type_of(part[2][1]) == type_of(part[3][1]) and compare(part[2][1], part[3][1]) > 0:
@@ -1484,7 +1497,7 @@ class Engine(Extras, TableSettings):
         if len(p["TransactItems"]) > 100:
             raise invalid(PREFIX + "Value at 'TransactItems' failed to satisfy constraint: Member must have length less "
                                    "than or equal to 100")
-        rows, seen = [], set()
+        rows, seen, used = [], set(), {}
         for entry in p["TransactItems"]:
             a = entry["Get"]
             t = self._table(a["TableName"])
@@ -1501,4 +1514,5 @@ class Engine(Extras, TableSettings):
             ctx.finish()
             item = t.items.get(t.key_of(self._check_key(t, a["Key"])))
             rows.append({"Item": self._show(self._project(item, paths))} if item is not None else {})
-        return {"Responses": rows}
+            used[t.name] = used.get(t.name, 0.0) + 2.0 * max(1, -(-item_bytes(item or {}) // 4096))
+        return {"Responses": rows, **self._capacities(p, used, "ReadCapacityUnits")}

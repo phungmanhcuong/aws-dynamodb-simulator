@@ -172,6 +172,9 @@ class Parser:
             self.expect(")")
             if name not in FUNCTIONS and name not in ("if_not_exists", "list_append"):
                 raise Syntax(f"Invalid {self.kind}: Invalid function name; function: {name}")
+            if len(args) != OPERANDS.get(name, 2):
+                raise Syntax(f"Invalid {self.kind}: Incorrect number of operands for operator or function; operator or "
+                             f"function: {name}, number of operands: {len(args)}")
             return ("func", name, args)
         if k in ("name", "word"):
             return ("path", self.path())
@@ -292,6 +295,9 @@ class Parser:
             op = self.take()[1]
             return ("arith", op, left, self.operand())
         return left
+
+
+OPERANDS = {"attribute_exists": 1, "attribute_not_exists": 1, "size": 1}        # the other functions take two
 
 
 def check_overlap(paths: list, kind: str):
