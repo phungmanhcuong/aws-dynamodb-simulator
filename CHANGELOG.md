@@ -21,7 +21,8 @@ All notable changes to this project are documented here. The format follows
 ### Fixed
 - Malformed requests that ended in a Python error are a `ValidationException`: `CreateTable` without `KeySchema`, functions
   without operands, a key compared with an attribute, empty or repeated index updates, unknown actions in
-  `AttributeUpdates`. Found by about 330,000 altered copies of the recorded requests; none ends in a Python error now.
+  `AttributeUpdates`. Found by altering the recorded requests at random; 247,238 such
+  requests end without a Python error now.
 - `expire_items()` expires items in every region, not only in the region of the last call; `ListStreams` shows the streams of
   its own region.
 
