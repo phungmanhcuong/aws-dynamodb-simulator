@@ -2,7 +2,10 @@
 
 ## Not simulated
 
-Any operation outside the [reference](reference.md) raises `NotSimulated`. In particular: on-demand backups and restores, global tables, import and export, Kinesis destinations, contributor insights, resource policies. aiobotocore / aioboto3 clients are not answered
+Any operation outside the [reference](reference.md) raises `NotSimulated`. In particular: on-demand backups and restores, global tables, import and export,
+Kinesis destinations, contributor insights, resource policies. So does an option with an effect the simulator does not have:
+`ResourcePolicy`, `GlobalTableSourceArn` and `VectorIndexes` of `CreateTable`, `ReplicaUpdates`, `SSESpecification`,
+`OnDemandThroughput` and `WarmThroughput` of `UpdateTable`. aiobotocore / aioboto3 clients are not answered
 ([FAQ](faq.md)).
 
 ## Simulated with a difference
@@ -19,6 +22,8 @@ Any operation outside the [reference](reference.md) raises `NotSimulated`. In pa
 | Consistency | Every read sees every write. Global secondary indexes are never behind |
 | Time to live | Items are not expired by themselves: a test calls `sim.expire_items()` to remove what real DynamoDB would remove (it does so within days, at a time no test can wait for) |
 | Capacity | `ConsumedCapacity` is estimated from item sizes (a 399 KB item: 390 units here, 391 on real DynamoDB), per index when asked for `INDEXES`; throttling happens only when a test asks for it with `sim.fail_next()` |
+| `SSESpecification`, `OnDemandThroughput`, `WarmThroughput` of `CreateTable` | accepted without effect, and not shown by `DescribeTable` |
+| `ClientRequestToken` | A token is remembered until `reset()`; real DynamoDB forgets it after about ten minutes |
 | Sizes | The 400 KB item limit and the 1 MB page limit are estimated from attribute sizes |
 | Legacy parameters | `Expected`, `AttributeUpdates`, `KeyConditions`, `QueryFilter`, `ScanFilter`, `AttributesToGet` and `ConditionalOperator` are evaluated, with the checks recorded; mixed with expression parameters they are refused as on DynamoDB |
 | `BatchGetItem` order | Items come in the order of the keys; real DynamoDB returns them in no defined order |
@@ -27,41 +32,45 @@ Any operation outside the [reference](reference.md) raises `NotSimulated`. In pa
 | Stream records | One shard per table, records in write order. On-demand tables on real DynamoDB have several shards, so the order across shards differs |
 | `LastEvaluatedKey` when a page ends at the last item | Real DynamoDB sometimes returns one and sometimes not for the same request. `Simulator(page_end_key="auto")` follows the rule that fitted most recordings; `"always"` and `"never"` pin it |
 
-## Differences the held-out scenarios found
+## Not checked against AWS yet
 
-**0.3.0** (`holdout_0_3.json`, 29 scenarios written by Gemini for the 0.3.0 features, recorded on real DynamoDB on
-2026-12-07; scored once with the engine frozen at f4e1a29: 8 agreed, call outcomes 88.5%, values 81.4%). Fixed after
-scoring, from the recordings: multi-attribute index rules (one condition per key, HASH before RANGE, no repeated
-names, empty strings, filters and projections on the index, PartiQL refused), table ARNs of another region and the
-same table twice in a batch, DELETING descriptions, tag characters and `aws:` keys in `UntagResource`, an empty tag
-list, `DeletionProtectionEnabled` and `TableClass` as the only change of an `UpdateTable`, two class switches per 30
-days, the recovery period kept when recovery is turned on again, `BatchWriteItem` consumed capacity. Now 20 of 29.
-Left: what real DynamoDB does while a change is still settling (tags "being updated", a 15-second throttle on
-deletion protection, backups not ready right after `CreateTable`), the order of listed tags (not stable), and a
-batch naming one table by name and by ARN with writes (not understood from one recording).
+0.4.0 was written without access to an AWS account. These answers follow the wording or the arithmetic of neighbouring
+recordings; the error code or the field is right, the exact text or number may not be:
 
-Each release is scored once on a held-out file written after the engine was frozen; its misses are listed here and
-not fitted.
+| Topic | What the simulator does |
+|---|---|
+| A value outside an option's list (`Select="Count"`, `BillingMode="ON_DEMAND"`) | `ValidationException` in the wording recorded for `AttributeType`; the order of the listed values may differ |
+| `CreateTable` without `KeySchema` or `AttributeDefinitions`, an empty or repeated index update, a function with a wrong number of operands, a key compared with another attribute | `ValidationException`, own wording |
+| `ConsumedCapacity` of `ExecuteStatement` writes, `BatchExecuteStatement`, `ExecuteTransaction` and `TransactGetItems` | As for the same reads and writes through the other operations; twice that in a transaction |
+| `ListStreams` in pages, `DescribeStream` with `ExclusiveStartShardId` or `ShardFilter` | One shard, which has no successor |
 
-**0.2.0** (`holdout_b.json`, 28 scenarios; 3 left out because they named a stream without a reference, 4 of the
-other 25 differ). On this file LocalStack 3.8.1 took the same success-or-error path as real DynamoDB on slightly
-more calls than this simulator (98.6% against 98.1%), but agreed on no whole scenario; see the
-[comparison](comparison.md).
+## Where real DynamoDB gives no fixed answer
 
-| Topic | Real DynamoDB | The simulator |
+The recordings that still differ from the simulator are of these kinds. A fixed answer is no use to a test, so none is
+invented:
+
+- the order of a `Scan` over several partition keys, of `BatchGetItem`, of ties in an index, of listed tags and of sets in
+  PartiQL answers;
+- whether a page that ends at the last item carries a `LastEvaluatedKey`;
+- `ItemCount` and `TableSizeBytes` (0 for a new table; AWS updates them about every six hours);
+- a table that is still settling: tags "being updated", a second change of deletion protection within 15 seconds, backups
+  right after `CreateTable`, an index being removed that still checks types;
+- internal errors of the service.
+
+## What files written after the code found
+
+These numbers are what to expect on requests that nobody has recorded yet. Each file was scored once on code that had not
+seen it. Most of what they found was fixed later, so their scores today say less.
+
+| File | Agreed on the first run | Today |
 |---|---|---|
-| An `AttributeValue` with two data types inside `BatchWriteItem` | `ValidationException`: "Supplied AttributeValue has more than one datatypes set" | accepted, or an internal error |
-| A transaction item naming two actions (`Put` and `Update`) | `ValidationException`: "TransactItems can only contain one of Check, Put, Update or Delete" | an internal error |
-| Legacy `Expected` with both `Exists` and `ComparisonOperator` | `ValidationException` | evaluated |
-| `ItemCollectionMetrics` on a table with a local index | returned when asked for | not returned |
-| `ConsumedCapacity` with `INDEXES` | per index | table only |
-| `LastDecreaseDateTime` after lowering provisioned throughput | present | absent |
+| Held-out file of 0.1.0 (Gemini) | 26 of 39 scenarios | 38 |
+| Held-out file of 0.2.0 (Gemini) | 21 of 25 | 25 |
+| Held-out file of 0.3.0 (Gemini) | 8 of 29 | 20 |
 
-After 0.2.0 these were fixed from the recordings (version after 0.2.0): all 25 scenarios of this file agree now; the
-file no longer counts as held out.
-
-**0.1.0** (`holdout_a.json`, 39 scenarios). 0.1.0 agreed on 26; after the 0.2.0 fixes 38 agree. The one left is the
-page-end `LastEvaluatedKey` above, which real DynamoDB does not repeat.
+A scenario counts only when every request in it agrees, and these files were written to break an emulator. On the file of
+0.2.0 LocalStack 3.8.1 took the same success-or-error path as real DynamoDB on slightly more calls (98.6% against 98.1%), but
+agreed on no whole scenario; see the [comparison](comparison.md).
 
 ## What "checked against real DynamoDB" covers
 

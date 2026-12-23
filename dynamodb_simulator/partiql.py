@@ -309,6 +309,9 @@ class Parser:
                 if self.symbol(","):
                     self.i += 1
             self.i += 1
+            if not args or (name not in ("attribute_exists", "attribute_not_exists", "size", "exists", "missing")
+                            and len(args) != 2):
+                raise Bad(f"Incorrect number of operands for function: {text} at 1:{pos + 1}:{len(text)}")
             return ("func", name, args)
         if kind in ("word", "quoted"):
             return ("path", self.path())

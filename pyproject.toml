@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "aws-dynamodb-simulator"
-version = "0.3.0"
+version = "0.4.0"
 description = "Amazon DynamoDB in memory for boto3, with the responses and errors of real DynamoDB: every behaviour is checked against recordings of the real service"
 readme = "README.md"
 license = "Apache-2.0"
@@ -14,7 +14,7 @@ dependencies = ["boto3>=1.36"]
 keywords = ["dynamodb", "aws", "boto3", "simulator", "emulator", "testing", "mock"]
 
 [project.optional-dependencies]
-test = ["pytest>=7"]
+test = ["pytest>=7", "mockkit @ git+https://github.com/phungmanhcuong/mockkit@v0.8.0"]
 compare = ["moto[dynamodb]>=5"]
 
 [project.entry-points.pytest11]
@@ -28,6 +28,10 @@ include = ["dynamodb_simulator*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+# The pytest11 entry point would import the package before pytest-cov starts, so every module-level line
+# would count as uncovered. Here tests/conftest.py loads the fixtures; test_docs still uses the entry point.
+addopts = ["-p", "no:dynamodb_simulator"]
+mockkit_aws = false
 
 [tool.ruff]
 line-length = 120

@@ -3,6 +3,28 @@
 All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [Semantic Versioning](https://semver.org/).
 
+## [0.4.0] - 2026-12-23
+
+### Changed
+- A value outside an option's list is refused with `ValidationException`. Before, `ReturnConsumedCapacity="Total"`,
+  `Select="Count"` or `BillingMode="ON_DEMAND"` were accepted and had no effect, so the mistake showed first on AWS.
+- An option with an effect that is not simulated raises `NotSimulated` instead of being ignored: `ResourcePolicy`,
+  `GlobalTableSourceArn`, `GlobalTableSettingsReplicationMode`, `VectorIndexes`, `ReplicaUpdates`, `OnDemandThroughput` and
+  others ([limits](docs/limits.md)).
+- The tests are stories: [docs/stories.md](docs/stories.md) lists what the simulator is checked to do.
+- [docs/limits.md](docs/limits.md) is rewritten from a new check of every entry.
+
+### Added
+- `ConsumedCapacity` for `TransactGetItems` and for PartiQL writes, batches and transactions.
+- `ListStreams` in pages (`Limit`, `ExclusiveStartStreamArn`, `LastEvaluatedStreamArn`).
+
+### Fixed
+- Malformed requests that ended in a Python error are a `ValidationException`: `CreateTable` without `KeySchema`, functions
+  without operands, a key compared with an attribute, empty or repeated index updates, unknown actions in
+  `AttributeUpdates`. Found by about 330,000 altered copies of the recorded requests; none ends in a Python error now.
+- `expire_items()` expires items in every region, not only in the region of the last call; `ListStreams` shows the streams of
+  its own region.
+
 ## [0.3.0] - 2026-12-07
 
 ### Added

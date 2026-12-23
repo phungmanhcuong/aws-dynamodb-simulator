@@ -35,7 +35,7 @@ suite.
 ## Installation
 
 ```bash
-pip install "aws-dynamodb-simulator @ git+https://github.com/phungmanhcuong/aws-dynamodb-simulator@v0.3.0"
+pip install "aws-dynamodb-simulator @ git+https://github.com/phungmanhcuong/aws-dynamodb-simulator@v0.4.0"
 ```
 
 Python 3.10+. The only dependency is `boto3`.
@@ -141,6 +141,7 @@ Held-out scenarios (25 scenarios, 215 calls; the engine was frozen before they w
 | [Comparison](docs/comparison.md) | Agreement with real DynamoDB, next to moto and LocalStack |
 | [Real DynamoDB findings](docs/real-dynamodb-findings.md) | Behaviours of real DynamoDB that surprised the first version of the engine |
 | [Limits](docs/limits.md) | What is not simulated |
+| [Stories](docs/stories.md) | Every test, as Given / When / Then: what the simulator is checked to do |
 | [Related projects](docs/related.md) | moto, DynamoDB Local, LocalStack and others, and what their issue trackers showed |
 
 ## Contributing
