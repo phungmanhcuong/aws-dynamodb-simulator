@@ -3,6 +3,15 @@
 All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [Semantic Versioning](https://semver.org/).
 
+## [0.4.1] - 2026-12-23
+
+### Fixed
+- A failed `TransactWriteItems` gives each reason its `Message`, and the stored `Item` when that action asked for it with
+  `ReturnValuesOnConditionCheckFailure="ALL_OLD"`. Before, the option was read and had no effect.
+- The same option in PartiQL: `ExecuteStatement`, `BatchExecuteStatement` and `ExecuteTransaction`.
+- `ReturnItemCollectionMetrics` of `BatchWriteItem` and `TransactWriteItems`; it was ignored.
+- `DisassociationProtectionEnabled` of `UpdateTable` raises `NotSimulated`; it was ignored.
+
 ## [0.4.0] - 2026-12-23
 
 ### Changed

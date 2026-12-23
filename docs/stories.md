@@ -6,9 +6,10 @@
 | Agreement with real DynamoDB | 3 | 15 | 15 | 0 | 0 |
 | Documentation | 5 | 25 | 25 | 0 | 0 |
 | Using boto3 with the simulator | 10 | 22 | 22 | 0 | 0 |
+| What a failed write tells | 5 | 6 | 6 | 0 | 0 |
 | What only the simulator can do | 14 | 15 | 15 | 0 | 0 |
 | Working on this repository | 1 | 1 | 1 | 0 | 0 |
-| **Total** | 33 | 78 | 78 | 0 | 0 |
+| **Total** | 38 | 84 | 84 | 0 | 0 |
 
 ## Agreement with real DynamoDB
 
@@ -214,9 +215,9 @@ The simulator as code uses it: clients, the resource layer with Python values, p
 
 | Example | name | call | Result |
 |---|---|---|---|
-| ResourceNotFoundException-<lambda> | ResourceNotFoundException | <function <lambda> at 0xffff77506b60> | ✅ |
-| ResourceInUseException-<lambda> | ResourceInUseException | <function <lambda> at 0xffff77506ac0> | ✅ |
-| ConditionalCheckFailedException-<lambda> | ConditionalCheckFailedException | <function <lambda> at 0xffff77506de0> | ✅ |
+| ResourceNotFoundException-<lambda> | ResourceNotFoundException | <function <lambda> at 0xffffaccf6c00> | ✅ |
+| ResourceInUseException-<lambda> | ResourceInUseException | <function <lambda> at 0xffffaccf6b60> | ✅ |
+| ConditionalCheckFailedException-<lambda> | ConditionalCheckFailedException | <function <lambda> at 0xffffaccf6e80> | ✅ |
 
 <details><summary>Details</summary>
 
@@ -297,10 +298,10 @@ The simulator as code uses it: clients, the resource layer with Python values, p
 
 | Example | where | call | Result |
 |---|---|---|---|
-| returnConsumedCapacity-<lambda> | returnConsumedCapacity | <function <lambda> at 0xffff775074c0> | ✅ |
-| select-<lambda> | select | <function <lambda> at 0xffff77507560> | ✅ |
-| billingMode-<lambda> | billingMode | <function <lambda> at 0xffff77507600> | ✅ |
-| attributeUpdates.n.member.action-<lambda> | attributeUpdates.n.member.action | <function <lambda> at 0xffff775076a0> | ✅ |
+| returnConsumedCapacity-<lambda> | returnConsumedCapacity | <function <lambda> at 0xffffaccf7560> | ✅ |
+| select-<lambda> | select | <function <lambda> at 0xffffaccf7600> | ✅ |
+| billingMode-<lambda> | billingMode | <function <lambda> at 0xffffaccf76a0> | ✅ |
+| attributeUpdates.n.member.action-<lambda> | attributeUpdates.n.member.action | <function <lambda> at 0xffffaccf7740> | ✅ |
 
 <details><summary>Details</summary>
 
@@ -318,11 +319,11 @@ The simulator as code uses it: clients, the resource layer with Python values, p
 
 | Example | call | Result |
 |---|---|---|
-| function without operand | <function <lambda> at 0xffff775077e0> | ✅ |
-| key compared with an attribute | <function <lambda> at 0xffff77507880> | ✅ |
-| table without key schema | <function <lambda> at 0xffff77507920> | ✅ |
-| empty index update | <function <lambda> at 0xffff775079c0> | ✅ |
-| PartiQL function without operand | <function <lambda> at 0xffff77507a60> | ✅ |
+| function without operand | <function <lambda> at 0xffffaccf7880> | ✅ |
+| key compared with an attribute | <function <lambda> at 0xffffaccf7920> | ✅ |
+| table without key schema | <function <lambda> at 0xffffaccf79c0> | ✅ |
+| empty index update | <function <lambda> at 0xffffaccf7a60> | ✅ |
+| PartiQL function without operand | <function <lambda> at 0xffffaccf7b00> | ✅ |
 
 <details><summary>Details</summary>
 
@@ -340,6 +341,87 @@ The simulator as code uses it: clients, the resource layer with Python values, p
 <details><summary>Details</summary>
 
 - Test: [`tests/test_api.py`](../tests/test_api.py) `test_every_kind_of_request_reports_its_capacity`
+
+</details>
+
+## What a failed write tells
+
+What a failed write tells: the reason of each action, and the stored item when the request asked for it.
+
+### ✅ The caller can see which action failed, why, and against which item
+
+- **Given** a transaction whose second action puts an item that must not exist, but does
+- **When** it is written
+- **Then** the first action has no reason, the second its message and the stored item
+
+*Steps shown for the example (asked).*
+
+| Example | ask | item | Result |
+|---|---|---|---|
+| asked | {'ReturnValuesOnConditionCheckFailure': 'ALL_OLD'} | {'Item': {'pk': {'S': 'a'}, 'sk': {'S': '1'}, 'n': {'N': '5'}}} | ✅ |
+| not-asked | {} | {} | ✅ |
+
+<details><summary>Details</summary>
+
+- Test: [`tests/test_failures.py`](../tests/test_failures.py) `test_a_cancelled_transaction_names_the_reason_of_each_action`
+
+</details>
+
+### ✅ A ValidationError reason carries its explanation
+
+- **Given** a transaction that adds a number to a text attribute
+- **When** it is written
+- **Then** the reason is ValidationError with a message
+
+<details><summary>Details</summary>
+
+- Test: [`tests/test_failures.py`](../tests/test_failures.py) `test_an_action_that_does_not_fit_says_why`
+
+</details>
+
+### ✅ PartiQL statements can ask for the stored item as well, alone, in a batch and in a transaction
+
+- **Given** an UPDATE statement whose condition does not hold
+- **When** it runs alone
+- **Then** the error carries the item
+- **When** it runs in a batch
+- **Then** its entry carries the item
+- **When** it runs in a transaction
+- **Then** its reason carries the item
+- **When** it runs alone without asking for the item
+- **Then** the error has none
+
+<details><summary>Details</summary>
+
+- Test: [`tests/test_failures.py`](../tests/test_failures.py) `test_a_failed_partiql_statement_returns_the_item`
+
+</details>
+
+### ✅ The size of the item collections that were written is reported on request
+
+- **Given** a table with a local index
+- **When** a batch writes two items of one collection and deletes one of another
+- **Then** each collection is listed once
+- **When** a transaction writes one item
+- **Then** its collection is listed
+- **When** a transaction does not ask for metrics
+- **Then** it gets none
+
+<details><summary>Details</summary>
+
+- Test: [`tests/test_failures.py`](../tests/test_failures.py) `test_item_collection_metrics_of_batches_and_transactions`
+
+</details>
+
+### ✅ An option without effect here is refused, not ignored
+
+- **Given** a table
+- **When** UpdateTable sets DisassociationProtectionEnabled
+- **Then** NotSimulated is raised
+
+<details><summary>Details</summary>
+
+- Test: [`tests/test_failures.py`](../tests/test_failures.py) `test_an_option_of_update_table_that_is_not_simulated`
 
 </details>
 

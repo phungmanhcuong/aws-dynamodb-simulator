@@ -5,7 +5,7 @@
 Any operation outside the [reference](reference.md) raises `NotSimulated`. In particular: on-demand backups and restores, global tables, import and export,
 Kinesis destinations, contributor insights, resource policies. So does an option with an effect the simulator does not have:
 `ResourcePolicy`, `GlobalTableSourceArn` and `VectorIndexes` of `CreateTable`, `ReplicaUpdates`, `SSESpecification`,
-`OnDemandThroughput` and `WarmThroughput` of `UpdateTable`. aiobotocore / aioboto3 clients are not answered
+`OnDemandThroughput`, `WarmThroughput` and `DisassociationProtectionEnabled` of `UpdateTable`. aiobotocore / aioboto3 clients are not answered
 ([FAQ](faq.md)).
 
 ## Simulated with a difference
@@ -34,7 +34,7 @@ Kinesis destinations, contributor insights, resource policies. So does an option
 
 ## Not checked against AWS yet
 
-0.4.0 was written without access to an AWS account. These answers follow the wording or the arithmetic of neighbouring
+0.4.0 and 0.4.1 were written without access to an AWS account. These answers follow the wording or the arithmetic of neighbouring
 recordings; the error code or the field is right, the exact text or number may not be:
 
 | Topic | What the simulator does |
@@ -42,6 +42,8 @@ recordings; the error code or the field is right, the exact text or number may n
 | A value outside an option's list (`Select="Count"`, `BillingMode="ON_DEMAND"`) | `ValidationException` in the wording recorded for `AttributeType`; the order of the listed values may differ |
 | `CreateTable` without `KeySchema` or `AttributeDefinitions`, an empty or repeated index update, a function with a wrong number of operands, a key compared with another attribute | `ValidationException`, own wording |
 | `ConsumedCapacity` of `ExecuteStatement` writes, `BatchExecuteStatement`, `ExecuteTransaction` and `TransactGetItems` | As for the same reads and writes through the other operations; twice that in a transaction |
+| `CancellationReasons` of a failed transaction, and the `Item` of a failed PartiQL statement | `Message` and, with `ReturnValuesOnConditionCheckFailure`, `Item`, as the API reference describes them; the recordings keep only an error's code and message |
+| `ItemCollectionMetrics` of `BatchWriteItem` and `TransactWriteItems` | One entry per item collection, sized as for `PutItem` (recorded) |
 | `ListStreams` in pages, `DescribeStream` with `ExclusiveStartShardId` or `ShardFilter` | One shard, which has no successor |
 
 ## Where real DynamoDB gives no fixed answer
