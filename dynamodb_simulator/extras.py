@@ -463,12 +463,12 @@ class Extras:
             result[name] = out(value)
         return result
 
-    def _partiql_write(self, st, staged: Optional[list] = None):
-        """Run INSERT, UPDATE or DELETE. With `staged` the change is only planned: (table, key, item) is appended."""
+    def _partiql_write(self, st, staged: Optional[list] = None, asked: Optional[dict] = None):
+        """Run INSERT, UPDATE or DELETE. With `staged` the change is only planned: (table, key, item) is appended.
+        `asked` is the statement's own request: it may want the item back when the condition fails."""
         from .engine import DynamoError
         t = self._table(st.table)
         old = None
-        failed = DynamoError("ConditionalCheckFailedException", "The conditional request failed")
         if st.kind == "insert":
             for n in t.key_names():
                 if n not in st.item:
@@ -483,6 +483,9 @@ class Extras:
         else:
             key, rest = self._partiql_key(t, st)
             old = t.items.get(key)
+            wanted = (asked or {}).get("ReturnValuesOnConditionCheckFailure") == "ALL_OLD" and old is not None
+            failed = DynamoError("ConditionalCheckFailedException", "The conditional request failed",
+                                 **({"Item": self._show(old)} if wanted else {}))
             if st.kind == "delete":
                 if old is not None and rest is not None and not expr.evaluate(rest, old):
                     raise failed
@@ -515,7 +518,7 @@ class Extras:
             raise self._invalid("PartiQL statements cannot be executed on tables with multi-attribute HASH keys or "
                                 "multi-attribute RANGE keys.")
         if st.kind != "select":
-            table, key, shown, units = self._partiql_write(st)
+            table, key, shown, units = self._partiql_write(st, asked=p)
             return {"Items": shown, **self._capacity(p, table.name, units)}
         rows = self._partiql_rows(t, st)
         start = 0
@@ -578,13 +581,13 @@ class Extras:
                         row["Item"] = self._partiql_show(item, st)
                     units = max(1, -(-item_bytes(item or {}) // 4096)) * (1.0 if asked.get("ConsistentRead") else 0.5)
                 else:
-                    _, _, shown, units = self._partiql_write(st)
+                    _, _, shown, units = self._partiql_write(st, asked=asked)
                     if shown:
                         row["Item"] = shown[0]
                 used[st.table] = used.get(st.table, 0.0) + units
             except DynamoError as e:
                 code = e.code.replace("Exception", "") if e.code != "ValidationException" else "ValidationError"
-                row = {"Error": {"Code": code, "Message": e.message}}
+                row = {"Error": {"Code": code, "Message": e.message, **e.extra}}
                 if code not in ("ValidationError", "ResourceNotFound"):   # those name no table
                     row["TableName"] = st.table
             except ValidationError as e:
@@ -627,7 +630,7 @@ class Extras:
         if len(parsed) > 100:
             raise self._invalid(PREFIX + "Value at 'transactStatements' failed to satisfy constraint: Member must have "
                                          "length less than or equal to 100")
-        reasons, staged, answers, used = [], [], [], {}
+        reasons, details, staged, answers, used = [], [], [], [], {}
         reading = all(st.kind == "select" for st in parsed)
         if not reading and any(st.kind == "select" for st in parsed):
             raise self._invalid("ExecuteTransaction API does not support both read and write operations in the same request.")
@@ -653,7 +656,7 @@ class Extras:
             if (st.table, ident) in seen:
                 raise self._invalid("Transaction request cannot include multiple operations on one item")
             seen.add((st.table, ident))
-        for st in parsed:
+        for st, asked in zip(parsed, p["TransactStatements"]):
             t = self._table(st.table)
             try:
                 if st.kind in ("select", "exists"):
@@ -665,10 +668,12 @@ class Extras:
                     answers.append({"Item": self._partiql_show(item, st)} if matched else {})
                     units = float(max(1, -(-item_bytes(item or {}) // 4096)))
                 else:
-                    units = self._partiql_write(st, staged)[3]
+                    units = self._partiql_write(st, staged, asked)[3]
                 used[st.table] = used.get(st.table, 0.0) + 2 * units           # a transaction costs twice
                 reasons.append("None")
+                details.append({})
             except DynamoError as e:
+                details.append({"Message": e.message, **e.extra})
                 if e.code == "ConditionalCheckFailedException":
                     reasons.append("ConditionalCheckFailed")
                 elif e.code == "DuplicateItemException":
@@ -678,8 +683,7 @@ class Extras:
         if any(r != "None" for r in reasons):
             raise DynamoError("TransactionCanceledException", "Transaction cancelled, please refer cancellation reasons for "
                               f"specific reasons [{', '.join(reasons)}]",
-                              CancellationReasons=[{"Code": r} | ({"Message": "The conditional request failed"}
-                                                                  if r == "ConditionalCheckFailed" else {}) for r in reasons])
+                              CancellationReasons=[{"Code": r, **more} for r, more in zip(reasons, details)])
         for t, key, item in staged:
             self._write(t, key, item)
         if token is not None:

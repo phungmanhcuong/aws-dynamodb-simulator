@@ -1328,6 +1328,8 @@ class Engine(Extras, TableSettings):
         for (t, key, item), raw in zip(plan[len(plan) - held:], [r for rs in p["RequestItems"].values() for r in rs][len(plan) - held:]):
             left.setdefault(t.name, []).append(raw)
         units: dict = {}
+        requests = [(self._table(name), r.get("PutRequest", {}).get("Item") or r["DeleteRequest"]["Key"])
+                    for name, rs in p["RequestItems"].items() for r in rs]
         for t, key, item in plan[:len(plan) - held]:
             size = item_bytes({a: clean(v) for a, v in (item or t.items.get(key) or {}).items()})
             units[t.name] = units.get(t.name, 0.0) + max(1, -(-size // 1024))    # 1 KB write units per request
@@ -1335,7 +1337,21 @@ class Engine(Extras, TableSettings):
         out = {"UnprocessedItems": left}
         if p.get("ReturnConsumedCapacity") in ("TOTAL", "INDEXES"):
             out["ConsumedCapacity"] = [{"TableName": n, "CapacityUnits": float(u)} for n, u in units.items()]
+        out.update(self._collections(p, requests[:len(plan) - held]))
         return out
+
+    @staticmethod
+    def _collections(p: dict, written: list) -> dict:
+        """ItemCollectionMetrics of a request that writes to several tables: one entry per collection of a table with a
+        local index."""
+        found: dict = {}
+        for t, item in written:
+            if p.get("ReturnItemCollectionMetrics") == "SIZE" and any(not ix.is_global for ix in t.indexes.values()):
+                name = t.key_names()[0]
+                row = {"ItemCollectionKey": {name: item[name]}, "SizeEstimateRangeGB": [0.0, 1.0]}
+                if row not in found.setdefault(t.name, []):
+                    found[t.name].append(row)
+        return {"ItemCollectionMetrics": found} if found else {}
 
     def op_BatchGetItem(self, p):
         responses = {}
@@ -1438,16 +1454,18 @@ class Engine(Extras, TableSettings):
                 raise invalid("Transaction request cannot include multiple operations on one item")
             seen.add((t.name, key))
             plan.append((kind, a, t, key, item))
-        staged = []
+        staged, details = [], []            # details: what a failed action adds to its reason
         refused = any(isinstance(item, DynamoError) for _, _, _, _, item in plan)
         for kind, a, t, key, item in plan:
             ctx = self._Ctx(a, "Transact", ("ConditionExpression", "UpdateExpression"))
             old = t.items.get(key)
             if isinstance(item, DynamoError):
                 reasons.append("ValidationError")
+                details.append({"Message": item.message})
                 continue
             if refused:                     # with an item that cannot be stored, the others are not looked at
                 reasons.append("None")
+                details.append({})
                 continue
             try:
                 if kind == "Update":
@@ -1458,19 +1476,22 @@ class Engine(Extras, TableSettings):
                     base = old if old is not None else {n: clean(v) for n, v in a["Key"].items()}
                     try:
                         item = self._check_item(t, self._apply_update(t, base, actions)[0], updating=True)
-                    except (DynamoError, ValidationError):
+                    except (DynamoError, ValidationError) as e:
                         reasons.append("ValidationError")       # the update does not fit the stored item
+                        details.append({"Message": getattr(e, "message", str(e))})
                         continue
                 reasons.append("None")
+                details.append({})
                 staged.append((kind, t, key, item))
             except DynamoError as e:
                 if e.code != "ConditionalCheckFailedException":
                     raise
                 reasons.append("ConditionalCheckFailed")
+                details.append({"Message": e.message, **e.extra})
         if any(r != "None" for r in reasons):
             raise DynamoError("TransactionCanceledException", "Transaction cancelled, please refer cancellation reasons "
                               f"for specific reasons [{', '.join(reasons)}]",
-                              CancellationReasons=[{"Code": r} for r in reasons])
+                              CancellationReasons=[{"Code": r, **more} for r, more in zip(reasons, details)])
         for kind, t, key, item in staged:
             if kind in ("Put", "Update"):
                 self._write(t, key, item)
@@ -1478,7 +1499,9 @@ class Engine(Extras, TableSettings):
                 self._write(t, key, None)
         if token is not None:
             self.tokens[token] = body
-        return self._transaction_capacity(p, "WriteCapacityUnits")
+        return {**self._transaction_capacity(p, "WriteCapacityUnits"),
+                **self._collections(p, [(t, a.get("Item") or a["Key"]) for kind, a, t, _, _ in plan
+                                       if kind != "ConditionCheck"])}
 
     def _transaction_capacity(self, p: dict, kind: str) -> dict:
         """ConsumedCapacity of a write transaction: two units per kilobyte of each item, per table. A repeated request

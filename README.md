@@ -35,7 +35,7 @@ suite.
 ## Installation
 
 ```bash
-pip install "aws-dynamodb-simulator @ git+https://github.com/phungmanhcuong/aws-dynamodb-simulator@v0.4.0"
+pip install "aws-dynamodb-simulator @ git+https://github.com/phungmanhcuong/aws-dynamodb-simulator@v0.4.1"
 ```
 
 Python 3.10+. The only dependency is `boto3`.

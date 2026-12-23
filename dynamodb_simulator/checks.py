@@ -22,7 +22,8 @@ CONTAINERS = ("KeySchema", "AttributeDefinitions", "GlobalSecondaryIndexes", "Lo
 NOT_SIMULATED = {
     "CreateTable": ("ResourcePolicy", "GlobalTableSourceArn", "GlobalTableSettingsReplicationMode", "VectorIndexes"),
     "UpdateTable": ("SSESpecification", "ReplicaUpdates", "MultiRegionConsistency", "GlobalTableWitnessUpdates",
-                    "GlobalTableSettingsReplicationMode", "OnDemandThroughput", "WarmThroughput", "VectorIndexUpdates"),
+                    "GlobalTableSettingsReplicationMode", "OnDemandThroughput", "WarmThroughput", "VectorIndexUpdates",
+                    "DisassociationProtectionEnabled"),
 }
 
 
