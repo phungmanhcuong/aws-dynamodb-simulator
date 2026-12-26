@@ -87,22 +87,22 @@ generated parts equal what tools/gen_docs.py writes now, and the reference lists
 
 | Example | page | Result |
 |---|---|---|
-| README.md | README.md | ✅ |
-| CHANGELOG.md | CHANGELOG.md | ✅ |
-| CONTRIBUTING.md | CONTRIBUTING.md | ✅ |
-| SECURITY.md | SECURITY.md | ✅ |
-| docs/comparison.md | docs/comparison.md | ✅ |
-| docs/errors.md | docs/errors.md | ✅ |
-| docs/faq.md | docs/faq.md | ✅ |
-| docs/getting-started.md | docs/getting-started.md | ✅ |
-| docs/how-it-works.md | docs/how-it-works.md | ✅ |
-| docs/limits.md | docs/limits.md | ✅ |
-| docs/migrating.md | docs/migrating.md | ✅ |
-| docs/real-dynamodb-findings.md | docs/real-dynamodb-findings.md | ✅ |
-| docs/recipes.md | docs/recipes.md | ✅ |
-| docs/reference.md | docs/reference.md | ✅ |
-| docs/related.md | docs/related.md | ✅ |
-| docs/stories.md | docs/stories.md | ✅ |
+| README.md | /home/ec2-user/works/labs/2026-12-23-sim-improve/repos/aws-dynamodb-simulator/README.md | ✅ |
+| CHANGELOG.md | /home/ec2-user/works/labs/2026-12-23-sim-improve/repos/aws-dynamodb-simulator/CHANGELOG.md | ✅ |
+| CONTRIBUTING.md | /home/ec2-user/works/labs/2026-12-23-sim-improve/repos/aws-dynamodb-simulator/CONTRIBUTING.md | ✅ |
+| SECURITY.md | /home/ec2-user/works/labs/2026-12-23-sim-improve/repos/aws-dynamodb-simulator/SECURITY.md | ✅ |
+| docs/comparison.md | /home/ec2-user/works/labs/2026-12-23-sim-improve/repos/aws-dynamodb-simulator/docs/comparison.md | ✅ |
+| docs/errors.md | /home/ec2-user/works/labs/2026-12-23-sim-improve/repos/aws-dynamodb-simulator/docs/errors.md | ✅ |
+| docs/faq.md | /home/ec2-user/works/labs/2026-12-23-sim-improve/repos/aws-dynamodb-simulator/docs/faq.md | ✅ |
+| docs/getting-started.md | /home/ec2-user/works/labs/2026-12-23-sim-improve/repos/aws-dynamodb-simulator/docs/getting-started.md | ✅ |
+| docs/how-it-works.md | /home/ec2-user/works/labs/2026-12-23-sim-improve/repos/aws-dynamodb-simulator/docs/how-it-works.md | ✅ |
+| docs/limits.md | /home/ec2-user/works/labs/2026-12-23-sim-improve/repos/aws-dynamodb-simulator/docs/limits.md | ✅ |
+| docs/migrating.md | /home/ec2-user/works/labs/2026-12-23-sim-improve/repos/aws-dynamodb-simulator/docs/migrating.md | ✅ |
+| docs/real-dynamodb-findings.md | /home/ec2-user/works/labs/2026-12-23-sim-improve/repos/aws-dynamodb-simulator/docs/real-dynamodb-findings.md | ✅ |
+| docs/recipes.md | /home/ec2-user/works/labs/2026-12-23-sim-improve/repos/aws-dynamodb-simulator/docs/recipes.md | ✅ |
+| docs/reference.md | /home/ec2-user/works/labs/2026-12-23-sim-improve/repos/aws-dynamodb-simulator/docs/reference.md | ✅ |
+| docs/related.md | /home/ec2-user/works/labs/2026-12-23-sim-improve/repos/aws-dynamodb-simulator/docs/related.md | ✅ |
+| docs/stories.md | /home/ec2-user/works/labs/2026-12-23-sim-improve/repos/aws-dynamodb-simulator/docs/stories.md | ✅ |
 
 <details><summary>Details</summary>
 
@@ -133,8 +133,8 @@ generated parts equal what tools/gen_docs.py writes now, and the reference lists
 
 | Example | path | Result |
 |---|---|---|
-| docs/comparison.md | docs/comparison.md | ✅ |
-| README.md | README.md | ✅ |
+| docs/comparison.md | /home/ec2-user/works/labs/2026-12-23-sim-improve/repos/aws-dynamodb-simulator/docs/comparison.md | ✅ |
+| README.md | /home/ec2-user/works/labs/2026-12-23-sim-improve/repos/aws-dynamodb-simulator/README.md | ✅ |
 
 <details><summary>Details</summary>
 
@@ -215,9 +215,9 @@ The simulator as code uses it: clients, the resource layer with Python values, p
 
 | Example | name | call | Result |
 |---|---|---|---|
-| ResourceNotFoundException-<lambda> | ResourceNotFoundException | <function <lambda> at 0xffffaccf6c00> | ✅ |
-| ResourceInUseException-<lambda> | ResourceInUseException | <function <lambda> at 0xffffaccf6b60> | ✅ |
-| ConditionalCheckFailedException-<lambda> | ConditionalCheckFailedException | <function <lambda> at 0xffffaccf6e80> | ✅ |
+| ResourceNotFoundException-<lambda> | ResourceNotFoundException | <function <lambda> at 0xffffaec06c00> | ✅ |
+| ResourceInUseException-<lambda> | ResourceInUseException | <function <lambda> at 0xffffaec06b60> | ✅ |
+| ConditionalCheckFailedException-<lambda> | ConditionalCheckFailedException | <function <lambda> at 0xffffaec06e80> | ✅ |
 
 <details><summary>Details</summary>
 
@@ -298,10 +298,10 @@ The simulator as code uses it: clients, the resource layer with Python values, p
 
 | Example | where | call | Result |
 |---|---|---|---|
-| returnConsumedCapacity-<lambda> | returnConsumedCapacity | <function <lambda> at 0xffffaccf7560> | ✅ |
-| select-<lambda> | select | <function <lambda> at 0xffffaccf7600> | ✅ |
-| billingMode-<lambda> | billingMode | <function <lambda> at 0xffffaccf76a0> | ✅ |
-| attributeUpdates.n.member.action-<lambda> | attributeUpdates.n.member.action | <function <lambda> at 0xffffaccf7740> | ✅ |
+| returnConsumedCapacity-<lambda> | returnConsumedCapacity | <function <lambda> at 0xffffaec07560> | ✅ |
+| select-<lambda> | select | <function <lambda> at 0xffffaec07600> | ✅ |
+| billingMode-<lambda> | billingMode | <function <lambda> at 0xffffaec076a0> | ✅ |
+| attributeUpdates.n.member.action-<lambda> | attributeUpdates.n.member.action | <function <lambda> at 0xffffaec07740> | ✅ |
 
 <details><summary>Details</summary>
 
@@ -319,11 +319,11 @@ The simulator as code uses it: clients, the resource layer with Python values, p
 
 | Example | call | Result |
 |---|---|---|
-| function without operand | <function <lambda> at 0xffffaccf7880> | ✅ |
-| key compared with an attribute | <function <lambda> at 0xffffaccf7920> | ✅ |
-| table without key schema | <function <lambda> at 0xffffaccf79c0> | ✅ |
-| empty index update | <function <lambda> at 0xffffaccf7a60> | ✅ |
-| PartiQL function without operand | <function <lambda> at 0xffffaccf7b00> | ✅ |
+| function without operand | <function <lambda> at 0xffffaec07880> | ✅ |
+| key compared with an attribute | <function <lambda> at 0xffffaec07920> | ✅ |
+| table without key schema | <function <lambda> at 0xffffaec079c0> | ✅ |
+| empty index update | <function <lambda> at 0xffffaec07a60> | ✅ |
+| PartiQL function without operand | <function <lambda> at 0xffffaec07b00> | ✅ |
 
 <details><summary>Details</summary>
 
