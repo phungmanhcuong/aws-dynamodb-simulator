@@ -133,6 +133,7 @@ Held-out scenarios (25 scenarios, 215 calls; the engine was frozen before they w
 |---|---|
 | [Getting started](docs/getting-started.md) | Install, pytest fixture, the client and the resource layer, inspecting state |
 | [Recipes](docs/recipes.md) | Single-table design, conditional writes, transactions, streams, TTL, retries, multi-attribute indexes, tags |
+| [A pipeline with other simulators](https://github.com/phungmanhcuong/aws-lambda-simulator/blob/main/docs/recipes.md#a-pipeline-upload-queue-function-table) | An S3 upload, an SQS queue, a Lambda function and a DynamoDB table in one test |
 | [Migrating](docs/migrating.md) | From moto, LocalStack or DynamoDB Local; using it next to moto |
 | [Errors](docs/errors.md) | Which exception for which situation; batches; `NotSimulated` |
 | [FAQ](docs/faq.md) | aioboto3, PynamoDB, Scan order, threads, xdist, TTL, regions |
